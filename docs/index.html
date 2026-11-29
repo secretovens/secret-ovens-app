@@ -516,7 +516,7 @@ details.more>summary small{display:block;font-weight:500;font-size:13px;color:va
       <button type="button" class="btn gold" id="apinGo">खोलो</button>
       <span class="aerr" id="apinErr" hidden>कोड गलत है</span>
     </div>
-    <p class="ver">ऐप वर्ज़न 13.1</p>
+    <p class="ver">ऐप वर्ज़न 13.2</p>
     
   </div>
 </section>
@@ -983,7 +983,9 @@ $("doneCombined").addEventListener("click",()=>{cDate=forDate;show("combined")})
 
 /* ---------- combined list (owner) ---------- */
 let cDate=forDate,cDay={date:"",subs:null,loading:false,error:"",at:0},pinAsk=null;
+let WAI=null;
 async function loadC(){
+  if(!WAI&&state.codes.own)api(null,{action:"waInfo",code:state.codes.own}).then(r=>{if(r&&r.ok){WAI=r;if(screen==="combined")renderCombined()}}).catch(()=>{});
   const date=cDate;cDay={date,subs:null,loading:true,error:"",at:0};renderCombined();
   try{const j=await api({action:"day",date});if(cDay.date!==date)return;cDay.subs=j.subs;cDay.at=Date.now()}
   catch(e){if(cDay.date!==date)return;cDay.error=errText(e)}
@@ -1008,13 +1010,19 @@ function renderCombined(){
   if(!subs.length){o.innerHTML=`<p class="empty">${esc(hiDate(cDate))} के लिए अभी कोई लिस्ट नहीं आई।</p><div class="sendbox"><button class="btn ghost wide" data-act="refresh">रीफ़्रेश ↻</button></div>`;return}
   const rows=aggregate(subs);
   let h=`<div class="sum"><div><b>${subs.length}</b><span>लिस्टें मिलीं</span></div><div><b>${rows.length}</b><span>कुल सामान</span></div></div>`;
-  h+=`<div class="sendbox top"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(cMessage(rows,subs))}">कुल लिस्ट WhatsApp पर भेजें</a><button class="btn ghost" data-act="copy">कॉपी करें</button><button class="btn ghost" data-act="refresh">रीफ़्रेश ↻</button></div>`;
+  h+=`<div class="sendbox top"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(cMessage(rows,subs))}">कुल लिस्ट WhatsApp पर भेजें</a><button class="btn ghost" data-act="copy">कॉपी करें</button><button class="btn ghost" data-act="refresh">रीफ़्रेश ↻</button>
+    <button class="btn ghost wide" data-act="wasend">📲 तय नंबरों पर WhatsApp अभी भेजें</button><p class="tip">${WAI?(WAI.ready?(WAI.on?`कल की लिस्ट रोज़ ${WAI.hour>12?WAI.hour-12:WAI.hour} बजे (${WAI.hour>=17?"रात":WAI.hour>=12?"दोपहर":"सुबह"}) ${WAI.n} नंबरों पर अपने-आप जाती है।`:"अपने-आप भेजना अभी बंद है (Sheet → WhatsApp टैब → चालू: हाँ)।"):"WhatsApp अभी जुड़ा नहीं है।"):""}</p></div>`;
   h+=`<p class="tip" style="margin:12px 0 0">किसने क्या डाला, देखने के लिए सामान पर टैप करें।</p>`;
   h+=groupsHTML(rows,e=>`<details class="trow dt"><summary><span class="t">${esc(e.n)}</span><span class="q">${esc(qText(e))}</span></summary><small class="by">${e.by.map(b=>esc(b.w)+(b.q!==null?" – "+b.q+" "+esc(e.u):"")).join("<br>")}</small></details>`);
   h+=`<p class="tip">आखिरी बार अपडेट: ${tm(cDay.at)}</p>`;
   o.innerHTML=h;
 }
 $("cOut").addEventListener("click",async e=>{
+  {const b=e.target.closest('[data-act="wasend"]');if(b){b.disabled=true;b.textContent="भेज रहे हैं…";
+    try{const r=await api(null,{action:"waSend",date:cDate,code:state.codes.own||""});
+      toast(r.ok?(r.items?`WhatsApp पर भेज दी ✓ (${r.sent} मैसेज)`:"इस दिन की कोई लिस्ट नहीं"):r.error==="setup"?"WhatsApp अभी जुड़ा नहीं है":"नहीं गई: "+(r.detail||r.error))}
+    catch(err){const m=err.message;toast(m==="action"?"सर्वर अभी पुराना है — Apps Script अपडेट बाकी है":m==="setup"?"WhatsApp अभी जुड़ा नहीं है (Sheet → WhatsApp टैब)":m==="wa"?"WhatsApp ने मना किया — Sheet का 'WhatsApp Log' टैब देखें":"नहीं गई — "+errText(err))}
+    finally{b.disabled=false;b.textContent="📲 तय नंबरों पर WhatsApp अभी भेजें"}return}}
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.act==="refresh"){pinAsk=null;loadC()}
   else if(b.dataset.act==="copy"){const subs=cDay.subs||[];copy(cMessage(aggregate(subs),subs))}

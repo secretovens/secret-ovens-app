@@ -196,6 +196,123 @@ function costFor_(costs, d) {
   return c || { sal: 0, rent: 0, elec: 0, other: 0, comm: 0 };
 }
 
+// ================= WhatsApp: कल की कुल लिस्ट अपने-आप नंबरों पर =================
+// सेटिंग "WhatsApp" टैब में. Token सुरक्षा के लिए Script Properties में चला जाता है (टैब में नहीं दिखता).
+const WA_SHEET = "WhatsApp", WA_LOG = "WhatsApp Log";
+const WA_KEYS = [
+  ["चालू", "नहीं", "हाँ लिखें तो रोज़ अपने-आप जाएगी"],
+  ["किन नंबरों पर", "", "91 लगाकर, कॉमा से अलग. जैसे: 919876543210, 919811112222"],
+  ["भेजने का समय (घंटा 0-23)", "22", "जैसे 22 = रात 10 बजे (आगे-पीछे 15 मिनट)"],
+  ["Phone Number ID", "", "Meta → WhatsApp → API Setup से"],
+  ["Access Token", "", "यहाँ डालें, अगली बार चलते ही छुप जाएगा"],
+  ["टेम्पलेट का नाम", "saman_list", "Meta में मंज़ूर हुआ utility टेम्पलेट"],
+  ["टेम्पलेट की भाषा", "hi", ""]
+];
+function waConfig_() {
+  let sh = ss_().getSheetByName(WA_SHEET);
+  if (!sh) {
+    sh = ss_().insertSheet(WA_SHEET);
+    sh.getRange(1, 1, 1, 3).setValues([["सेटिंग", "वैल्यू", "मदद"]]).setFontWeight("bold");
+    sh.getRange(2, 1, WA_KEYS.length, 3).setValues(WA_KEYS);
+    sh.getRange("B:B").setNumberFormat("@"); sh.setFrozenRows(1);
+    sh.setColumnWidth(1, 200); sh.setColumnWidth(2, 320); sh.setColumnWidth(3, 380);
+  }
+  const v = {}, props = PropertiesService.getScriptProperties();
+  rows_(sh, 2).forEach(function (r, i) {
+    const k = String(r[0]).trim(), val = String(r[1]).trim();
+    v[k] = val;
+    if (k === "Access Token" && val && val.indexOf("✓") !== 0) {
+      props.setProperty("WA_TOKEN", val);
+      sh.getRange(i + 2, 2).setValue("✓ सेव है (सुरक्षा के लिए छुपा दिया)");
+    }
+  });
+  return {
+    on: /^(हाँ|हां|ha|haan|yes|on|1)$/i.test(v["चालू"] || ""),
+    to: String(v["किन नंबरों पर"] || "").split(/[,\s]+/).map(function (x) { return x.replace(/\D/g, ""); }).filter(function (x) { return x.length >= 10; })
+      .map(function (x) { return x.length === 10 ? "91" + x : x; }),
+    hour: Math.min(23, Math.max(0, parseInt(v["भेजने का समय (घंटा 0-23)"], 10) || 22)),
+    phoneId: String(v["Phone Number ID"] || "").replace(/\D/g, ""),
+    token: props.getProperty("WA_TOKEN") || "",
+    tpl: v["टेम्पलेट का नाम"] || "saman_list",
+    lang: v["टेम्पलेट की भाषा"] || "hi"
+  };
+}
+function waLog_(date, to, res) {
+  const sh = sheet_(WA_LOG, ["कब", "किस दिन की लिस्ट", "किस नंबर पर", "नतीजा"]);
+  sh.appendRow([new Date(), "'" + date, "'" + to, res]);
+}
+// उस दिन की सब लिस्टें मिलाकर, कैटेगरी के क्रम में. WhatsApp के नियम: टेम्पलेट के खाने में नई लाइन नहीं चलती.
+function listChunks_(date) {
+  const subs = readSubs_(function (d) { return d === date; });
+  const order = {}; readItems_().forEach(function (it, i) { if (!(it.n in order)) order[it.n] = i; });
+  const map = {}, cats = [];
+  subs.forEach(function (s) { s.items.forEach(function (x) {
+    const k = x.n + "|" + x.u;
+    if (!map[k]) { map[k] = { c: x.c, n: x.n, u: x.u, q: 0, hasQ: false }; if (cats.indexOf(x.c) < 0) cats.push(x.c); }
+    if (x.q !== null && !isNaN(x.q)) { map[k].q = Math.round((map[k].q + Number(x.q)) * 100) / 100; map[k].hasQ = true; }
+  }); });
+  const all = Object.keys(map).map(function (k) { return map[k]; });
+  const rank = function (e) { return e.c === "स्टाफ़ सब्ज़ी" ? 1e6 : (e.n in order ? order[e.n] : 1e5); };
+  all.sort(function (a, b) { return rank(a) - rank(b); });
+  const parts = []; let cur = null, line = "";
+  all.forEach(function (e) {
+    const txt = e.n.replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ") + (e.hasQ ? " " + e.q + " " + e.u : "");
+    if (e.c !== cur) { if (line) parts.push(line); cur = e.c; line = "【" + e.c + "】 " + txt; } else line += ", " + txt;
+  });
+  if (line) parts.push(line);
+  const chunks = []; let c = "";
+  parts.forEach(function (p) {
+    while (p.length > 850) { if (c) { chunks.push(c); c = ""; } let cut = p.lastIndexOf(", ", 850); if (cut < 400) cut = 850; chunks.push(p.slice(0, cut)); p = "… " + p.slice(cut).replace(/^,\s*/, ""); }
+    if (c && (c + " ▪ " + p).length > 850) { chunks.push(c); c = ""; }
+    c = c ? c + " ▪ " + p : p;
+  });
+  if (c) chunks.push(c);
+  return { items: all.length, lists: subs.length, chunks: chunks };
+}
+function waSend_(date, force) {
+  const cfg = waConfig_();
+  if (!cfg.phoneId || !cfg.token || !cfg.to.length) return { ok: false, error: "setup" };
+  const L = listChunks_(date);
+  if (!L.items) { waLog_(date, "-", "कोई लिस्ट नहीं आई, कुछ नहीं भेजा"); return { ok: true, sent: 0, items: 0 }; }
+  const props = PropertiesService.getScriptProperties(), sig = "WA_" + date, hash = L.chunks.join("|").length + ":" + L.items;
+  if (!force && props.getProperty(sig) === hash) return { ok: true, sent: 0, items: L.items, skipped: true };
+  const d = new Date(date + "T12:00:00"), DAYS = ["रविवार","सोमवार","मंगलवार","बुधवार","गुरुवार","शुक्रवार","शनिवार"];
+  const MON = ["जनवरी","फ़रवरी","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सितंबर","अक्टूबर","नवंबर","दिसंबर"];
+  const when = d.getDate() + " " + MON[d.getMonth()] + " (" + DAYS[d.getDay()] + ")";
+  let sent = 0, errs = [];
+  cfg.to.forEach(function (to) {
+    L.chunks.forEach(function (ch, i) {
+      const head = when + (L.chunks.length > 1 ? " · भाग " + (i + 1) + "/" + L.chunks.length : "") + " · " + L.items + " सामान, " + L.lists + " लिस्ट";
+      const res = UrlFetchApp.fetch("https://graph.facebook.com/v23.0/" + cfg.phoneId + "/messages", {
+        method: "post", contentType: "application/json", muteHttpExceptions: true,
+        headers: { Authorization: "Bearer " + cfg.token },
+        payload: JSON.stringify({ messaging_product: "whatsapp", to: to, type: "template",
+          template: { name: cfg.tpl, language: { code: cfg.lang }, components: [{ type: "body", parameters: [{ type: "text", text: head }, { type: "text", text: ch }] }] } })
+      });
+      const code = res.getResponseCode();
+      if (code >= 200 && code < 300) sent++;
+      else { let m = res.getContentText(); try { m = JSON.parse(m).error.message; } catch (e) {} errs.push(to + ": " + m); }
+      waLog_(date, to, code >= 200 && code < 300 ? "✓ भेजा" + (L.chunks.length > 1 ? " (भाग " + (i + 1) + ")" : "") : "✗ " + String(res.getContentText()).slice(0, 300));
+    });
+  });
+  if (!errs.length) props.setProperty(sig, hash);
+  return { ok: !errs.length, sent: sent, items: L.items, error: errs.length ? "wa" : "", detail: errs.join(" | ").slice(0, 400) };
+}
+// रोज़ तय समय पर (ट्रिगर से): कल की कुल लिस्ट
+function dailyWhatsApp() {
+  const cfg = waConfig_();
+  if (!cfg.on) return;
+  const tz = Session.getScriptTimeZone();
+  waSend_(Utilities.formatDate(new Date(Date.now() + 864e5), tz, "yyyy-MM-dd"), false);
+}
+// एक बार चलाएँ (और समय बदलने पर दोबारा): रोज़ वाला ट्रिगर लगाता है
+function installWhatsAppTrigger() {
+  const cfg = waConfig_();
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "dailyWhatsApp") ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger("dailyWhatsApp").timeBased().everyDays(1).atHour(cfg.hour).nearMinute(0).create();
+  return "रोज़ " + cfg.hour + " बजे के आसपास (" + (cfg.on ? "चालू" : "अभी बंद — WhatsApp टैब में 'हाँ' लिखें") + ")";
+}
+
 function readSales_(keep) {
   return rows_(sheet_(SALES_SHEET, SALES_HEADERS), 8)
     .filter(function (r) { return keep(dateStr_(r[0])); })
@@ -278,6 +395,18 @@ function doPost(e) {
     }
 
     // रोज़ की बिक्री (सिर्फ़ मालिक): उस तारीख की पुरानी हटाकर नई
+    // WhatsApp पर अभी भेजें (सिर्फ़ मालिक)
+    if (b.action === "waSend") {
+      if (!can_("own", b.code)) return json_({ ok: false, error: "code" });
+      if (!okDate_(b.date)) return json_({ ok: false, error: "date" });
+      return json_(waSend_(b.date, true));
+    }
+    if (b.action === "waInfo") {
+      if (!can_("own", b.code)) return json_({ ok: false, error: "code" });
+      const c = waConfig_();
+      return json_({ ok: true, on: c.on, ready: !!(c.phoneId && c.token && c.to.length), n: c.to.length, hour: c.hour });
+    }
+
     // महीने के तय खर्च (सिर्फ़ मालिक): उस महीने की पुरानी लाइन हटाकर नई
     if (b.action === "costs") {
       if (!can_("own", b.code)) return json_({ ok: false, error: "code" });
