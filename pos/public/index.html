@@ -1111,7 +1111,7 @@ function cashStrip(){
   const op = day.opening, adj = op.adjust || [];
   return `<div class="cashstrip"><span>☀️ Opening cash <b class="num">${rs(openAmt(op))}</b>${adj.length ? ` <span class="mut">(${rs(op.amount)} ${adj.map(a => (a.amount > 0 ? '+ ' : '− ') + rs(Math.abs(a.amount))).join(' ')})</span>` : ''} <span class="mut">· ${hm(op.at)}</span></span>
     <button class="btn sm light" data-act="opadd">+ Add</button><button class="btn sm light" data-act="opsub">− Take out</button>
-    <button class="btn sm light" data-act="opreset">✎ Change</button>
+    <button class="btn sm light" data-act="opreset">✎ Update opening cash</button>
     <span class="sp"></span>${day.moves.length ? `<span class="mut">${day.moves.length} cash in/out today</span>` : ''}<button class="btn sm light" data-act="cashmove">Cash in / out</button></div>`;
 }
 const OUT_REASONS = ['Bought something for the kitchen', 'Delivery boy / auto fare', 'Staff advance', 'Owner took cash', 'Other'];
@@ -1141,7 +1141,7 @@ function viewClose(){
   const keepDefault = done.length ? done[done.length - 1].keep : dr.day.opening ? openAmt(dr.day.opening) : (lastKeep(date) || 0);
   $('#body').innerHTML = `<div class="wrap" style="max-width:640px"><div class="card"><div class="toolbar" style="margin-bottom:10px"><h2 style="margin:0">Close the day</h2><span class="sp"></span><input type="date" id="cdate" value="${date}" max="${tdy}" style="width:auto">${isT ? '' : '<button class="chip" data-act="cltoday">Today</button>'}</div>
     ${isT ? '' : `<p class="note" style="margin-top:0">Entering the cash count for <b>${esc(dmy(new Date(date + 'T12:00:00').getTime()))}</b> (a past day).</p>`}
-    <div class="cashsum"><div><small>Opening cash</small><b class="num">${dr.day.opening ? rs(dr.opening) : 'not entered'}</b><button class="btn sm light" data-act="clopen" style="margin-top:6px">✎ ${dr.day.opening ? 'Change' : 'Enter'}</button></div><div><small>Cash in</small><b class="num">+ ${rs(dr.cin)}</b></div><div><small>Cash out</small><b class="num">− ${rs(dr.cout)}</b></div></div>
+    <div class="cashsum"><div><small>Opening cash</small><b class="num">${dr.day.opening ? rs(dr.opening) : 'not entered'}</b><button class="btn sm light" data-act="clopen" style="margin-top:6px">✎ ${dr.day.opening ? 'Update opening cash' : 'Enter opening cash'}</button></div><div><small>Cash in</small><b class="num">+ ${rs(dr.cin)}</b></div><div><small>Cash out</small><b class="num">− ${rs(dr.cout)}</b></div></div>
     <p class="mut">Count <b>all</b> the cash in the drawer, including the opening change. Type the total, or count by notes below and it fills in by itself.</p>
     ${isT && open.length ? `<p class="note">⚠ ${open.length} order(s) are still running. Bill them first so the count is correct.</p>` : ''}
     ${done.length ? `<p class="note">Already submitted ${done.length} time(s) for this day, last at ${hm(done[done.length - 1].at)}. A new count is also sent to the owner.</p>` : ''}

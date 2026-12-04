@@ -1,8 +1,8 @@
 {
- "version": "2.9",
- "notes": "Handed to rider on the main screen; app restarts cleanly after updates",
+ "version": "2.10",
+ "notes": "Button renamed: Update opening cash",
  "files": {
-  "server.js": "7413f442d259301e13ff996948b2c1d29ff65bef60ce765bbba401a324c5080a",
+  "server.js": "227c63070be1920410e36f67cc4acf9dad00184dfee78a456716d724b7ae7c27",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "b3edb28a6bd39b4f0735cc48aaa89da1766e3b74fcaffe2c01a0c50e6f635b69",
+  "public/index.html": "957d68f15cc906b8c46dae2e14c31dd01166309b6b1ad59077578c1b241cb9a8",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }
