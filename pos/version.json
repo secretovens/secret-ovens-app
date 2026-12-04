@@ -1,8 +1,8 @@
 {
- "version": "2.5",
- "notes": "Auto-update, simple opening cash, sizes on table cards, list keeps its place on + / \u2212",
+ "version": "2.6",
+ "notes": "Separate Cash/Online/Zomato/Swiggy sales, all items sold report, Car orders (Pack/Eat), past-day opening & closing cash, Not sent label, no printer headers",
  "files": {
-  "server.js": "a48398b617d38f96bf7b61d2d1aaf3dbe7c1632c825bc7f21589d7488b954d0f",
+  "server.js": "5d3956de645b9107a54c8e262bf1e6835e1b0e8317983b6a2128851833aed6d9",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "96ee3fcec75b7d5f359ceb030ef9af33304b7dd7eb9d737e18be88b7ca86be6f",
+  "public/index.html": "404d7039a530fed380d7b435754d8a7b5e298fd6a4275cc918bd8af534e9df15",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }

@@ -135,7 +135,7 @@ function cloudCandidates() {
 }
 const csvq = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const csv = rows => '﻿' + rows.map(r => r.map(csvq).join(',')).join('\r\n') + '\r\n';
-const TYPE_NAMES = { dine: 'Dine-in', take: 'Takeaway', zomato: 'Zomato', swiggy: 'Swiggy', own: 'Own App' };
+const TYPE_NAMES = { dine: 'Dine-in', take: 'Takeaway', zomato: 'Zomato', carpack: 'Car - Pack', careat: 'Car - Eat', swiggy: 'Swiggy', own: 'Own App' };
 function orderNet(o) { const sub = (o.lines || []).reduce((s, l) => s + l.price * l.qty, 0); const disc = Math.round(sub * (o.discountPct || 0) / 100); return { sub, disc, net: sub - disc }; }
 function ordersOfDay(day) {
   const seen = new Set(), out = [];
@@ -231,15 +231,9 @@ function validate(role, oldD, newD) {
   if (nc.length < oc.length || J(nc.slice(0, oc.length)) !== J(oc)) return 'Submitted cash counts cannot be changed';
   for (const o of oldD.orders || []) { const n = nmap.get(o.id); if (n && o.status === 'paid' && n.status !== 'paid') return 'Only the owner can cancel a paid bill'; }
   const od = oldD.days || {}, nd = newD.days || {};
-  const tk = dkey(Date.now()), noSalesToday = !(newD.orders || []).some(o => o.paidAt && dkey(o.paidAt) === tk) && !(newD.closings || []).some(c => c.date === tk);
-  for (const k of Object.keys(od)) {
+    for (const k of Object.keys(od)) {
     const x = od[k], y = nd[k]; if (!y) return 'Cash records cannot be deleted';
-    if (x.opening && !y.opening && k === tk) { /* v2.5: today's opening cash can be re-entered any time (logged in alerts) */ }
-    else if (x.opening) {
-      if (!y.opening || J(Object.assign({}, x.opening, { adjust: 0 })) !== J(Object.assign({}, y.opening, { adjust: 0 }))) return 'Opening cash cannot be changed after saving (use + Add / − Take out)';
-      const xa = x.opening.adjust || [], ya = y.opening.adjust || [];
-      if (ya.length < xa.length || J(ya.slice(0, xa.length)) !== J(xa)) return 'Opening cash changes cannot be edited or deleted';
-    }
+    /* v2.6: opening cash of any day can be entered or changed (every change is in the activity log) */
     const xm = x.moves || [], ym = y.moves || []; if (ym.length < xm.length || J(ym.slice(0, xm.length)) !== J(xm)) return 'Cash in/out entries cannot be changed';
   }
   return null;
@@ -365,7 +359,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.5';
+const APP_VERSION = '2.6';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));

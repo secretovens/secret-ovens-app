@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $src  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $dest = Join-Path $env:LOCALAPPDATA 'SecretOvens'
 Write-Host ''
-Write-Host '  Secret Ovens POS - installing v2.5 ...' -ForegroundColor Yellow
+Write-Host '  Secret Ovens POS - installing the new version ...' -ForegroundColor Yellow
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Write-Host '  Node.js is not installed. Install it from nodejs.org (LTS) and run this again.' -ForegroundColor Red; Read-Host '  Press Enter to close'; exit 1 }
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
 # stop the running app
@@ -15,7 +15,7 @@ Get-ChildItem -Path $src -Force | Where-Object { $_.Name -notin @('data','INSTAL
 # start it again (same as the Desktop icon)
 Start-Process -FilePath 'wscript.exe' -ArgumentList ('"' + (Join-Path $dest 'SecretOvens.vbs') + '"')
 Write-Host ''
-Write-Host '  Done! Secret Ovens v2.5 is installed and opening.' -ForegroundColor Green
+Write-Host '  Done! Secret Ovens is installed and opening.' -ForegroundColor Green
 Write-Host '  From now on new versions install by themselves (Owner > Settings > App updates).'
 Write-Host ''
 Start-Sleep -Seconds 4
