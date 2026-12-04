@@ -359,7 +359,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.8';
+const APP_VERSION = '2.9';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -422,8 +422,11 @@ function restartSelf() {
   try { server.close(); if (server.closeAllConnections) server.closeAllConnections(); } catch (e) {}
   setTimeout(() => {
     try {
-      const out = fs.openSync(path.join(DATA, 'server.log'), 'a');
-      const ch = require('child_process').spawn(process.execPath, [path.join(ROOT, 'server.js')], { cwd: ROOT, detached: true, stdio: ['ignore', out, out], windowsHide: true, env: Object.assign({}, process.env, { SO_RESTART: '1' }) });
+      const env = Object.assign({}, process.env, { SO_RESTART: '1' }), vbs = path.join(ROOT, 'SecretOvens.vbs');
+      let ch;
+      /* v2.9: on Windows restart through the same launcher the Desktop icon uses (hidden, survives this process ending) */
+      if (process.platform === 'win32' && fs.existsSync(vbs)) ch = require('child_process').spawn('wscript.exe', [vbs, '/server'], { cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: true, env });
+      else { const out = fs.openSync(path.join(DATA, 'server.log'), 'a'); ch = require('child_process').spawn(process.execPath, [path.join(ROOT, 'server.js')], { cwd: ROOT, detached: true, stdio: ['ignore', out, out], windowsHide: true, env }); }
       ch.unref();
     } catch (e) { console.error('restart failed', e); }
     process.exit(0);

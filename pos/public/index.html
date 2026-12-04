@@ -480,7 +480,7 @@ const API = {
     let r;
     try{ r = await fetch(path, {method: body !== undefined ? 'POST' : 'GET', headers:{'Content-Type':'application/json', 'X-Token':this.token || ''}, body: body !== undefined ? JSON.stringify(body) : undefined}); }
     catch(e){ setOnline(false); throw Object.assign(new Error('Cannot reach the restaurant laptop. Is the Secret Ovens window open and Wi-Fi on?'), {status:0}); }
-    setOnline(true);
+    setOnline(true); if (document.getElementById('downbar')) { location.reload(); }
     const j = await r.json().catch(() => ({}));
     if (r.status === 401 && path !== '/api/login'){ forceLogout(j.error); throw Object.assign(new Error(j.error || 'Please log in again'), {status:401}); }
     if (!r.ok) throw Object.assign(new Error(j.error || 'Error ' + r.status), {status:r.status});
@@ -733,7 +733,7 @@ function viewFloor(){
       const st = orderState(o);
       return `<div class="tcard busy ${st.k}" role="button" tabindex="0" data-act="table" data-t="${t}"><span class="st">${esc(st.t)}</span><span class="tn">${i + 1}</span><span><span class="amt">${rs(total(o).net)}</span><span class="ts"> · ${itemsTxt(o)} · ${mins(o.createdAt)} min</span></span>${ilist(o)}</div>`; }).join('')}</div>
     <div class="sechead"><h2>Takeaway &amp; online</h2><span class="mut">${parcels.length ? parcels.length + ' paid · waiting to hand over' : ''}${parcels.length && others.length ? ' · ' : ''}${others.length ? others.length + ' in progress' : ''}</span></div>
-    ${parcels.length || others.length ? `<div class="runlist">${parcels.map(pcard).join('')}${others.map(o => { const st = orderState(o); return `<div class="rcard ${o.lines.length && o.lines.every(l => l.servedAt) ? 'allready' : ''}" role="button" tabindex="0" style="--c:${TYPE_COLOR[o.type]}" data-act="openorder" data-id="${o.id}"><b>${esc(TYPES[o.type])} · Token ${o.kot}</b>${o.parent ? ' <i class="b gold">add-on</i>' : ''}${o.custName ? `<div class="cn">👤 ${esc(o.custName)}</div>` : ''}<div class="meta">${rs(total(o).net)} · ${itemsTxt(o)} · ${o.lines.length && o.lines.every(l => l.servedAt) ? '<b class="okc">✔ All ready</b>' : esc(st.t)}</div>${ilist(o)}</div>`; }).join('')}</div>`
+    ${parcels.length || others.length ? `<div class="runlist">${parcels.map(pcard).join('')}${others.map(o => { const st = orderState(o); return `<div class="rcard ${o.lines.length && o.lines.every(l => l.servedAt) ? 'allready' : ''}" role="button" tabindex="0" style="--c:${TYPE_COLOR[o.type]}" data-act="openorder" data-id="${o.id}"><b>${esc(TYPES[o.type])} · Token ${o.kot}</b>${o.parent ? ' <i class="b gold">add-on</i>' : ''}${o.custName ? `<div class="cn">👤 ${esc(o.custName)}</div>` : ''}<div class="meta">${rs(total(o).net)} · ${itemsTxt(o)} · ${o.lines.length && o.lines.every(l => l.servedAt) ? '<b class="okc">✔ All ready</b>' : esc(st.t)}</div>${ilist(o)}${(o.type === 'zomato' || o.type === 'swiggy') && o.lines.length ? (o.lines.every(l => l.sentAt) ? `<div class="pbtns" style="grid-template-columns:1fr;margin-top:8px"><button class="btn sm handbtn" data-act="aggdone" data-id="${o.id}">✔ Handed to rider</button></div>` : `<div class="pbtns" style="grid-template-columns:1fr;margin-top:8px"><button class="btn sm light" data-act="openorder" data-id="${o.id}">Send to kitchen first →</button></div>`) : ''}</div>`; }).join('')}</div>`
       : '<div class="card empty">No takeaway or online orders running.</div>'}
   </div>`;
   wireOpening();
@@ -898,12 +898,12 @@ function fireKOT(d, x){
   if (x.parent){ const p = d.orders.find(z => z.id === x.parent); if (p) p.kotCount = Math.max(p.kotCount || 1, n); }
   return {n, lines:snap};
 }
-async function aggDone(){
-  const o = curOrder(); if (!o) return; let ok = false, bill = 0;
+async function aggDone(e){
+  const id = e && e.dataset && e.dataset.id, o = id ? Store.data.orders.find(z => z.id === id && z.status === 'open') : curOrder(); if (!o) return; let ok = false, bill = 0;
   await Store.tx(d => { const x = d.orders.find(z => z.id === o.id); if (!x || x.status !== 'open' || x.lines.some(l => !l.sentAt)) return; const now = Date.now();
     x.discountPct = 0; x.payments = [{mode:TYPES[x.type], amount:total(x).net}]; x.status = 'paid'; x.paidAt = now; x.billNo = bill = d.seq.bill++; x.paidBy = S.role; x.handedAt = now; x.handedBy = S.role; ok = true; });
   if (!ok) return toast('Send all items to the kitchen first', 'err');
-  toast(`✔ ${TYPES[o.type]} token ${o.kot} handed over · bill #${bill}`); S.cur = null; S.view = 'floor'; S.slipOpen = false; render();
+  toast(`✔ ${TYPES[o.type]} token ${o.kot} handed over · bill #${bill}`); if (!id){ S.cur = null; S.view = 'floor'; S.slipOpen = false; } render();
 }
 async function sendKOT(){
   const o = curOrder(); if (!o) return; let fired, x;
@@ -1500,8 +1500,14 @@ setInterval(async () => {
       if (S.view === 'order'){ renderSlip(); if (!typing() && !isOpenModal()) renderItems(); }
       else if (!isOpenModal() && !typing() && ['floor','bills','reports','close'].includes(S.view)) render();
     } else if (S.view === 'floor' && !isOpenModal() && !typing()) viewFloor();
-  }catch(e){} finally{ polling = false; }
+    if ((S.down || 0) >= 2){ location.reload(); return; } S.down = 0;
+  }catch(e){ if (!e || !e.status){ S.down = (S.down || 0) + 1; if (S.down >= 2) showDown(); } } finally{ polling = false; }
 }, 3000);
+/* v2.9: while the app restarts (update), show a calm message instead of errors; the screen reloads by itself when it is back */
+function showDown(){ if ($('#downbar')) return; const b = document.createElement('div'); b.id = 'downbar';
+  b.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(14,40,30,.82);display:grid;place-items:center;color:#fff;text-align:center;padding:20px;font-size:18px';
+  b.innerHTML = '<div><div style="font-size:42px">⏳</div><b style="font-size:24px">App is restarting…</b><p>Please wait — it comes back by itself in a few seconds.<br><span style="opacity:.75;font-size:15px">If this stays for more than 1 minute, close this window and open Secret Ovens again from the Desktop icon.</span></p></div>';
+  document.body.appendChild(b); }
 
 (async () => {
   if (API.token){ try{ const me = await API.call('/api/me'); S.role = me.role; S.pinsDefault = me.pinsDefault; await afterLogin(); return; }catch(e){ API.setToken(null); S.role = null; } }
