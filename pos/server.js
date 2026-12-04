@@ -38,6 +38,14 @@ const sha = s => crypto.createHash('sha256').update('secret-ovens::' + s).digest
 /* ---------------- state ---------------- */
 let db = readJSON(F_DB, null);           // { version, data } — data is created by the app on first start
 // v2.4: customer bill prints only on request, no office copy (owner's choice) — applied once to existing data
+/* v2.13: cold drinks ₹10 / ₹20 / ₹40 and water bottle ₹10 / ₹20 (owner's request, applied once) */
+if (db && db.data && db.data.settings && !db.data.settings.migDrinks) {
+  const m = db.data.menu = db.data.menu || [];
+  const put = (name, vs) => { const it = m.find(x => x.name === name && !x.deleted); if (it) it.variants = vs; else m.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), cat: 'Drinks', sec: 'Cold Drinks & Water', name, note: '', station: 'CH', variants: vs, extras: [], available: true, deleted: false }); };
+  put('Cold Drink', [{ label: '₹10', price: 10 }, { label: '₹20', price: 20 }, { label: '₹40', price: 40 }]);
+  put('Water Bottle', [{ label: '₹10', price: 10 }, { label: '₹20', price: 20 }]);
+  db.data.settings.migDrinks = true; db.version++; writeJSON(F_DB, db);
+}
 if (db && db.data && db.data.settings && db.data.settings.billOnAsk === undefined) { db.data.settings.billOnAsk = true; db.data.settings.officeCopy = false; db.version++; writeJSON(F_DB, db); }
 let auth = readJSON(F_AUTH, null);
 if (!auth) { auth = { pins: { owner: sha('1111'), counter: sha('2222') }, pinsDefault: true }; }
@@ -374,7 +382,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.12';
+const APP_VERSION = '2.13';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
