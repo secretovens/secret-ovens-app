@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Secret Ovens POS — Setup Guide</title>
+<style>
+body{font:16px/1.55 system-ui,"Segoe UI","Noto Sans Devanagari",sans-serif;max-width:820px;margin:0 auto;padding:24px;color:#17201b}
+h1{color:#0f3d2e;margin-bottom:4px}h2{color:#0f3d2e;border-bottom:2px solid #d4a843;padding-bottom:4px;margin-top:32px}
+.hi{color:#555;font-size:15px}.box{background:#fff8e1;border:1px solid #f0d78a;padding:10px 14px;border-radius:8px}
+code,.k{background:#eef3ef;padding:2px 6px;border-radius:4px;font-weight:600}ol li{margin:6px 0}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left}
+</style></head><body>
+<h1>Secret Ovens POS — Setup Guide</h1>
+<p class="hi">सेटअप गाइड · Do this tomorrow morning before 11 am. Takes about 45 minutes.</p>
+
+<div class="box"><b>Keep your manual bill book ready on the first day</b> as a backup. If anything does not work, send a photo/screenshot in the chat and it will be fixed the same day.</div>
+
+<h2>Step 1 — Install Node.js on the counter laptop (one time)</h2>
+<p class="hi">लैपटॉप पर Node.js इंस्टॉल करें (सिर्फ एक बार)</p>
+<ol>
+<li>Open <b>https://nodejs.org</b> and download the <b>LTS</b> version for Windows.</li>
+<li>Run the installer → keep clicking <b>Next</b> → <b>Install</b> → <b>Finish</b>.</li>
+</ol>
+
+<h2>Step 2 — Install the app (one time)</h2>
+<p class="hi">ऐप इंस्टॉल करें (सिर्फ एक बार)</p>
+<ol>
+<li>Right-click <code>secret-ovens-app.zip</code> → <b>Extract All</b> → <b>Extract</b>.</li>
+<li>In the extracted folder, double-click <b>INSTALL-Secret-Ovens</b>.
+  <br>If Windows shows "Windows protected your PC" → <b>More info</b> → <b>Run anyway</b>.</li>
+<li>A blue window installs it in a few seconds, then the app opens by itself.</li>
+<li>If Windows asks <b>"Allow access?"</b> → tick <b>Private networks</b> → <b>Allow</b> (so tablets/phones can connect).</li>
+<li>You can now delete the zip and the extracted folder. The app is installed.</li>
+</ol>
+<div class="box"><b>Every day after this:</b> just double-click the <b>Secret Ovens</b> icon on the Desktop (or find it in the Start menu). No black window, nothing to type. The app also starts by itself, hidden, whenever the laptop is switched on — so tablets and phones always work.</div>
+<p class="hi">To update to a newer version later: extract the new zip and double-click INSTALL-Secret-Ovens again. Your data is kept.</p>
+
+<h2>Step 3 — First login and change the codes</h2>
+<ol>
+<li>Tap <b>Owner</b> and enter <span class="k">1111</span>.</li>
+<li>Go to <b>Settings → Login codes</b>. Change both: <b>Owner</b> (only you and your partner) and <b>Counter</b> (for the billing manager). Use 6 digits if you will use the internet link.</li>
+<li><b>Settings → Restaurant &amp; logo</b>: your logo is already set (from your menu card); check name, address, phone — they print on the bill.</li>
+<li><b>Settings → Customer bill</b>: edit the thank-you lines, add your Google review link (prints a QR code) and, if you like, a comeback offer. The preview shows exactly how the bill looks.</li>
+<li>Check <b>Menu</b>: confirm Cold Drink / Water prices and anything else you want to change.</li>
+</ol>
+
+<h2>Step 4 — Connect the 4 printers</h2>
+<table><tr><th>Printer</th><th>Place</th><th>Prints</th></tr>
+<tr><td>1</td><td>Billing counter</td><td>Customer copy + office copy of bill</td></tr>
+<tr><td>2</td><td>North Indian kitchen</td><td>North Indian KOT</td></tr>
+<tr><td>3</td><td>Chinese section</td><td>Chinese, momos, fries, drinks KOT</td></tr>
+<tr><td>4</td><td>Tandoor</td><td>Chaap, tikka, tandoori momos, all rotis (also combo/thali rotis)</td></tr></table>
+<p><b>For a LAN or Wi-Fi printer</b> (best for kitchens):</p>
+<ol>
+<li>Connect it to the same router as the laptop (LAN cable, or its Wi-Fi setup as per its manual).</li>
+<li>Find its IP address: switch the printer off, <b>hold the FEED button</b> and switch on → it prints a self-test page showing the IP (e.g. 192.168.1.87).</li>
+<li>In the app: <b>Owner → Settings → Printers</b> → choose <b>LAN / Wi-Fi printer</b>, type the IP, port <b>9100</b> → <b>Save printers</b> → <b>Test print</b>.</li>
+<li>Tip: ask whoever set up your router to give each printer a <b>fixed IP</b> so it never changes.</li>
+</ol>
+<p><b>For a USB printer on the laptop</b> (usually the counter printer):</p>
+<ol>
+<li>Install the printer driver that came with it (CD or brand website). If none, use Windows driver <b>"Generic / Text Only"</b>.</li>
+<li>Windows <b>Settings → Bluetooth &amp; devices → Printers</b> → click the printer → <b>Printer properties → Sharing</b> → tick <b>Share this printer</b> → share name <code>POS1</code> → OK.</li>
+<li>In the app: Printer 1 → <b>USB printer on this Windows laptop</b> → shared name <code>POS1</code> → Save → <b>Test print</b>.</li>
+</ol>
+<p>Printers left on <b>"Preview only"</b> show the slip on screen instead of printing — useful until a printer is ready.</p>
+
+<h2>Step 5 — Tablets and phones</h2>
+<ol>
+<li>Connect the tablet/phone to the <b>restaurant Wi-Fi</b>.</li>
+<li>Open <b>Chrome</b> and type the address shown in <b>Settings → Open on tablets and phones</b> (looks like <code>http://192.168.1.5:8080</code>).</li>
+<li>Chrome menu ⋮ → <b>Add to Home screen</b> → now it opens like an app.</li>
+<li>The main laptop must be switched ON (the app starts by itself) for other devices to work.</li>
+</ol>
+
+<h2>Step 5½ — Save everything to Google Drive (cloud) · डेटा क्लाउड पर</h2>
+<div class="box"><b>Never type your Gmail password into this app, and never share it with anyone.</b> Google's own Drive app keeps you signed in; Secret Ovens only puts files into a folder.</div>
+<ol>
+<li>On the restaurant laptop open <b>google.com/drive/download</b> → download <b>Google Drive for desktop</b> → install it.</li>
+<li>It asks you to sign in — use the <b>restaurant Gmail</b>. Turn on <b>2-step verification</b> for that Gmail (myaccount.google.com → Security).</li>
+<li>Open <b>This PC</b>: a new drive <b>Google Drive (G:)</b> appears, with <b>My Drive</b> inside.</li>
+<li>Secret Ovens → Owner → <b>Settings → Devices &amp; backup</b>. Under <b>Google Drive — cloud saving</b> tap the button <code>G:\My Drive</code> (or type it) → <b>Save &amp; test</b>. It turns green: <b>✔ ON</b>.</li>
+<li>Check on your phone: open Google Drive app → folder <b>SecretOvens</b>.</li>
+</ol>
+<p><b>What gets saved (every 5 minutes when something changes, and right after Close Day):</b></p>
+<ul>
+<li><code>SecretOvens\reports\2026-11\bills-2026-11-28.csv</code> — every bill of the day (items, amount, Cash/UPI/Card, cancelled bills with reason). Opens in Google Sheets / Excel.</li>
+<li><code>SecretOvens\reports\2026-11\month-summary-2026-11.csv</code> — one row per day: sales, cash, UPI, discounts, opening cash, cash in/out, counted cash, short/extra, handed to owner.</li>
+<li><code>SecretOvens\backups\</code> — a full backup every day (kept forever on Drive). <code>live\db.json</code> — the very latest data.</li>
+</ul>
+<p>Owner → <b>Reports</b> shows <b>☁ Saved to Google Drive x min ago</b> at the top. If it turns red, Google Drive on the laptop is closed or signed out — open it again. Billing keeps working even without internet; the files upload when internet comes back.</p>
+<p><b>Laptop broken or new laptop?</b> Install Node + Secret Ovens on the new laptop, install Google Drive for desktop and sign in, then Owner → Settings → Devices &amp; backup → <b>Restore from file</b> → choose <code>G:\My Drive\SecretOvens\live\db.json</code> (or the latest file in backups) → then set the Drive folder again (old orders are pulled back automatically).</p>
+
+<h2>Step 6 — Test run (10 minutes)</h2>
+<ol>
+<li>Counter login → table T1 → add one item from each kitchen → <b>Send to kitchen</b>. Check all 3 kitchen printers print.</li>
+<li>Add one more item → <b>Send ADD-ON</b> → check it prints "ADD-ON".</li>
+<li>Remove one sent item → check the CANCEL slip.</li>
+<li><b>Bill &amp; Payment</b> → check customer copy + office copy print.</li>
+<li>Takeaway → add item → <b>Take payment &amp; send to kitchen</b>.</li>
+<li>Owner → <b>Bills</b> → cancel these test bills (reason: Test / training entry).</li>
+</ol>
+
+<h2>Internet link for you and your partner (optional)</h2>
+<ol>
+<li>Open the folder <code>%LOCALAPPDATA%\SecretOvens</code> (paste it in the File Explorer address bar) and double-click <b>INTERNET-LINK-Windows.bat</b> (first time it installs Cloudflare's free tunnel tool, then run it again).</li>
+<li>In that window find the address ending in <code>.trycloudflare.com</code> and send it to your partner. It changes each time the window is restarted.</li>
+<li>Keep this window open. Counter login is blocked on the internet link; only the Owner login works there.</li>
+</ol>
+<h2>Daily use · रोज़ का काम</h2>
+<ul>
+<li><b>Morning:</b> switch on laptop, router and printers. Open the app. On the Billing screen count the <b>Opening cash</b> note by note (how many ₹500, ₹200, ₹100 … — the total fills in by itself, or just type the amount) and press <b>Save &amp; start billing</b> — tables and orders unlock only after this. Need to add more change later or take some out? Use <b>+ Add</b> / <b>− Take out</b> next to the opening cash (a reason is needed for taking out; the owner sees every change).</li>
+<li><b>During the day:</b> any money taken out of the drawer (milk, auto fare, staff advance) or put in (owner adds change) → <b>Cash in / out</b> button on the Billing screen, with a reason.</li>
+<li><b>Night:</b> Counter → <b>Close Day</b> → count all cash, enter how much to <b>leave in the drawer for tomorrow</b> → the app shows how much to hand over to the owner. Owner → Reports → <b>Cash drawer</b> shows Opening + Cash sales + In − Out = Expected, Counted, Short/Extra.</li>
+<li><b>Out of stock:</b> Counter → Out of stock → tap the item.</li>
+<li><b>Backups:</b> automatic — Google Drive (cloud) every few minutes + the laptop itself every day. Just keep Google Drive for desktop signed in. Owner → Reports shows the green ☁ line.</li>
+</ul>
+
+<h2>If something goes wrong</h2>
+<table>
+<tr><th>Problem</th><th>Fix</th></tr>
+<tr><td>Tablet says "Not connected to the laptop"</td><td>Is the laptop switched on? Double-click the Secret Ovens icon once to make sure the app is running. Is the tablet on the same Wi-Fi? Laptop not sleeping? (Windows: Power settings → Sleep → Never while plugged in.)</td></tr>
+<tr><td>A printer did not print</td><td>The app shows "Not printed" with the slip on screen. Check paper / power / cable, then press <b>Print</b> again or use <b>Reprint KOT</b>. Every printer problem is listed in Owner → Alerts.</td></tr>
+<tr><td>Printer prints strange symbols</td><td>For USB: change its Windows driver to "Generic / Text Only". For 58 mm paper choose "58 mm" in printer settings.</td></tr>
+<tr><td>"Too many wrong tries"</td><td>Wait 60 seconds. Wrong tries are shown in Alerts.</td></tr>
+<tr><td>Forgot owner code</td><td>Delete the file <code>%LOCALAPPDATA%\SecretOvens\data\auth.json</code>, restart the laptop, start again → codes reset to 1111 / 2222 (data is safe). Change them again.</td></tr>
+</table>
+<p class="hi">Secret Ovens POS v1.0 · data stays on your laptop in the <code>data</code> folder — never delete that folder.</p>
+</body></html>

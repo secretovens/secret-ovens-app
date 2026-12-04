@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/icon-192.png">
+<title>Secret Ovens POS</title>
+<style>
+/* Secret Ovens POS v2 — VOICE: warm, confident counter tool. IDEA: the menu card itself (cream paper, deep green, gold rules, spaced serif caps).
+   PICTURE: the live floor of tables / the order slip. COLOUR: green #0f3d2e dominant, cream paper, gold accent; kitchens colour-coded. TYPE: Georgia caps for headings, system sans for work. LAYOUT: section rail · items · order slip. */
+:root{--g:#0f3d2e;--g2:#14503d;--g3:#1d6a52;--gold:#c99a3b;--gold2:#f0d28a;--paper:#f7f2e6;--card:#fffdf8;--ink:#1b241f;--mut:#6d756f;--line:#e6dcc6;--red:#b3261e;--ok:#1e7d3a;--wait:#c77700;
+  --NI:#b4561d;--CH:#a3302b;--TD:#5d4330;--zom:#cb202d;--swg:#f27a1a;--own:#1d6a52;--take:#2d5b8a;
+  --serif:Georgia,"Times New Roman",serif;--r:12px;--sh:0 1px 2px rgba(40,30,10,.06),0 4px 14px rgba(40,30,10,.06)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;background:var(--paper);color:var(--ink);-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;color:inherit;background:none}
+input,select,textarea{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%;color:var(--ink)}
+label input,label textarea,label select{font-weight:400}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+h2{margin:0 0 12px;font:700 22px var(--serif);color:var(--g)}h3{margin:16px 0 8px;font-size:12px;color:var(--mut);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.hide{display:none!important}.mut{color:var(--mut)}.sp{flex:1}.r{text-align:right}.nowrap{white-space:nowrap}.num{font-variant-numeric:tabular-nums}
+/* top bar */
+.top{background:var(--g);color:#fff;display:flex;align-items:center;gap:14px;padding:0 16px;height:60px;border-bottom:3px solid var(--gold);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;font:700 17px var(--serif);letter-spacing:.14em;color:var(--gold2);white-space:nowrap}
+.logo{width:38px;height:38px;border-radius:50%;object-fit:contain;background:#fff;flex:none}
+.mono{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--gold);display:grid;place-items:center;font:700 15px var(--serif);color:var(--gold2);flex:none;letter-spacing:0}
+.top nav{display:flex;gap:2px;height:100%}
+.tab{padding:0 16px;color:#cfe0d6;font-weight:600;height:100%;border-radius:0;border-bottom:3px solid transparent;margin-bottom:-3px}
+.tab.on{color:#fff;border-bottom-color:var(--gold2)}.tab:hover:not(.on){color:#fff;background:rgba(255,255,255,.05)}
+.who{font-size:13px;color:#cfe0d6;text-align:right;line-height:1.2}.who b{display:block;color:#fff;font-size:14px}
+.iconbtn{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;color:#fff;position:relative}.iconbtn:hover{background:rgba(255,255,255,.1)}
+.badge{position:absolute;top:4px;right:2px;background:var(--red);color:#fff;border-radius:10px;font-size:11px;padding:1px 6px;font-weight:700}
+.offline{background:var(--red);color:#fff;padding:8px 14px;font-weight:700;text-align:center}
+/* buttons */
+.btn{padding:11px 16px;font-weight:700;background:var(--g);color:#fff;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.gold{background:var(--gold);color:#1b1404}.btn.ghost{background:transparent;border:1.5px solid currentColor}.btn.red{background:var(--red)}.btn.light{background:#efe7d4;color:var(--ink)}
+.logoutbtn{display:flex;align-items:center;gap:6px;width:auto!important;padding:0 12px!important;border:1px solid rgba(255,255,255,.35)!important;border-radius:10px;font-weight:700;font-size:14px;color:#fff}
+.btn.sm{min-height:34px;padding:6px 12px;font-size:13px}.btn.block{width:100%}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.chip{padding:8px 14px;border:1px solid var(--line);background:#fff;border-radius:20px;font-weight:600}
+.chip.on{background:var(--g);color:#fff;border-color:var(--g)}
+.wrap{padding:20px;max-width:1240px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--sh)}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.toolbar input,.toolbar select{width:auto}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.d-NI{background:var(--NI)}.d-CH{background:var(--CH)}.d-TD{background:var(--TD)}
+/* ---------- floor ---------- */
+.floor{padding:20px;max-width:1240px;margin:0 auto}
+.newrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.newbtn{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:var(--r);padding:16px;text-align:left;box-shadow:var(--sh);display:flex;align-items:center;gap:12px}
+.newbtn b{font:700 18px var(--serif);display:block}.newbtn small{color:var(--mut)}.newbtn .plus{width:36px;height:36px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:22px;flex:none}
+.newbtn:hover{transform:translateY(-1px)}
+.sechead{display:flex;align-items:baseline;gap:12px;margin:0 0 12px}.sechead h2{margin:0}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut);flex-wrap:wrap}.legend span{display:flex;align-items:center;gap:6px}
+.tablesgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));align-items:start;gap:14px;margin-bottom:26px}
+.tcard{background:#fff;border:2px dashed #d9ccb0;border-radius:16px;min-height:132px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;position:relative}
+.tcard .tn{font:700 28px var(--serif);color:#b9ab8c}.tcard .ts{font-size:13px;color:var(--mut)}
+.tcard.busy{border:2px solid var(--gold);background:#fff8e6;box-shadow:var(--sh)}.tcard.busy .tn{color:var(--g)}
+.tcard.waiting{border-color:var(--wait);background:#fff3e2}.tcard.late{border-color:var(--red);background:#fdecea}
+.tcard.served{border-color:var(--ok);background:#edf7ef}
+.tcard .amt{font:700 20px var(--serif);color:var(--g)}
+.tcard .st{position:absolute;top:12px;right:12px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:10px;background:#fff}
+.runlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.rcard{background:#fff;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:var(--r);padding:12px 14px;text-align:left;box-shadow:var(--sh)}
+.rcard b{font:700 16px var(--serif)}.ilist{list-style:none;margin:8px 0 0;padding:8px 0 0;border-top:1px dashed var(--line);display:grid;gap:3px;text-align:left}
+.ilist li{font-size:14.5px;color:var(--ink);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:5px 6px;border-radius:8px}
+.ilist li b{font:800 14px system-ui,sans-serif;min-width:24px}.ilist li span{overflow:hidden;text-overflow:ellipsis}
+.ilist li em{font-style:normal;font-size:11.5px;font-weight:800;color:var(--wait);background:#fdebd0;border-radius:10px;padding:2px 7px;white-space:nowrap}
+.ilist li.tap{cursor:pointer;background:#fff}.ilist li.tap:hover{background:#f3ecdb}
+.ilist li.done{color:var(--mut)}.ilist li.done span{text-decoration:line-through}.ilist li.done em{color:#146c2e;background:#d9f0de}
+.ilist .sz{font-style:normal;display:inline-block;font:800 11.5px system-ui,sans-serif;color:#fff;background:var(--g);border-radius:6px;padding:1px 6px;margin-right:5px;vertical-align:1px}.ilist li.done .sz{background:#9aa59e}
+.ilist li.ns em{color:#5c533f;background:#efe7d4}
+.rcard{cursor:pointer}.rcard.allready{border-color:var(--ok);background:#f1faf3}.okc{color:var(--ok);font:800 13px system-ui,sans-serif!important}
+.tcard{cursor:pointer}.tcard .ilist li{font-size:13px;padding:4px 5px;gap:5px}.tcard .ilist li b{min-width:20px;font-size:12.5px}.tcard .ilist li span{white-space:normal;line-height:1.25}.tcard .ilist li em{padding:1px 6px}.runlist{align-items:start}.rcard .cn{font-size:14px;font-weight:700;color:var(--ink);margin-top:3px}.kpt{color:var(--g)!important}.kpt.off{color:var(--red)!important;background:#fdecea!important}
+.pbtns{display:grid;grid-template-columns:auto 1fr;gap:6px}.cname{padding:10px 16px 0}.cname label{display:block;font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}.cname input{margin-top:5px;font-size:16px;font-weight:700}.pcard{display:flex;flex-direction:column;justify-content:space-between;gap:10px}.pcard.late{background:#fff4f2}.paidtag{background:var(--ok);color:#fff;font-style:normal;font-size:11px;font-weight:800;padding:2px 7px;border-radius:20px;vertical-align:middle}.pcard .pm.lt{color:var(--red);font-weight:800}.handbtn{background:var(--ok);color:#fff;border:0;align-self:stretch}.rcard .meta{font-size:13px;color:var(--mut);margin-top:4px}
+.empty{padding:28px 16px;color:var(--mut);text-align:center}
+/* ---------- order screen ---------- */
+.order{display:grid;grid-template-columns:230px minmax(0,1fr) 380px;height:calc(100vh - 60px)}
+.rail{background:var(--g);color:#dfe9e3;overflow:auto;padding:10px 0 20px}
+.rail .grp{font:700 11px var(--serif);letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);padding:14px 16px 6px;display:flex;align-items:center;gap:8px}
+.rail button{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:9px 16px 9px 22px;border-radius:0;font-weight:600;font-size:14px;color:#dfe9e3;border-left:4px solid transparent}
+.rail button:hover{background:rgba(255,255,255,.06)}
+.rail button.on{background:var(--paper);color:var(--g);border-left-color:var(--gold)}
+.rail button small{font-weight:500;opacity:.7;font-size:12px}
+.items{overflow:auto;padding:0 18px 30px}
+.ihead{position:sticky;top:0;background:var(--paper);padding:14px 0 10px;z-index:3;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px}
+.ihead .title{font:700 24px var(--serif);letter-spacing:.06em;color:var(--g);text-transform:uppercase}
+.ihead .kit{font-size:12px;font-weight:700;color:#fff;border-radius:12px;padding:3px 10px}
+.search{position:relative;flex:1;min-width:200px;max-width:340px}.search input{padding-left:36px}.search::before{content:"";position:absolute;left:12px;top:50%;width:13px;height:13px;border:2px solid var(--mut);border-radius:50%;transform:translateY(-60%)}
+.stockbtn.on{background:var(--red);color:#fff}
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.icard{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--k);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--sh);position:relative;text-align:left}
+.icard .nm{font-weight:700;font-size:15px;line-height:1.25;display:flex;gap:6px;padding-right:24px}
+.icard .one{display:flex;justify-content:space-between;align-items:center}
+.icard .one b{font:700 18px var(--serif);color:var(--g)}
+.icard.single{cursor:pointer}.icard.single:hover{border-color:var(--gold)}
+.icard .add{width:38px;height:38px;border-radius:50%;background:var(--g);color:#fff;font-size:22px;display:grid;place-items:center}
+.sizes{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:6px}
+.sz{background:#f3ecdb;border:1px solid #e2d5b8;padding:8px 4px;border-radius:9px;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.sz small{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.sz b{font-size:15px;color:var(--g)}
+.sz:hover{background:var(--g);border-color:var(--g)}.sz:hover b,.sz:hover small{color:#fff}
+.momo .sizes{--n:2}.momo .mrow{display:grid;grid-template-columns:54px 1fr;gap:6px;align-items:center}.momo .mrow span{font-size:12px;font-weight:700;color:var(--mut)}
+.qbadge{position:absolute;top:-8px;right:-8px;background:var(--gold);color:#1b1404;font-weight:800;border-radius:14px;min-width:28px;height:28px;display:grid;place-items:center;padding:0 8px;box-shadow:var(--sh)}
+.icard.out{opacity:.5;border-top-color:#999}.icard.out::after{content:"KHATAM · out of stock";position:absolute;inset:auto 10px 10px 10px;background:var(--red);color:#fff;text-align:center;border-radius:8px;font-size:12px;font-weight:800;padding:6px}
+.icard.out .sizes,.icard.out .one{visibility:hidden}
+.stockmode .icard{cursor:pointer;outline:2px dashed var(--red);outline-offset:2px}.stockmode .icard .sizes,.stockmode .icard .add{pointer-events:none}
+/* order slip */
+.slip{background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.sliphead{background:var(--g);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.sliphead .back{color:#fff;border:1px solid rgba(255,255,255,.4);padding:6px 10px;font-size:13px;font-weight:700}
+.sliphead b{font:700 20px var(--serif);display:block}.sliphead small{color:var(--gold2);font-size:12px}
+.tok{margin-left:auto;background:var(--gold);color:#1b1404;border-radius:10px;padding:4px 10px;font-weight:800;font-size:13px;text-align:center;line-height:1.1}.tok small{display:block;color:#1b1404;font-size:10px;font-weight:700}
+.lines{flex:1;overflow:auto;padding:4px 14px}
+.kgroup{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:12px 0 2px;display:flex;align-items:center;gap:6px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto 70px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}
+.line .nm{font-weight:700;font-size:14px}.line .nm small{display:block;font-weight:500;margin-top:3px}
+.qty{display:flex;align-items:center;gap:2px;background:#f3ecdb;border-radius:10px;padding:2px}.qty button{width:32px;height:32px;font-weight:800;font-size:18px;color:var(--g)}.qty button:hover{background:#fff}.qty span{min-width:24px;text-align:center;font-weight:800}
+.b{font-style:normal;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:700;display:inline-block}
+.b.wait{background:#fdebd0;color:#8a5200}.b.ok{background:#d9f0de;color:#146c2e}.b.new{background:#efe7d4;color:#5c533f}.b.red{background:#f8d7d3;color:var(--red)}
+button.b{cursor:pointer}
+.tot{padding:12px 16px;border-top:2px solid var(--line);background:#fbf7ec}
+.row{display:flex;justify-content:space-between;padding:3px 0}.row.big{font:700 24px var(--serif);color:var(--g);align-items:baseline}
+.slipbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px 14px;background:#fbf7ec}
+.slipbtns .full{grid-column:1/-1}.slipbtns .btn.big{min-height:54px;font-size:17px}
+.more{display:flex;gap:6px;justify-content:center;padding:0 16px 12px;background:#fbf7ec}.more button{font-size:13px;font-weight:700;color:var(--mut);padding:6px 10px}.more button:hover{color:var(--ink);background:#efe7d4}.more .danger{color:var(--red)}
+.hint{font-size:12px;color:var(--mut);padding:0 16px 10px;background:#fbf7ec;text-align:center}
+.mbar{display:none}
+/* login */
+.login{min-height:100vh;background:var(--g) radial-gradient(ellipse at top,rgba(201,154,59,.18),transparent 60%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;color:#fff;text-align:center}
+.login .bigmono{width:96px;height:96px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;font:700 34px var(--serif);color:var(--gold2);margin-bottom:14px}
+.login .biglogo{width:120px;height:120px;border-radius:50%;object-fit:contain;background:#fff;margin-bottom:14px}
+.login h1{font:700 38px var(--serif);color:var(--gold2);letter-spacing:.2em;margin:0}
+.login .tag{color:#cfe0d6;margin:6px 0 30px;font-style:italic;font-family:var(--serif);letter-spacing:.1em}
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;max-width:620px}
+.rolebtn{background:rgba(255,255,255,.06);border:1.5px solid rgba(201,154,59,.5);padding:22px 12px;font-size:18px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;border-radius:16px}
+.rolebtn:hover{border-color:var(--gold2);background:rgba(255,255,255,.1)}.rolebtn small{color:var(--gold2);font-weight:500}
+.rolebtn svg{width:30px;height:30px;stroke:var(--gold2)}
+.demo{margin-top:24px;font-size:13px;color:#cfe0d6;max-width:620px}
+/* modal + drawer */
+.modalbg{position:fixed;inset:0;background:rgba(10,25,18,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:var(--card);border-radius:16px;padding:22px;width:100%;max-width:470px;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal.wide{max-width:960px}
+.modal label{display:block;margin:10px 0;font-weight:700;font-size:14px}.modal label input,.modal label select,.modal label textarea{margin-top:5px;font-weight:400}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.pad button{font-size:26px;font-weight:700;padding:14px;background:#efe7d4}
+.dots{display:flex;gap:12px;justify-content:center;margin:8px 0;min-height:22px}.dots i{width:18px;height:18px;border-radius:50%;background:var(--g)}
+.note{background:#fff6dc;border:1px solid #efd78c;padding:10px 12px;border-radius:10px;font-size:13px}
+.err{color:var(--red);font-weight:700;min-height:20px}
+.paygrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.paygrid button{border:2px solid var(--line);background:#fff;padding:12px 4px;font-weight:800}.paygrid button.on{border-color:var(--g);background:var(--g);color:#fff}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--card);z-index:45;box-shadow:-10px 0 40px rgba(0,0,0,.2);display:flex;flex-direction:column}
+.drawer .dh{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}.drawer .db{overflow:auto;padding:8px 18px 20px}
+.alert{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.alert .w{font-size:12px;color:var(--mut)}.alert.new{background:#fff8e6;margin:0 -18px;padding:10px 18px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--g);color:#fff;padding:12px 18px;border-radius:12px;z-index:99;box-shadow:0 6px 20px rgba(0,0,0,.25);font-weight:700;max-width:90vw}
+.toast.err{background:var(--red)}
+/* slips preview */
+.slips{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;background:#e9e2cf;padding:16px;border-radius:12px}
+.slipbox{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ptag{background:var(--g);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:12px}
+.receipt{font-family:"Courier New",monospace;font-size:13px;color:#000;background:#fff;padding:12px;width:300px;box-shadow:0 2px 8px rgba(0,0,0,.12);line-height:1.35}
+.receipt .c{text-align:center}.receipt hr{border:0;border-top:1px dashed #000;margin:7px 0}.receipt hr.dbl{border-top:3px double #000}.receipt table{background:none;width:100%;border-collapse:collapse}.receipt td{border:0;padding:1px 0;font-size:12px}
+.receipt .kbig{font-size:22px;font-weight:800}.receipt .kitem{font-size:18px;font-weight:700;padding:3px 0}
+.receipt .inv{background:#000;color:#fff;font-weight:800;padding:3px 0;font-size:15px}
+.receipt .rlogo{max-width:140px;max-height:90px;filter:grayscale(1) contrast(1.4);display:block;margin:0 auto 6px}
+.receipt .fun{font-style:italic;text-align:center;padding:4px 6px}
+.receipt .qr{width:96px;height:96px;margin:6px auto;border:2px dashed #000;display:grid;place-items:center;font-size:11px;text-align:center}
+.receipt pre{font:inherit;margin:0;white-space:pre}
+/* tables, reports */
+table.t{width:100%;border-collapse:collapse;background:#fff}.t th,.t td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}.t th{background:#f3ecdb;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.cx td{color:var(--red);text-decoration:line-through}tr.cx td:last-child{text-decoration:none}
+.scroll{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line)}
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-bottom:16px}
+.bigfig{background:var(--g);color:#fff;border-radius:16px;padding:22px;position:relative;overflow:hidden}
+.bigfig small{color:var(--gold2);text-transform:uppercase;letter-spacing:.12em;font-size:12px;font-weight:700}
+.bigfig .v{font:700 clamp(36px,5vw,52px) var(--serif);line-height:1.05;margin:6px 0}
+.bigfig .sub{color:#cfe0d6}
+.split{height:14px;border-radius:7px;overflow:hidden;display:flex;margin:16px 0 8px;background:rgba(255,255,255,.15)}.split i{display:block;height:100%}
+.splitleg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#dfe9e3}.splitleg span{display:flex;gap:6px;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}.kpi small{color:var(--mut);display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}.kpi b{font:700 24px var(--serif);color:var(--g);font-variant-numeric:tabular-nums}
+.kpi.bad b{color:var(--red)}.kpi.good b{color:var(--ok)}
+.bars .br{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 80px;gap:10px;align-items:center;margin:7px 0;font-size:13px}
+.bars .bf{height:14px;background:var(--gold);border-radius:4px;min-width:2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.denom{display:grid;grid-template-columns:90px 1fr 100px;gap:8px;align-items:center;margin:6px 0}
+.url{font:700 22px var(--serif);color:var(--g);margin:6px 0;user-select:all}
+.prgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.prcard{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fbf7ec}.prcard label{display:block;font-size:13px;font-weight:700;margin:6px 0}.prcard label input,.prcard label select{margin-top:3px}
+.setnav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.menuadmin{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px}
+.secs{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px;max-height:calc(100vh - 160px);overflow:auto;position:sticky;top:76px}
+.secs button{display:flex;justify-content:space-between;width:100%;padding:8px 10px;text-align:left;font-size:14px;font-weight:600;border-radius:8px}.secs button.on{background:var(--g);color:#fff}.secs .grp{font:700 11px var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);padding:10px 10px 4px}
+.mrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1.4fr) 60px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.switch{width:46px;height:26px;border-radius:13px;background:#ccc;position:relative}.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.switch.on{background:var(--ok)}.switch.on::after{left:23px}
+#print{display:none}
+@media print{#app,.modalbg,.toast,.drawer{display:none!important}#print{display:block}#print .receipt{box-shadow:none;width:72mm;padding:0;margin:0 0 6mm;page-break-after:always}@page{size:80mm auto;margin:3mm}}
+@media (prefers-reduced-motion:no-preference){.newbtn,.tcard{transition:transform .12s}.tcard:hover{transform:translateY(-2px)}}
+/* tablet */
+@media(max-width:1180px){.order{grid-template-columns:200px minmax(0,1fr) 330px}.igrid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}}
+/* phone + small tablet */
+@media(max-width:900px){
+  .top{height:auto;flex-wrap:wrap;padding:8px 12px;gap:8px}.top nav{order:3;width:100%;overflow-x:auto;height:44px}.tab{flex:none;padding:0 12px}.who{display:none}
+  .newrow{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .order{display:block;height:auto}
+  .rail{display:flex;overflow-x:auto;padding:8px;gap:6px;position:sticky;top:0;z-index:4}.rail .grp{display:none}.rail button{flex:none;width:auto;border-radius:18px;padding:8px 14px;border:1px solid rgba(255,255,255,.25)}.rail button small{display:none}
+  .items{padding:0 12px 100px}.ihead{position:static}
+  .slip{position:fixed;inset:0;z-index:30;border:0;display:none}.slip.open{display:flex}
+  .mbar{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:25;background:var(--g);color:#fff;border-radius:14px;padding:12px 16px;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-weight:700}.mbar .btn{margin-left:auto}
+  .hero{grid-template-columns:1fr}.menuadmin{grid-template-columns:1fr}.secs{position:static;max-height:220px}
+  .mrow{grid-template-columns:1fr 1fr}.roles{grid-template-columns:1fr}
+  .modal.wide{max-width:100%}.receipt{width:100%;max-width:300px}
+}
+@media(max-width:900px){.toast{bottom:auto;top:14px}}
+@media(max-width:600px){.t{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-6.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}.igrid{grid-template-columns:repeat(2,minmax(0,1fr))}.paygrid{grid-template-columns:repeat(2,1fr)}}
+
+/* ===== v2.1 polish: brand from the menu cover ===== */
+:root{--copper:#a65f2e;--copper2:#7d4520;--NI:#a65f2e;--CH:#b3302a;--TD:#4a3b30}
+.top{height:66px}
+.brand{gap:12px;letter-spacing:0}
+.top .logo{width:46px;height:46px;border-radius:50%;background:#faf5e8;border:2px solid var(--gold);display:grid;place-items:center;overflow:hidden;flex:none;padding:5px}
+.top .logo img{width:100%;height:100%;object-fit:contain}.top .logo b{font:700 15px var(--serif);color:var(--g)}
+.bt{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.bn{font:700 17px var(--serif);letter-spacing:.18em;color:#fff}
+.ribbon{background:var(--copper);color:#f7e3c7;font:700 9.5px var(--serif);letter-spacing:.16em;text-transform:uppercase;padding:2px 9px;border:1px solid var(--gold);position:relative}
+.order{height:calc(100vh - 66px)}
+/* login = menu cover */
+.login{background:radial-gradient(circle at 50% 38%,#1e4a3a 0,#0f2b22 55%,#0a1c16 100%);padding:28px}
+.login .frame{width:100%;max-width:620px;border:2px solid var(--gold);outline:1px solid rgba(201,154,59,.5);outline-offset:-10px;padding:34px 28px 26px;display:flex;flex-direction:column;align-items:center;background:repeating-conic-gradient(from 0deg at 50% 32%,rgba(255,255,255,.025) 0 2deg,transparent 2deg 9deg)}
+.welcome{display:flex;align-items:center;gap:14px;color:#cfe0d6;font-size:12px;letter-spacing:.5em;margin-bottom:22px}.welcome i{width:70px;height:1px;background:var(--gold)}
+.medal{width:210px;height:210px;border-radius:50%;border:3px solid var(--gold);outline:1px solid var(--gold);outline-offset:8px;display:grid;place-items:center;background:#f8f2e4;margin-bottom:-14px;position:relative;z-index:1}
+.medal .disc{width:180px;height:180px;border-radius:50%;border:1px solid var(--gold);display:grid;place-items:center}.medal img{width:120px;height:120px;object-fit:contain}
+.bigribbon{position:relative;z-index:2;background:var(--copper);color:#f7e3c7;font:700 clamp(15px,3vw,20px) var(--serif);letter-spacing:.2em;padding:10px 26px;border:2px solid var(--gold);box-shadow:0 0 0 4px var(--copper);margin:0 18px 26px}
+.bigribbon::before,.bigribbon::after{content:"";position:absolute;top:8px;width:26px;height:100%;background:var(--copper2);z-index:-1}.bigribbon::before{left:-30px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,30% 50%)}.bigribbon::after{right:-30px;clip-path:polygon(0 0,100% 0,70% 50%,100% 100%,0 100%)}
+.who2{color:#cfe0d6;margin:0 0 12px;font-size:14px}
+.roles{grid-template-columns:repeat(2,minmax(0,1fr));max-width:460px}
+.rolebtn{flex-direction:row;justify-content:center;gap:14px;padding:18px 14px;text-align:left}.rolebtn span{display:flex;flex-direction:column}.rolebtn small{font-size:13px}
+.pv{margin-top:22px;color:var(--gold2);font-size:11px;letter-spacing:.3em;display:flex;align-items:center;gap:10px}.vegdot{width:16px;height:16px;border:2px solid #2ea44f;display:grid;place-items:center}.vegdot::after{content:"";width:8px;height:8px;border-radius:50%;background:#2ea44f}
+/* floor */
+.hello{display:flex;align-items:flex-end;margin-bottom:16px}.hello h2{margin:0 0 2px;font-size:26px}
+/* order: menu-card rows */
+.items{padding:0 22px 40px}
+.ihead{padding:16px 0 12px;margin-bottom:16px;border-bottom:2px solid var(--gold)}
+.ihead .ttl{display:flex;align-items:center;gap:12px}.ihead .title{font-size:26px;letter-spacing:.14em}
+.mblock{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);overflow:hidden;margin-bottom:18px;border-top:4px solid var(--k)}
+.mtitle{display:flex;align-items:center;gap:10px;padding:12px 16px 0;font:700 17px var(--serif);letter-spacing:.12em;text-transform:uppercase;color:var(--g)}
+.kit{font:700 11px system-ui,sans-serif;letter-spacing:.02em;text-transform:none;color:#fff;border-radius:12px;padding:3px 10px}
+.mcols,.irow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:0 16px}
+.cg{display:grid;grid-template-columns:repeat(var(--n),86px);gap:8px;justify-items:stretch}
+.mcols{padding-top:12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.mcols .cg span{text-align:center;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--copper);text-transform:uppercase;display:flex;flex-direction:column;line-height:1.15}.mcols .cg small{font-size:10px;color:var(--mut);letter-spacing:.08em}
+.irow{min-height:60px;border-bottom:1px dashed var(--line);position:relative}.irow:last-child{border-bottom:0}
+.irow:hover{background:#fbf6ea}
+.iname{display:flex;flex-direction:column;gap:2px;padding:8px 0}.iname>span{font-weight:700;font-size:15.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.iname small{color:var(--mut);font-size:12px}
+.qb{font-style:normal;background:var(--gold);color:#1b1404;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px}
+.pbtn{height:44px;border:1.5px solid #e0d1ad;background:#fff;border-radius:10px;font:700 16px var(--serif);color:var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.pbtn small{display:none;font:700 9.5px system-ui,sans-serif;letter-spacing:.06em;color:var(--mut);text-transform:uppercase;margin-bottom:2px}
+.pbtn:hover{background:var(--g);border-color:var(--g);color:#fff}.pbtn:active{transform:scale(.96)}
+.pbtn:disabled{opacity:.35;cursor:not-allowed}
+.irow.out .iname{opacity:.45;text-decoration:line-through}.outtag{position:absolute;right:16px;top:50%;transform:translateY(-50%);background:var(--red);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px}
+.irow[data-act="stock"]{cursor:pointer}.stk{grid-column:1/-1;text-align:right;font-weight:800;color:var(--ok)}.irow.out .stk{color:var(--red)}
+.rail{padding-top:6px}.rail .grp{padding-top:16px}
+@media(max-width:1180px){.cg{grid-template-columns:repeat(var(--n),74px)}}
+@media(max-width:900px){
+  .top{height:auto;position:static}.order{height:auto}
+  .ribbon{display:none}.bn{font-size:15px}.top .logo{width:40px;height:40px}
+  .items{padding:0 10px 100px}.ihead .title{font-size:20px}
+  .mcols{display:none}.irow{grid-template-columns:1fr;gap:4px;padding:8px 12px}.iname{padding:0}
+  .cg{grid-template-columns:repeat(min(var(--n),3),minmax(0,1fr))}.pbtn small{display:block}.pbtn{height:50px}
+  .outtag{top:12px;transform:none}
+  .medal{width:170px;height:170px}.medal .disc{width:146px;height:146px}.medal img{width:96px;height:96px}
+  .roles{grid-template-columns:1fr}
+}
+
+.cashstrip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--gold);border-radius:12px;padding:10px 14px;margin:0 0 16px;box-shadow:var(--sh)}
+.cashstrip.warn{border-left-color:var(--red);background:#fdf1ef;font-weight:700}
+.denoms{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.denoms .denom{grid-template-columns:60px 1fr 80px}
+.cashsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.cashsum div{background:#f6f0e1;border-radius:10px;padding:8px 10px}.cashsum small{display:block;font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase}.cashsum b{font:700 18px var(--serif);color:var(--g)}
+.keepbox{background:#f6f0e1;border-radius:12px;padding:10px 14px;margin-top:12px}.keepbox label{display:block;font-weight:700}.keepbox input{margin-top:5px;max-width:200px;display:block}
+.row.big{font:700 20px var(--serif);color:var(--g)}
+.modal .denoms{grid-template-columns:1fr}.modal .denoms .denom{grid-template-columns:70px 1fr 90px;margin:4px 0}
+@media(max-width:600px){.denoms{grid-template-columns:1fr}.cashsum{grid-template-columns:1fr 1fr 1fr}}
+
+.floor.locked .newrow,.floor.locked .tablesgrid,.floor.locked .runlist,.floor.locked .sechead,.floor.locked .card.empty{opacity:.3;pointer-events:none;filter:grayscale(.6)}
+.opencard{border:2px solid var(--gold);margin-bottom:18px;padding:18px}
+.ophead{display:flex;gap:14px;align-items:center}.ophead .sun{font-size:40px}
+.oprow{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:14px}.opamt{font-weight:700;flex:1;min-width:200px;max-width:320px}.opamt input{font:700 26px var(--serif);margin-top:5px}
+.linkbtn{color:var(--g);font-weight:700;text-decoration:underline;padding:10px 0}
+.opencard .denoms{max-width:640px}
+
+
+/* menu card: one column on narrow areas, two columns (like a printed menu page) on wide ones */
+.items{container-type:inline-size}
+.mgrid{display:block}
+.mgrid .mcol:empty{display:none}
+.mgrid .mcol+.mcol .mcols{display:none}
+.mgrid .mcol:first-child .irow:last-child{border-bottom:1px dashed var(--line)}
+@container (min-width:860px){
+  .mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .mgrid .mcol:empty{display:block}
+  .mgrid .mcol+.mcol{border-left:1px solid var(--line)}
+  .mgrid .mcol+.mcol .mcols{display:grid}
+  .mgrid .mcol:first-child .irow:last-child{border-bottom:0}
+}
+
+/* sections with many price columns (momos: Veg / Soya / Paneer × Half / Full) */
+.many .mcols,.many .irow{grid-template-columns:1fr;gap:6px}
+.many .mcols>span:first-child{display:none}
+.many .irow{padding:10px 16px 12px}
+.many .iname{padding:0}.many .iname>span{font-size:16px}
+@media(min-width:901px){.many .cg{grid-template-columns:repeat(var(--n),minmax(54px,1fr));gap:6px}.many .cg .gs{margin-left:12px}}
+.many .pbtn{min-width:0}
+@container (min-width:900px){
+  .many .mcols,.many .irow{grid-template-columns:190px minmax(0,1fr);gap:14px}
+  .many .mcols>span:first-child{display:block}
+  .many .irow{padding:6px 16px}
+  .many .mgrid{display:block}.many .mgrid .mcol:empty{display:none}
+  .many .cg{max-width:760px}
+}
+/* most-ordered quick picks */
+.picks{display:flex;align-items:center;gap:10px;margin:0 0 14px;min-width:0}
+.pkt{flex:none;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--copper)}
+.pkl{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;min-width:0;scrollbar-width:thin}
+.pk{flex:none;display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:8px 14px;font-size:14px;box-shadow:var(--sh);white-space:nowrap}
+.pk:hover{border-color:var(--gold);background:#fffaf0}.pk:disabled{opacity:.4}
+.pk b{font-weight:700}.pk small{font-size:11px;font-weight:800;color:var(--copper);text-transform:uppercase}.pk .num{font-weight:800;color:var(--g)}
+/* big screens: wider, easier-to-read order slip; menu card closer together */
+@media(min-width:1181px){
+  .order{grid-template-columns:220px minmax(0,1fr) clamp(400px,34vw,560px)}
+  .sliphead{padding:14px 20px}.sliphead b{font-size:24px}.sliphead small{font-size:13px}
+  .tok{font-size:16px;padding:6px 14px}.tok small{font-size:11px}
+  .lines{padding:6px 20px}
+  .kgroup{font-size:12.5px;margin:16px 0 4px;color:var(--ink);background:#f6f0e2;padding:6px 10px;border-radius:8px}
+  .line{grid-template-columns:minmax(0,1fr) auto 84px;gap:12px;padding:12px 2px}
+  .line .nm{font-size:17px}.line .nm small{margin-top:5px}.line .nm small .b{font-size:12px;padding:3px 9px}
+  .line>.r{font-size:17px;font-weight:800}
+  .qty button{width:38px;height:38px;font-size:20px}.qty span{min-width:30px;font-size:17px}
+  .tot{padding:14px 20px}.tot .row{font-size:15px}.row.big{font-size:28px}
+  .slipbtns{padding:12px 20px 14px}.slipbtns .btn.big{min-height:58px;font-size:18px}
+  .hint{font-size:13px}.more button{font-size:14px}
+}
+@media(min-width:1181px) and (max-height:800px){.line{padding:8px 2px}.kgroup{margin:10px 0 2px}.slipbtns .btn.big{min-height:50px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="print"></div>
+<script>
+{
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs = n => '₹' + Math.round(Number(n)||0).toLocaleString('en-IN');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad2 = n => String(n).padStart(2, '0');
+const dkey = t => { const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); };
+const today = () => dkey(Date.now());
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : Math.round(m / 1440) + ' days ago'; };
+const hm = t => { const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+const dmy = t => new Date(t).toLocaleDateString('en-IN');
+const nice = t => new Date(t).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'}) + ' · ' + new Date(t).toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'});
+const mins = t => Math.max(0, Math.floor((Date.now() - t) / 60000));
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const isMobile = () => window.matchMedia('(max-width:900px)').matches;
+const ICON = {
+  bell:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+  out:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>',
+  owner:'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>',
+  partner:'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="8" cy="8" r="3.5"/><circle cx="16.5" cy="9" r="3"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6M13.5 14.5c3.8-.6 7.5 1.5 7.5 5.5"/></svg>',
+  counter:'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>'
+};
+
+/* ================= constants ================= */
+const STATIONS = {NI:{name:'North Indian', short:'North Indian', printer:2}, CH:{name:'Chinese, Momos & Drinks', short:'Chinese', printer:3}, TD:{name:'Tandoor (Chaap, Tikka, Roti)', short:'Tandoor', printer:4}};
+const KITCHENS = ['NI','CH','TD'];
+const TYPES = {dine:'Dine-in', take:'Takeaway', zomato:'Zomato', swiggy:'Swiggy', own:'Own App'};
+const TYPE_COLOR = {take:'var(--take)', zomato:'var(--zom)', swiggy:'var(--swg)', own:'var(--own)', dine:'var(--gold)'};
+const PAY_COLOR = {Cash:'#e9c46a', UPI:'#7fc8a9', Card:'#8fb3de', Zomato:'#e5737b', Swiggy:'#f4a261'};
+const PAY_FIRST = t => t !== 'dine';
+const ROLES = {owner:'Owner', counter:'Counter'};
+const isOwner = () => S.role === 'owner' || S.role === 'partner';
+const CANCEL_REASONS = ['Customer left / changed mind','Wrong item entered','Item not available','Order delayed too long','Test / training entry','Other'];
+/* Real Secret Ovens menu (menu card updated 27 Nov 2026), arranged exactly like the card: group → section → items.
+   Price text: "100" for one size, or "Half 100|Full 140". Kitchen: NI North Indian (printer 2), CH Chinese (printer 3), TD Tandoor (printer 4).
+   Extras = breads inside combos/thalis that the tandoor must make (printed on printer 4 automatically). */
+const HF = (a,b) => `Half ${a}|Full ${b}`, QHF = (a,b,c) => `Qtr ${a}|Half ${b}|Full ${c}`;
+const MOMO = (a,b,c,d,e,f) => `Veg Half ${a}|Veg Full ${b}|Soya Half ${c}|Soya Full ${d}|Paneer Half ${e}|Paneer Full ${f}`;
+const BR2 = [['TD','Butter Tandoori Roti',2]], LN = [['TD','Lachcha Parantha',1],['TD','Butter Naan',1]];
+const MENU_TREE = [
+  {g:'Indo-Chinese', st:'CH', secs:[
+    {s:'Noodles', items:[['Veg Noodles',HF(100,140)],['Singapore Noodles',HF(120,160)],['Hakka Noodles',HF(120,160)],['Chilli Garlic Noodles',HF(130,170)],['Desi Noodles',HF(110,150)],['Paneer Noodles',HF(150,200)]]},
+    {s:'Fried Rice', items:[['Veg Fried Rice',HF(120,170)],['Singapuri Fried Rice',HF(140,180)],['Hakka Fried Rice',HF(140,180)],['Chilli Garlic Fried Rice',HF(150,190)],['Paneer Fried Rice',HF(160,200)]]},
+    {s:'Chilli Potato', items:[['Chilli Potato',HF(110,150)],['Honey Chilli Potato',HF(120,160)],['Chilli Garlic Potato',HF(130,170)]]},
+    {s:'Chilli Paneer', items:[['Chilli Paneer Dry',HF(150,240)],['Chilli Paneer Gravy',HF(160,250)]]},
+    {s:'Manchurian', items:[['Manchurian Dry',HF(110,160)],['Manchurian Gravy',HF(120,170)]]},
+    {s:'Chilli Mushroom', items:[['Chilli Mushroom Dry',HF(180,230)]]},
+    {s:'Chinese Combos', items:[['Noodles Manchurian Combo','180'],['Rice Manchurian Combo','200'],['Platter','220']]},
+    {s:'Crispy Corn', items:[['Special Crispy Corn','150']]},
+    {s:'Soups', items:[['Tomato Soup','80'],['Manchow Soup','90'],['Hot & Sour Soup','90'],['Corn Soup','120']]}]},
+  {g:'Momos & Snacks', st:'CH', secs:[
+    {s:'Atta Momos', items:[['Steam Momos',MOMO(70,100,90,120,120,160)],['Fried Momos',MOMO(80,110,100,130,130,170)],['Kurkure Momos',MOMO(100,140,120,160,150,190)],['Dragon Momos',MOMO(100,150,110,160,140,200)]]},
+    {s:'Tandoori Momos', st:'TD', items:[['Tandoori Momos',MOMO(180,250,190,260,200,290)],['Tandoori Gravy Momos',MOMO(200,270,210,280,220,310)],['Afghani Tandoori Momos',MOMO(190,260,200,270,220,290)],['Makhani Tandoori Momos',MOMO(200,280,210,290,230,310)]]},
+    {s:'Spring Rolls', items:[['Veg Spring Roll','100'],['Paneer Spring Roll','130'],['Veg Kurkure Spring Roll','150'],['Paneer Kurkure Spring Roll','180']]},
+    {s:'French Fries', items:[['Salted French Fries','80'],['Masala French Fries','90'],['Peri Peri French Fries','100']]}]},
+  {g:'From the Tandoor', st:'TD', secs:[
+    {s:'Tandoori Chaap', items:[['Malai Chaap',HF(180,260)],['Malai Chaap Extra Creamy',HF(200,280)],['Special Afghani Chaap',HF(200,290)],['Masala Chaap',HF(180,260)],['Masala Chaap Extra Creamy',HF(200,280)],['Punjabi Chaap',HF(190,270)],['Punjabi Chaap Extra Creamy',HF(210,290)],['Achari Chaap',HF(180,260)],['Lemon Chaap',HF(190,270)],['Garlic Chaap',HF(200,290)],['Special Makhani Chaap',HF(200,290)],['Special Tandoori Crunchy Chaap',HF(210,300)],['Special Tandoori Tikka Chaap',HF(200,290)],['Special Stuffed Chaap',HF(220,300)]]},
+    {s:'Paneer Tikka', items:[['Paneer Tikka',HF(200,280)],['Malai Paneer Tikka',HF(220,300)],['Achari Paneer Tikka',HF(210,290)]]},
+    {s:'Mushroom Tikka', items:[['Mushroom Tikka','260'],['Mushroom Achari Tikka','270'],['Mushroom Malai Tikka','290']]},
+    {s:'Tandoori Rolls', items:[['Chaap Roll','200'],['Paneer Tikka Roll','250']]}]},
+  {g:'Main Course', st:'NI', secs:[
+    {s:'Paneer', items:[['Paneer Tikka Masala',QHF(200,290,390)],['Paneer Butter Masala',QHF(190,280,360)],['Paneer Lababdar',QHF(190,280,360)],['Shahi Paneer',QHF(190,280,360)],['Kali Mirch Paneer',QHF(200,290,390)],['Matar Paneer',QHF(190,280,360)],['Kadhai Paneer',QHF(190,280,360)],['Handi Paneer',QHF(190,280,360)],['Paneer Do Pyaza',QHF(190,280,360)]]},
+    {s:'Special Paneer', items:[['Tawa Paneer',HF(270,350)],['Paneer Korma',HF(280,360)],['Paneer Taka Tak',HF(280,360)],['Paneer Kolhapuri',HF(280,360)],['Palak Paneer',HF(280,360)]]},
+    {s:'Gravy Chaap', items:[['Chaap Masala',QHF(170,260,350)],['Rara Chaap Masala',QHF(180,270,360)],['Handi Chaap',QHF(170,260,350)],['Kadhai Chaap',QHF(170,260,350)],['Chaap Do Pyaza',QHF(180,270,360)],['Shahi Chaap',QHF(180,270,360)],['Chaap Lababdar',QHF(170,260,350)],['Kali Mirch Chaap',QHF(190,280,370)]]},
+    {s:'Special Chaap', items:[['Tawa Chaap',HF(260,350)],['Chaap Keema Masala',HF(260,350)],['Veg Korma Chaap',HF(260,350)],['Chaap Taka Tak',HF(270,360)]]},
+    {s:'Mushroom', items:[['Matar Mushroom',QHF(200,270,360)],['Mushroom Do Pyaza',QHF(210,280,370)]]},
+    {s:'Dal', items:[['Dal Tadka',QHF(120,180,260)],['Dal Fry',QHF(120,180,260)],['Rajma Masala',QHF(140,200,290)],['Chole Masala',QHF(140,200,290)],['Kadhi',QHF(130,190,280)],['Dal Makhani',QHF(180,250,350)]]},
+    {s:'Malai Kofta & Veg', items:[['Malai Kofta',HF(300,400)],['Aloo Gobi Masala',HF(170,230)],['Mix Veg',HF(240,320)],['Jeera Aloo',HF(140,190)]]},
+    {s:'Raita', items:[['Boondi Raita','80'],['Mix Raita','80']]}]},
+  {g:'Breads, Rice & Thali', st:'NI', secs:[
+    {s:'Breads & Naan', st:'TD', items:[['Rumali Roti','15'],['Plain Tandoori Roti','15'],['Butter Tandoori Roti','20'],['Plain Naan','40'],['Butter Naan','45'],['Lachcha Parantha','45'],['Missi Roti','50'],['Mirchi Parantha','60'],['Pudina Parantha','60'],['Stuffed Naan','60'],['Garlic Naan','60']]},
+    {s:'Tandoori Paranthas', st:'TD', items:[['Aloo Parantha','70'],['Aloo Pyaaz Parantha','80'],['Gobhi Parantha','80'],['Paneer Parantha','90'],['Paneer Pyaaz Parantha','100']]},
+    {s:'Roti Combo', items:[['Dal Tadka Roti Combo','160',BR2],['Dal Makhani Roti Combo','180',LN],['Shahi Paneer Roti Combo','180',LN],['Handi Paneer Roti Combo','190',LN],['Tawa Chaap Roti Combo','190',LN]]},
+    {s:'Special Thali', items:[['Desi Thali','200',BR2],['Deluxe Thali','250',BR2],['Executive Thali','300',BR2]]},
+    {s:'Indian Rice', items:[['Plain Rice',HF(80,120)],['Jeera Rice',HF(90,130)]]},
+    {s:'Rice Combo', items:[['Rajma Rice','100'],['Chhole Rice','100'],['Kadhi Rice','100'],['Dal Makhani Rice','150'],['Shahi Paneer Rice','150']]}]},
+  {g:'Drinks', st:'CH', secs:[
+    {s:'Cold Drinks & Water', items:[['Cold Drink','40'],['Water Bottle','20']]}]}
+];
+const COMBO_NOTES = {'Dal Tadka Roti Combo':'with 2 Butter Roti','Dal Makhani Roti Combo':'with 1 Lachcha Parantha + 1 Butter Naan','Shahi Paneer Roti Combo':'with 1 Lachcha Parantha + 1 Butter Naan','Handi Paneer Roti Combo':'with 1 Lachcha Parantha + 1 Butter Naan','Tawa Chaap Roti Combo':'with 1 Lachcha Parantha + 1 Butter Naan',
+  'Desi Thali':'Dal Tadka, Aloo Gobhi, Rice, 2 Butter Roti, Salad','Deluxe Thali':'Dal Makhani, Shahi Paneer, Rice, 2 Butter Roti, Raita, Salad','Executive Thali':'Dal Makhani, Shahi Paneer, Mix Veg, Rice, 2 Butter Roti, Raita, Salad, Sweet'};
+const parseVariants = str => String(str).split('|').map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(.*?)\s*(\d+(?:\.\d+)?)$/); return m ? {label:m[1].trim(), price:Math.round(+m[2])} : null; });
+const variantsText = it => it.variants.map(v => (v.label ? v.label + ' ' : '') + v.price).join(' | ');
+function menuFromTree(){
+  const out = [];
+  MENU_TREE.forEach(G => G.secs.forEach(S2 => S2.items.forEach(([name, pr, ex]) => out.push({id:uid(), cat:G.g, sec:S2.s, name, note:COMBO_NOTES[name] || '', station:S2.st || G.st, variants:parseVariants(pr), extras:(ex || []).map(([st, n, q]) => ({station:st, name:n, qty:q})), available:true, deleted:false}))));
+  return out;
+}
+/* older data (before sections) → find the section from the menu card by item name */
+const SEC_BY_NAME = {}; MENU_TREE.forEach(G => G.secs.forEach(S2 => S2.items.forEach(([n]) => SEC_BY_NAME[n] = [G.g, S2.s])));
+const secOf = m => m.sec || (SEC_BY_NAME[m.name] || [])[1] || m.cat || 'Other';
+const grpOf = m => (m.sec ? m.cat : (SEC_BY_NAME[m.name] || [])[0]) || m.cat || 'Other';
+const DEFAULT_THANKS = [
+  'Pet bhara, mood bana - mission complete! Phir milte hain.',
+  'Aapki plate khaali, hamara dil bhara. Shukriya!',
+  'Roti gol thi, pyaar full tha. Jaldi wapas aana!',
+  'Calories mat gino, yaadein gino.',
+  'Aaj ka mood: GOOD. Kal ka plan: Secret Ovens?',
+  'Tandoor abhi bhi garam hai - aapka intezaar karega.',
+  'Ye bill nahi, agli visit ka invitation hai.',
+  'Good Food. Good Mood. Good People (that is you!).',
+  'Momos ne kaha hai: miss you already.',
+  'Agli baar dosto ko bhi laana - khana sabke liye kaafi hai.',
+  'Secret recipe? Pyaar. Secret ingredient? Aap.',
+  'Aap aaye, mehfil sajj gayi. Shukriya foodie!'
+];
+
+
+const DEFAULT_LOGO = 'data:image/png;base64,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';
+const DEFAULT_RASTER = {w:176, h:210, b64:'AAAAAAAAAAAAAHgAAAAAAAAAAAAAAAAAAAAAAAAAAA//gAAAAAAAAAAAAAAAAAAAAAAAAAA///AAAAAAAAAAAAAAAAAAAAAAAAAB///8AAAAAAAAAAAAAAAAAAAAAAAAA////wAAAAAAAAAAAAAAAAAAAAAAAA////+AAAAAAAAAAAAAAAAAAAAAAAAf////4AAAAAAAAAAAAAAAAAAAAAAAP/////AAAAAAAAAAAAAAAAAAAAAf+H/////4/8AAAAAAAAAAAAAAAAAA///////////8AAAAAAAAAAAAAAAAB////////////wAAAAAAAAAAAAAAAB/////////////AAAAAAAAAAAAAAAA/////////////8AAAAAAAAAAAAAAAf/////////////gAAAAAAAAAAAAAAP/////////////8AAAAAAAAAAAAAAH//////////////gAAAAAAAAAAAAAD//////////////8AAAAAAAAAAAAAB///////////////gAAAAAAAAAAAAA///////////////8AAAAAAAAAAAAAf///////////////AAAAAAAAAAAAAH///////////////4AAAAAAAAAAAAD///////////////+AAAAAAAAAAAAA////////////////wAAAAAAAAAAAAf///////////////8AAAAAAAAAAAAH////////////////gAAAAAAAAAAAB////////////////4AAAAAAAAAAAAf///////////////+AAAAAAAAAAAAP////////////////gAAAAAAAAAAAD////////////////4AAAAAAAAAAAA/////////////////AAAAAAAAAAAAP////////////////wAAAAAAAAAAAD////////////////8AAAAAAAAAAAA/////////////////AAAAAAAAAAAAP////////////////wAAAAAAAAAAAD////////////////8AAAAAAAAAAAA////////////////+AAAAAAAAAAAAP////////////////gAAAAAAAAAAAB////////////////4AAAAAAAAAAAAf///////////////+AAAAAAAAAAAAH////////////////gAAAAAAAAAAAB////////////////wAAAAAAAAAAAAP///////////////8AAAAAAAAAAAAD///////////////+AAAAAAAAAAAAAf///////////////gAAAAAAAAAAAAH///////////////wAAAAAAAAAAAAA///////////////4AAAAAAAAAAAAAH//////////////+AAAAAAAAAAAAAA///////////////AAAAAAAAAAAAAAP//////////////gAAAAAAAAAAAAAB//////////////wAAAAAAAAAAAAAAH/////////////4AAAAAAAAAAAAAAA/////////////8AAAAAAAAAAAAAAAH////////////8AAAAAAAAAAAAAAAA/////////////AAAAAAAAAAAAAAAAP////////////gAAAAAAAAAAAAAAAD////////////4AAAAAAAAAAAAAAAAf///////////+AAAAAAAAAAAAAAAAH////////////gAAAAAAAAAAAAAAAB////////////4AAAAAAAAAAAAAAAAf///////////+AAAAAAAAAAAAAAAAH////////////gAAAAAAAAAAAAAAAB////////////4AAAAAAAAAAAAAAAAf///////////+AAAAAAAAAAAAAAAAH////////////gAAAAAAAAAAAAAAAB///gAAAAAf//4AAAAAAAAAAAAAAAA/gAAAAAAAAAB+AAAAAAAAAAAAAAAAPwAAAAAAAAAAPgAAAAAAAAAAAAAAAD4AAAAAAAAAAD4AAAAAAAAAAAAAAAA+AAAAAAAAAAA+AAAAAAAAAAAAAAAAPgAAAAAAAAAAPgAAAAAAAAAAAAAAAD4AAAAAAAAAAD4AAAAAAAAAAAAAAAA/AAA//////AA+AAAAAAAAAAAAAAAAP/+Af////////gAAAAAAAAAAAAAAAB//gH////////4AAAAAAAAAAAAAAAAf/4B////////+AAAAAAAAAAAAAAAAH/+AP////////gAAAAAAAAAAAAAAAf//AAAAAAAD///gAAAAAAAAAAAAAA//wAAAAAAAAAD/+AAAAAAAAAAAAAAf/4AAAAAAAAAAf/4AAAAAAAAAAAAAP/+AAAAAAAAAAH//AAAAAAAAAAAAAH//gAAAAAAAAAB//wAAAAAAAAAAAAB/H4AAAAAAAAAAfj+AAAAAAAAAAAAAfA+AAAAAAAAAAHwfgAAAAAAAAAAAAHgPgAAAAAAAAAB8D4AAAAAAAAAAAAB4D4AAAAAAAAAAfA+AAAAAAAAAAAAAeA+AAAAAAAAAAHwPgAAAAAAAAAAAAHwPgAAAAAAAAAD8D4AAAAAAAAAAAAB8D4AAAAAAAAAA/A+AAAAAAAAAAAAAfA+AAAAAAAAAAPwPgAAAAAAAAAAAAHwPgAAAAAAAAAD8H4AAAAAAAAAAAAB8D4AAAAAAAAAA+B8AAAAAAAAAAAAAfA+AAAAAAAAAAPgfAAAAAAAAAAAAAH4PwAAAAAAAAAD4HwAAAAAAAAAAAAA+D8AAAAAAAAAA+D8AAAAAAAAAAAAAPw/AAAAAAAAAAPg/AAAAAAAAAAAAAD+PwAAAAAAAAAD4fgAAAAAAAAAAAAAf/8AAAAAAAAAA//4AAAAAAAAAAAAAH//AAAAAAAAAAP/8AA////+AAAAAAA//wAAAAAAAAAD/+AA/////4AAAAAAD/8AAAAAAAAAA//AAf/////AAAAAAAf/AAAAAAAAAAf/AAP/////4AAAAAAAPwAAAAAAAAAH4AAD/////+AAAAAAAB8AAAAAAAAAB8AAA//////gAAAAAAAPAAAAAAAAAAfAAAP/////4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/4f/A/gf+B/8f/wAP4P5+/+Pg+H/Af/P/4f8P/4f/P/8AH/j+f//38fj/4P/5/+P/h//H/z//AD/8/nz/8/jx//D48PjHx8fvw+M79wB8fH54fGH48fnw/AD4D8fjx8PgEeMA/H4+eHwB/OH4AP+A/A/Dw+/D8AHgAPx+PnB+Af7h/wB/4P8PwAP/g/wB4AD8fj/wf4H/4P/AP/D/D8AD/4P8AeAA/H4f4H+B/+B/4A/4+A/Dw/+D8AHgAPx+H+B+Ad/gH/AB+PhPx+Pvw+AB4AD8fg/gfCHP4APw8fj458fn58PjgfAAfHwPwHxxx+Hj8P/x/+f/x+fn/4PwAH/8B8D/8+fj//D/8//j/4/v7/+H+AA/+AfB//fj4f/gP8H/wP4Hx+f/A/gAD+ADgP/j4eB/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//+AD+AAAAP4AP//4AAH/4AAAAAAP///gA/4AAAH+AD///4AD/+AAAAAA///8AAH/AAAH/AAB///8A//gAAAAD///wAAAf8AAH/gAAB///4f/4AAAAH///AAAAD/wAD/gAAAA/////+AAAAH//4AAAAAP/AD/wAAAAA/////wAAAH//gAAAAAB/8D/wAAAAAA////8AAAH/+AAAAAAAH/j/4AAAAAAA////AAAD/4AAAAAAAA///4AAAAAAAAf//wAAB/wAAAAAAAAD//4AAAAAAAAB//8AAA/wAAAAAAAAAP/+AAAAAAAAAH//AAAfwAAAAAAAAAA//4AAAAAAAAB//wAAP4AAAAAAAAAAD//4AAAAAAAAf/8AAD8AAAAAAAAAAAP//+AAAAAAAH//AAB+AAAAAAAAAAAAf//4AAAAAAB//wAAfgAAAAAAAAAAAA///gAAAAAAf/8AAPwAAAAAAAAAAAAA//8AAAAAAH//AAD4AAAAAAAAAAAAAA//AAAAAAB//wAB+AAAAAAAAAAAAAAAP4AAAAAAf/8AAfgAAAAAAAAAAAAAAB/AAAAAAH//AAHwAAAAAAAAAAAAAAAPwAAAAAB//wAB8AAAAAAAAAAAAAAAB8AAAAAAf/+AAfAAAAAAAAAB8AAHgAfAAAAAAH//gAPgAAAAAAAAA/gAD8AHwAAAAAB//4AD4AAAAAAAAAf8AB/gB8AAAAAA//+AA+AAAAAAAAAH/AAf4AfAAAAAAP//gAPgAAAAAAAAB/wAH+AHwAAAAAD//4AD4AAAAAAAAAf8AB/gB8AAAAAA//+AA+AAAAAAAAAD+AAf4AfAAAAAAP//gAPgAAAAAAAAAfAAD8AHwAAAAAD//4AD4AAAAAAAAABAAAIAB8AAAAAA//+AA+AAAAAAAAAAAAAAAAfAAAAAAP//gAPgAAAAAAAAAAAAAAAHwAAAAAD//4AH4AAAAAAAAAAAAAAAB8AAAAAA//+AB8AAAAAAAAAAAAAAAAfAAAAAAP//gAfAAAAAAAAAAAAAAAAHwAAAAAD//4AHwAAAAAAAAAAAAAAAB8AAAAAA//+AB8AAAAAAAAAAAAAAAAfAAAAAAP//gAfAAAAAAAAAAAAAAAAHwAAAAAD//4AHwAAAAAAAAAAAAAAAB8AAAAAA//+AD8AAAAAAAAAAAAAAAAfAAAAAAP//gA/AAAAAAAAAAAAAAAAHwAAAAAD//4APwAAAAAAAAAHgAAeAB8AAAAAA//+AD4AAAAAAAAAD+AAPwAfAAAAAAP//wA+AAAAAAAAAA/gAH+AHwAAAAAD//8APgAAAAAAAAAf8AB/gB8AAAAAB///AD4AAAAAAAAAH/AAf4AfAAAAAAf//wA+AAAAAAAAAB/wAH+AHwAAAAAH//8APgAAAAAAAAAP4AB/gA8AAAAAB///AD4AAAAAAAAAB8AAPwAGAAAAAAf//wA/AAAAAAAAAAEAAAwAAAAAAAAH//8APwAAAAAAAAAAAAAAAAAAAAAAB///AB8AAAAAAAAAAAAAAAAAAAAAAAf//wAfgAAAAAAAAAAAAAAAAAAAAAAH//8AD8AAAAAAAAAAAAAAAAAAAAAAB///AA/wAAAAAAAAAAAAAAAAAAAAAAP//gAH/n////////////////////gD//4AA//////////////////////+Af/8AAH//////////////////////gD/+AAA//////////////////////4Af/AAAB/////////////////////+AD/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'};
+
+/* ================= server connection ================= */
+const API = {
+  token: (() => { try{ return sessionStorage.getItem('so_tok'); }catch(e){ return null; } })(),
+  setToken(t){ this.token = t; try{ t ? sessionStorage.setItem('so_tok', t) : sessionStorage.removeItem('so_tok'); }catch(e){} },
+  async call(path, body){
+    let r;
+    try{ r = await fetch(path, {method: body !== undefined ? 'POST' : 'GET', headers:{'Content-Type':'application/json', 'X-Token':this.token || ''}, body: body !== undefined ? JSON.stringify(body) : undefined}); }
+    catch(e){ setOnline(false); throw Object.assign(new Error('Cannot reach the restaurant laptop. Is the Secret Ovens window open and Wi-Fi on?'), {status:0}); }
+    setOnline(true);
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && path !== '/api/login'){ forceLogout(j.error); throw Object.assign(new Error(j.error || 'Please log in again'), {status:401}); }
+    if (!r.ok) throw Object.assign(new Error(j.error || 'Error ' + r.status), {status:r.status});
+    return j;
+  }
+};
+let online = true;
+function setOnline(v){ if (v === online) return; online = v; const b = $('#offline'); if (b) b.classList.toggle('hide', v); }
+const Store = {
+  data:null, ver:0,
+  async load(){ const j = await API.call('/api/data'); this.data = j.data; this.ver = j.version; return this.data; },
+  async tx(fn){
+    for (let i = 0; i < 6; i++){
+      const d = JSON.parse(JSON.stringify(this.data));
+      const r = fn(d);
+      try{ const j = await API.call('/api/data', {version:this.ver, data:d}); this.data = d; this.ver = j.version; if (j.reload) await this.load(); return r; }
+      catch(e){ if (e.status === 409){ await this.load(); continue; } toast('NOT SAVED: ' + e.message, 'err'); throw e; }
+    }
+    toast('Busy — please try again', 'err'); throw new Error('busy');
+  }
+};
+function logIn(d, action, detail, alert){ d.audit = d.audit || []; d.audit.push({at:Date.now(), role:S.role, action, detail, alert:!!alert}); }
+const log = (action, detail, alert) => Store.tx(d => logIn(d, action, detail, alert)).catch(() => {});
+function seed(){
+  return {v:4,
+    settings:{name:'Secret Ovens', tag:'Good Food, Good Mood', address:'SC-43, Shastri Nagar, Ghaziabad-201002', phone:'7678490341', insta:'@secret_ovens_2024', gstin:'', tables:6, discLimit:10, officeCopy:false, billOnAsk:true, counterKot:false, alertsSeenAt:0,
+      logo:'', logoRaster:null, thanks:DEFAULT_THANKS.slice(), mood:true, comeback:'', reviewUrl:''},
+    menu:menuFromTree(), seq:{kot:1, bill:1}, orders:[], closings:[], audit:[]};
+}
+const set = () => { const s = Object.assign({thanks:DEFAULT_THANKS, mood:true, comeback:'', reviewUrl:'', logo:'', logoRaster:null}, Store.data ? Store.data.settings : {}); if (!s.logo && !s.noLogo){ s.logo = DEFAULT_LOGO; s.logoRaster = DEFAULT_RASTER; } return s; };
+
+/* ================= state ================= */
+const S = {role:null, view:null, cur:null, draft:null, sec:null, q:'', stock:false, date:today(), lastAct:Date.now(), alertsOnly:true, printers:{}, hist:{}, pinsDefault:false, setTab:'restaurant', msec:null, slipOpen:false};
+
+/* ================= ui helpers ================= */
+let toastT;
+function toast(msg, kind){
+  let t = $('.toast'); if (!t){ t = document.createElement('div'); document.body.appendChild(t); }
+  t.className = 'toast' + (kind ? ' ' + kind : ''); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', kind === 'err' ? 6000 : 2400);
+}
+function modal(html, mount, wide){
+  closeModal();
+  const bg = document.createElement('div'); bg.className = 'modalbg';
+  bg.innerHTML = `<div class="modal ${wide ? 'wide' : ''}">${html}</div>`;
+  document.body.appendChild(bg);
+  bg.addEventListener('click', e => { if (e.target === bg) closeModal(); });
+  if (mount) mount(bg.firstElementChild);
+  return bg.firstElementChild;
+}
+function closeModal(){ document.querySelectorAll('.modalbg').forEach(m => m.remove()); }
+const isOpenModal = () => !!$('.modalbg') || !!$('.drawer');
+let working = false;
+const guard = fn => async (...a) => { if (working) return; working = true; try{ await fn(...a); }catch(e){ if (e && ![0,401,409].includes(e.status) && !String(e.message).startsWith('NOT SAVED')) console.error(e); } finally{ working = false; } };
+const brandMark = () => { const l = set().logo; return `<span class="logo">${l ? `<img src="${esc(l)}" alt="Secret Ovens">` : '<b>SO</b>'}</span>`; };
+
+/* ================= order maths ================= */
+function total(o){ const sub = o.lines.reduce((s, l) => s + l.price * l.qty, 0); const disc = Math.round(sub * (o.discountPct || 0) / 100); return {sub, disc, net:sub - disc}; }
+const curOrder = () => S.cur ? Store.data.orders.find(o => o.id === S.cur) : null;
+const where = o => o.table ? 'TABLE ' + o.table : TYPES[o.type].toUpperCase() + ' - TOKEN ' + o.kot;
+const label = o => TYPES[o.type] + (o.table ? ' · ' + o.table : ' · Token ' + o.kot) + (o.parent ? ' · Add-on' : '');
+const shortLabel = o => o.table ? 'Table ' + o.table.slice(1) : TYPES[o.type] + ' #' + o.kot;
+const payText = o => (o.payments || []).map(p => p.mode + ' ' + rs(p.amount)).join(' + ');
+const kotNo = (o, n) => '#' + o.kot + (n > 1 ? '-' + n : '');
+const itemCount = o => o.lines.reduce((a, l) => a + l.qty, 0);
+const itemsTxt = o => { const n = itemCount(o); return n + (n === 1 ? ' item' : ' items'); };
+function orderState(o){
+  const unsent = o.lines.filter(l => !l.sentAt).length, waiting = o.lines.filter(l => l.sentAt && !l.servedAt);
+  const oldest = waiting.length ? Math.min(...waiting.map(l => l.sentAt)) : 0;
+  if (!o.lines.length) return {k:'busy', t:'Just opened'};
+  if (waiting.length) return {k:mins(oldest) >= 20 ? 'late' : 'waiting', t:`⏳ ${waiting.length} cooking · ${mins(oldest)}m`};
+  if (unsent) return {k:'busy', t:`${unsent} not sent`};
+  return {k:'served', t:'✔ Served · ready to bill'};
+}
+
+/* ================= slips ================= */
+function kotPayload(o, st, items, n, kind){
+  return {title:'KOT - ' + (st ? STATIONS[st].name : 'All items'), banner: kind === 'cancel' ? 'CANCEL - DO NOT MAKE' : kind === 'reprint' ? 'REPRINT' : (n > 1 || o.parent) ? '** ADD-ON **' : '',
+    kot:kotNo(o, n), where:where(o) + (o.custName ? ' - ' + o.custName : ''), time:dmy(Date.now()) + ' ' + hm(Date.now()), items:items.map(l => ({qty:l.qty, name:l.name}))};
+}
+function kotHTML(p){
+  return `<div class="receipt"><div class="c">${esc(p.title)}</div>${p.banner ? `<div class="c inv">${esc(p.banner)}</div>` : ''}
+    <div class="c kbig">KOT ${esc(p.kot)}</div><div class="c kbig" style="font-size:18px">${esc(p.where)}</div><div class="c">${esc(p.time)}</div><hr>
+    ${p.items.map(l => `<div class="kitem">${l.qty} x ${esc(l.name)}</div>`).join('')}<hr></div>`;
+}
+function kotSlips(o, lines, n, kind){
+  const by = {}; const put = (st, x) => (by[st] = by[st] || []).push(x);
+  lines.forEach(l => { put(l.station, l); (l.extras || []).forEach(e => put(e.station, {name:e.name + ' (for ' + l.name + ')', qty:e.qty * l.qty})); });
+  const out = KITCHENS.filter(k => by[k]).map(k => { const p = kotPayload(o, k, by[k], n, kind); return {printer:STATIONS[k].printer, label:'Printer ' + STATIONS[k].printer + ' · ' + STATIONS[k].short, html:kotHTML(p), job:{printer:STATIONS[k].printer, type:'kot', payload:p}}; });
+  if (Store.data.settings.counterKot && out.length){ const all = []; KITCHENS.forEach(k => (by[k] || []).forEach(x => all.push(x))); const p = kotPayload(o, null, all, n, kind); out.unshift({printer:1, label:'Printer 1 · Counter copy', html:kotHTML(p), job:{printer:1, type:'kot', payload:p}}); }
+  return out;
+}
+function billPayload(o, tag, fancy){
+  const s = set(), t = total(o), th = (s.thanks || []).filter(Boolean);
+  return {shop:{name:s.name, tag:s.tag, address:s.address, phone:s.phone, gstin:s.gstin, insta:s.insta, fssai:s.fssai || ''}, tag, fancy:!!fancy, billNo:o.billNo, date:dmy(o.paidAt) + ' ' + hm(o.paidAt),
+    label:(o.table ? 'Table ' + o.table + ' · Dine-in' : TYPES[o.type] + ' · Token ' + o.kot) + (o.parent ? ' (add-on)' : '') + (o.custName ? ' · ' + o.custName : ''),
+    lines:o.lines.map(l => ({name:l.name, qty:l.qty, price:l.price})), items:itemCount(o), sub:t.sub, disc:t.disc, discPct:o.discountPct || 0, net:t.net, paid:payText(o).replace(/₹/g, 'Rs.'),
+    fun: fancy && th.length ? th[(o.billNo - 1) % th.length] : '', mood: fancy && s.mood !== false, comeback: fancy ? (s.comeback || '') : '', reviewUrl: fancy ? (s.reviewUrl || '') : '',
+    logo: s.logoRaster || null};
+}
+function billHTML(p){
+  const sh = p.shop, s = set();
+  const items = `<table>${p.lines.map(l => `<tr><td>${esc(l.name)}</td><td style="text-align:right;white-space:nowrap">${l.qty} x ${l.price}</td><td style="text-align:right;width:52px">${l.qty * l.price}</td></tr>`).join('')}</table>`;
+  const totals = `<table><tr><td>Items</td><td style="text-align:right">${p.items}</td></tr><tr><td>Subtotal</td><td style="text-align:right">${p.sub}</td></tr>${p.disc ? `<tr><td>Discount (${p.discPct}%)</td><td style="text-align:right">-${p.disc}</td></tr>` : ''}
+    <tr><td><b style="font-size:17px">TOTAL</b></td><td style="text-align:right"><b style="font-size:17px">₹${p.net}</b></td></tr><tr><td colspan="2">Paid: ${esc(p.paid)}</td></tr></table>`;
+  if (!p.fancy) return `<div class="receipt"><div class="c"><b style="font-size:15px">${esc(sh.name.toUpperCase())}</b>${sh.fssai ? '<br><span style="font-size:11px">FSSAI Lic. No. ' + esc(sh.fssai) + '</span>' : ''}</div><div class="c"><b>${esc(p.tag)}</b></div><hr>
+    <table><tr><td>Bill #${p.billNo}</td><td style="text-align:right">${esc(p.date)}</td></tr><tr><td colspan="2">${esc(p.label)}</td></tr></table><hr>${items}<hr>${totals}</div>`;
+  return `<div class="receipt">${s.logo ? `<img class="rlogo" src="${esc(s.logo)}" alt="">` : ''}<div class="c"><b style="font-size:19px;letter-spacing:.12em">${esc(sh.name.toUpperCase())}</b><br><i>~ ${esc(sh.tag)} ~</i><br><span style="font-size:11px">${esc(sh.address)} · ${esc(sh.phone)}${sh.gstin ? '<br>GSTIN ' + esc(sh.gstin) : ''}${sh.fssai ? '<br>FSSAI Lic. No. ' + esc(sh.fssai) : ''}</span></div>
+    <hr class="dbl"><table><tr><td><b>BILL #${p.billNo}</b></td><td style="text-align:right">${esc(p.date)}</td></tr><tr><td colspan="2">${esc(p.label)}</td></tr></table><hr>${items}<hr>${totals}<hr class="dbl">
+    ${p.mood ? `<div class="c"><b>MOOD METER</b></div><pre>Before  [##........] Hungry\nAfter   [##########] GOOD MOOD!</pre><hr>` : ''}
+    ${p.fun ? `<div class="fun">"${esc(p.fun)}"</div><hr>` : ''}
+    ${p.comeback ? `<div class="c" style="border:1.5px dashed #000;padding:6px;margin:6px 0"><b>YOUR COMEBACK TICKET</b><br>${esc(p.comeback)}</div>` : ''}
+    ${p.reviewUrl ? `<div class="qr">QR code<br>(prints here)</div><div class="c">Loved it? Scan &amp; rate us on Google</div>` : ''}
+    <div class="c">Insta ${esc(sh.insta)}<br>100% Pure Veg · Thank you, foodie!</div></div>`;
+}
+function billSlips(o, reprint){
+  const mk = (tag, fancy) => { const p = billPayload(o, tag, fancy); return {printer:1, label:'Printer 1 · ' + tag.replace(/\*/g, '').trim(), html:billHTML(p), job:{printer:1, type:'bill', payload:p}}; };
+  if (reprint) return [mk('** DUPLICATE COPY **', true)];
+  return Store.data.settings.officeCopy ? [mk('CUSTOMER COPY', true), mk('OFFICE COPY', false)] : [mk('CUSTOMER COPY', true)];
+}
+const isDirect = n => S.printers[n] && S.printers[n].mode !== 'preview';
+async function sendJobs(slips){
+  const direct = slips.filter(s => isDirect(s.printer) && !s.done); const errors = [];
+  if (direct.length){
+    try{ const j = await API.call('/api/print', {jobs:direct.map(s => s.job)}); direct.forEach((s, i) => { const r = j.results[i]; if (r && r.ok) s.done = true; else errors.push((r && r.error) || 'Printer ' + s.printer + ' failed'); }); }
+    catch(e){ errors.push(e.message); }
+  }
+  return errors;
+}
+async function printSlips(title, slips, extraHtml, previewOnly){
+  if (!slips.length) return;
+  const errors = previewOnly ? [] : await sendJobs(slips);
+  const left = previewOnly ? slips : slips.filter(s => !s.done);
+  if (!left.length){
+    toast('🖨 ' + title);
+    if (extraHtml) modal(`<h2>${esc(title)}</h2><p>✔ Printed</p>${extraHtml}<div class="actions"><button class="btn gold" data-act="close">Done</button></div>`);
+    return;
+  }
+  modal(`<h2>${esc(title)}</h2>${errors.length ? `<div class="note" style="border-color:#e6a39b;background:#fdecea;margin-bottom:10px"><b>⚠ Not printed:</b><br>${errors.map(esc).join('<br>')}<br>Check the printer (power, paper, Wi-Fi), then press Print again.</div>` : ''}${extraHtml || ''}
+    <div class="slips">${left.map(s => `<div class="slipbox"><span class="ptag">${esc(s.label)}</span>${s.html}</div>`).join('')}</div>
+    <div class="actions"><button class="btn light" data-act="close">Close</button><button class="btn gold" id="pall">Print (${left.length})</button></div>`, m => {
+    m.querySelector('#pall').onclick = guard(async () => {
+      const errs = await sendJobs(left);
+      const rest = left.filter(s => !s.done && !isDirect(s.printer));
+      if (rest.length){ $('#print').innerHTML = rest.map(s => s.html).join(''); try{ window.print(); }catch(e){} }
+      if (errs.length) toast(errs.join(' · '), 'err'); else if (!rest.length){ toast('🖨 Printed'); closeModal(); }
+    });
+  }, true);
+}
+
+/* ================= login ================= */
+async function viewLogin(){
+  let info = {pinsDefault:false}; try{ info = await API.call('/api/hasdata'); }catch(e){}
+  const lg = info.logo || DEFAULT_LOGO;
+  $('#app').innerHTML = `<div class="login"><div class="frame">
+    <div class="welcome"><i></i><span>WELCOME TO</span><i></i></div>
+    <div class="medal"><div class="disc"><img src="${esc(lg)}" alt="Secret Ovens"></div></div>
+    <div class="bigribbon">GOOD FOOD, GOOD MOOD</div>
+    <p class="who2">Who is using the system?</p>
+    <div class="roles">${Object.keys(ROLES).map(r => `<button class="rolebtn" data-act="pickrole" data-r="${r}">${ICON[r]}<span>${ROLES[r]}<small>${{owner:'मालिक', counter:'काउंटर / बिलिंग'}[r]}</small></span></button>`).join('')}</div>
+    ${info.pinsDefault ? `<div class="demo">First-time codes — Owner 1111 · Counter 2222. Change them in Settings → Login codes today.</div>` : ''}
+    <div class="pv"><i class="vegdot"></i>100% PURE VEGETARIAN</div>
+    <div id="offline" class="demo ${online ? 'hide' : ''}" style="color:#ffb4a8">⚠ Cannot reach the restaurant laptop.</div></div></div>`;
+}
+function pinPad(title, onOk){
+  let pin = '';
+  modal(`<h2 style="text-align:center">${esc(title)}</h2><p class="mut" style="text-align:center;margin:0">Enter code · कोड डालें</p>
+    <div class="dots" id="dots"></div><div class="err" id="perr" style="text-align:center"></div>
+    <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}">${n}</button>`).join('')}<button data-k="c">⌫</button><button data-k="0">0</button><button data-k="ok" style="background:var(--ok);color:#fff">✔</button></div>`, m => {
+    const show = () => m.querySelector('#dots').innerHTML = '<i></i>'.repeat(pin.length);
+    let busy = false;
+    const press = async k => {
+      if (busy) return;
+      if (k === 'c') pin = pin.slice(0, -1);
+      else if (k === 'ok'){ busy = true; const r = await onOk(pin); busy = false; if (r !== true){ m.querySelector('#perr').textContent = r || 'Wrong code · गलत कोड'; pin = ''; } }
+      else if (pin.length < 8) pin += k;
+      show();
+    };
+    m.querySelectorAll('[data-k]').forEach(b => b.onclick = () => press(b.dataset.k));
+    m.onkeydown = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('c'); else if (e.key === 'Enter') press('ok'); };
+    m.tabIndex = -1; m.focus();
+  });
+}
+async function tryLogin(role, pin){
+  try{ const j = await API.call('/api/login', {role, pin}); API.setToken(j.token); S.role = j.role; S.pinsDefault = j.pinsDefault; await afterLogin(); closeModal(); return true; }
+  catch(e){ return e.status === 401 ? 'Wrong code · गलत कोड' : e.message; }
+}
+async function afterLogin(){
+  S.view = null; S.cur = null; S.draft = null; S.lastAct = Date.now(); S.hist = {}; S.openAsked = false; S.stock = false;
+  await Store.load();
+  if (!Store.data){ Store.data = seed(); Store.ver = 0; await Store.tx(() => {}); }
+  try{ S.printers = (await API.call('/api/printers')).printers; }catch(e){}
+  render();
+}
+async function logout(){ try{ await API.call('/api/logout', {}); }catch(e){} localLogout(); }
+function localLogout(){ API.setToken(null); S.role = null; closeModal(); closeDrawer(); viewLogin(); }
+function forceLogout(msg){ if (!S.role) return; localLogout(); toast(msg || 'Please log in again', 'err'); }
+
+/* ================= header + routing ================= */
+const OWNER_TABS = [['reports','Reports'],['floor','Billing'],['bills','Bills'],['menu','Menu'],['settings','Settings']];
+const COUNTER_TABS = [['floor','Billing'],['bills','Bills'],['close','Close Day']];
+function header(){
+  const d = Store.data, tabs = isOwner() ? OWNER_TABS : COUNTER_TABS;
+  const unseen = isOwner() ? (d.audit || []).filter(a => a.alert && a.at > d.settings.alertsSeenAt).length : 0;
+  const active = S.view === 'order' ? 'floor' : S.view;
+  return `<div class="top"><span class="brand">${brandMark()}<span class="bt"><span class="bn">SECRET OVENS</span><span class="ribbon">${esc(set().tag || 'Good Food, Good Mood')}</span></span></span>
+    <nav>${tabs.map(t => `<button class="tab ${active === t[0] ? 'on' : ''}" data-act="view" data-v="${t[0]}">${t[1]}</button>`).join('')}</nav>
+    <span class="sp"></span><span class="who"><b>${esc(ROLES[S.role])}</b><span id="clock"></span></span>
+    ${isOwner() ? `<button class="iconbtn" data-act="alerts" title="Alerts">${ICON.bell}${unseen ? `<span class="badge">${unseen}</span>` : ''}</button>` : ''}
+    <button class="iconbtn logoutbtn" data-act="logout" title="Log out">${ICON.out}<span>Logout</span></button></div>
+    <div id="offline" class="offline ${online ? 'hide' : ''}">⚠ Not connected to the restaurant laptop — changes cannot be saved until it is back.</div>`;
+}
+function render(){
+  if (!S.role || !Store.data){ viewLogin(); return; }
+  const tabs = isOwner() ? OWNER_TABS : COUNTER_TABS;
+  if (S.view !== 'order' && !tabs.some(t => t[0] === S.view)) S.view = tabs[0][0];
+  $('#app').innerHTML = header() + '<div id="body"></div>';
+  ({floor:viewFloor, order:viewOrder, bills:viewBills, close:viewClose, reports:viewReports, menu:viewMenu, settings:viewSettings})[S.view]();
+  tick();
+}
+
+/* ================= FLOOR: tables + running orders ================= */
+function viewFloor(){
+  const d = Store.data, open = d.orders.filter(o => o.status === 'open'), busy = {};
+  open.forEach(o => { if (o.type === 'dine') busy[o.table] = o; });
+  const others = open.filter(o => o.type !== 'dine').sort((a, b) => a.createdAt - b.createdAt);
+  // paid parcels stay on the list until they are handed to the customer / rider (hidden after 4 hours)
+  const parcels = d.orders.filter(o => o.status === 'paid' && PAY_FIRST(o.type) && !o.handedAt && Date.now() - o.paidAt < 4 * 3600000).sort((a, b) => a.paidAt - b.paidAt);
+  const lnm = l => { const v = l.vlabel ? String(l.vlabel) : '', base = v && l.name.endsWith(' (' + v + ')') ? l.name.slice(0, -(v.length + 3)) : l.name; return (v ? `<i class="sz">${esc(v)}</i>` : '') + esc(base); };
+  const ilist = o => { const word = o.type === 'dine' ? 'served' : 'ready'; return `<ul class="ilist">${o.lines.map(l => !l.sentAt
+      ? `<li class="ns"><i class="dot d-${l.station}"></i><b>${l.qty} ×</b><span title="${esc(l.name)}">${lnm(l)}</span><em>${o.type === 'dine' ? '•' : 'not sent'}</em></li>`
+      : `<li class="tap ${l.servedAt ? 'done' : ''}" data-act="fserve" data-o="${o.id}" data-l="${l.lid}" title="Tap to mark ${word}"><i class="dot d-${l.station}"></i><b>${l.qty} ×</b><span title="${esc(l.name)}">${lnm(l)}</span><em>${l.servedAt ? (o.type === 'dine' ? '✔' : '✔ ' + word) : '⏳' + (o.type === 'dine' ? '' : ' ' + mins(l.sentAt) + 'm')}</em></li>`).join('')}</ul>`; };
+  const pcard = o => { const m = mins(o.paidAt), late = m >= 20; return `<div class="rcard pcard ${late ? 'late' : ''} ${o.lines.every(l => l.servedAt) ? 'allready' : ''}" style="--c:${TYPE_COLOR[o.type]}"><div><b>${esc(TYPES[o.type])} · Token ${o.kot}</b> <i class="b paidtag">PAID</i>${o.custName ? `<div class="cn">👤 ${esc(o.custName)}</div>` : ''}${o.parent ? ' <i class="b gold">add-on</i>' : ''}
+      <div class="meta">${rs(total(o).net)} · ${itemsTxt(o)} · <span class="pm ${late ? 'lt' : ''}">⏳ ${m} min</span>${o.phone ? ' · ' + esc(o.phone) : ''}</div></div>
+      ${ilist(o)}<div class="pbtns"><button class="btn sm light" data-act="parcel" data-id="${o.id}">Items / add</button><button class="btn sm handbtn" data-act="handed" data-id="${o.id}">Handed over ✔</button></div></div>`; };
+  const nb = (t, sub) => `<button class="newbtn" style="--c:${TYPE_COLOR[t]}" data-act="newtype" data-t="${t}"><span class="plus">+</span><span><b>${TYPES[t]}</b><small>${sub}</small></span></button>`;
+  const busyN = open.filter(o => o.type === 'dine').length, hr = new Date().getHours();
+  const locked = !dayGet(today()).opening;
+  $('#body').innerHTML = `<div class="floor ${locked ? 'locked' : ''}">
+    <div class="hello"><div><h2>${hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'} 👋</h2><span class="mut">${busyN} of ${d.settings.tables} tables busy · ${others.length + parcels.length} takeaway / online running</span></div></div>
+    ${cashStrip()}
+    <div class="newrow">${nb('take', 'Pay first · token')}${nb('zomato', 'Online order')}${nb('swiggy', 'Online order')}${nb('own', 'Our app / phone')}</div>
+    <div class="sechead"><h2>Tables</h2><span class="mut">Dine-in · pay after eating</span><span class="sp"></span>
+      <div class="legend"><span><i class="dot" style="background:#d9ccb0"></i>Free</span><span><i class="dot" style="background:var(--wait)"></i>Cooking</span><span><i class="dot" style="background:var(--red)"></i>20+ min</span><span><i class="dot" style="background:var(--ok)"></i>Ready to bill</span></div></div>
+    <div class="tablesgrid">${Array.from({length:d.settings.tables}, (_, i) => { const t = 'T' + (i + 1), o = busy[t];
+      if (!o) return `<button class="tcard" data-act="table" data-t="${t}"><span class="tn">${i + 1}</span><span class="ts">Free · tap to start</span></button>`;
+      const st = orderState(o);
+      return `<div class="tcard busy ${st.k}" role="button" tabindex="0" data-act="table" data-t="${t}"><span class="st">${esc(st.t)}</span><span class="tn">${i + 1}</span><span><span class="amt">${rs(total(o).net)}</span><span class="ts"> · ${itemsTxt(o)} · ${mins(o.createdAt)} min</span></span>${ilist(o)}</div>`; }).join('')}</div>
+    <div class="sechead"><h2>Takeaway &amp; online</h2><span class="mut">${parcels.length ? parcels.length + ' paid · waiting to hand over' : ''}${parcels.length && others.length ? ' · ' : ''}${others.length ? others.length + ' in progress' : ''}</span></div>
+    ${parcels.length || others.length ? `<div class="runlist">${parcels.map(pcard).join('')}${others.map(o => { const st = orderState(o); return `<div class="rcard ${o.lines.length && o.lines.every(l => l.servedAt) ? 'allready' : ''}" role="button" tabindex="0" style="--c:${TYPE_COLOR[o.type]}" data-act="openorder" data-id="${o.id}"><b>${esc(TYPES[o.type])} · Token ${o.kot}</b>${o.parent ? ' <i class="b gold">add-on</i>' : ''}${o.custName ? `<div class="cn">👤 ${esc(o.custName)}</div>` : ''}<div class="meta">${rs(total(o).net)} · ${itemsTxt(o)} · ${o.lines.length && o.lines.every(l => l.servedAt) ? '<b class="okc">✔ All ready</b>' : esc(st.t)}</div>${ilist(o)}</div>`; }).join('')}</div>`
+      : '<div class="card empty">No takeaway or online orders running.</div>'}
+  </div>`;
+  wireOpening();
+}
+
+/* ================= ORDER: section rail · items · order slip ================= */
+function sectionsList(){
+  const out = [], seen = {};
+  Store.data.menu.filter(m => !m.deleted).forEach(m => { const g = grpOf(m), s = secOf(m); const k = g + '|' + s; if (!seen[k]){ seen[k] = {g, s, n:0, st:m.station}; out.push(seen[k]); } seen[k].n++; });
+  return out;
+}
+function viewOrder(){
+  const secs = sectionsList();
+  if (!S.sec || !secs.some(x => x.s === S.sec)) S.sec = secs[0] && secs[0].s;
+  let lastG = '';
+  $('#body').innerHTML = `<div class="order">
+    <aside class="rail" id="rail">${secs.map(x => { const g = x.g !== lastG ? `<div class="grp"><i class="dot d-${x.st}"></i>${esc(x.g)}</div>` : ''; lastG = x.g; return g + `<button class="${!S.q && S.sec === x.s ? 'on' : ''}" data-act="sec" data-s="${esc(x.s)}">${esc(x.s)}<small>${x.n}</small></button>`; }).join('')}</aside>
+    <section class="items" id="items"></section>
+    <section class="slip" id="slip"></section></div>
+    <div class="mbar" id="mbar"></div>`;
+  renderItems(); renderSlip();
+}
+function renderRail(){ document.querySelectorAll('#rail button').forEach(b => b.classList.toggle('on', !S.q && b.dataset.s === S.sec)); }
+function qtyInOrder(id){ const o = curOrder(); return o ? o.lines.filter(l => l.itemId === id).reduce((a, l) => a + l.qty, 0) : 0; }
+/* one section = one block that looks like the printed menu card: column headers (QTR / HALF / FULL …) and a row per dish */
+function sectionBlock(sec, list, showTitle){
+  const cols = []; list.forEach(m => m.variants.forEach(v => { if (!cols.includes(v.label)) cols.push(v.label); }));
+  const st = list[0].station, n = cols.length;
+  const many = n > 4, grp = c => (c || '').split(' ')[0], gs = i => i > 0 && cols[i].split(' ').length === 2 && grp(cols[i]) !== grp(cols[i - 1]) ? ' gs' : '';
+  const head = (c, i) => { if (!c) return '<span>PRICE</span>'; const w = c.split(' '); return w.length === 2 ? `<span class="${gs(i)}"><small>${esc(w[0])}</small>${esc(w[1])}</span>` : `<span>${esc(c)}</span>`; };
+  return `<div class="mblock ${many ? 'many' : ''}" style="--k:var(--${st});--n:${n}">
+    ${showTitle ? `<div class="mtitle"><span>${esc(sec)}</span><span class="kit" style="background:var(--${st})">Printer ${STATIONS[st].printer} · ${STATIONS[st].short}</span></div>` : ''}
+    ${(() => { const hdr = `<div class="mcols"><span></span><div class="cg">${cols.map((c, i) => head(c, i)).join('')}</div></div>`;
+      const row = m => { const q = qtyInOrder(m.id);
+      const name = `<div class="iname"><span>${esc(m.name)}${q ? `<em class="qb">${q} in order</em>` : ''}</span>${m.note ? `<small>${esc(m.note)}</small>` : ''}</div>`;
+      if (S.stock) return `<div class="irow ${m.available ? '' : 'out'}" data-act="stock" data-id="${m.id}">${name}<div class="cg"><span class="stk">${m.available ? '✔ Available' : '✖ Khatam today'}</span></div></div>`;
+      return `<div class="irow ${m.available ? '' : 'out'}">${name} <div class="cg">${cols.map((c, ci) => { const i = m.variants.findIndex(v => v.label === c);
+        return i < 0 ? `<span class="${gs(ci)}"></span>` : `<button class="pbtn${gs(ci)}" data-act="add" data-id="${m.id}" data-vi="${i}" ${m.available ? '' : 'disabled'}><small>${esc(c)}</small>${rs(m.variants[i].price)}</button>`; }).join('')}</div>${m.available ? '' : '<span class="outtag">KHATAM</span>'}</div>`; };
+      const h = many ? list.length : Math.ceil(list.length / 2);
+      return `<div class="mgrid"><div class="mcol">${hdr}${list.slice(0, h).map(row).join('')}</div><div class="mcol">${list.length > h ? hdr + list.slice(h).map(row).join('') : ''}</div></div>`; })()}
+  </div>`;
+}
+/* most-ordered dishes of the last 7 days: one tap to add (saves the cashier hunting through sections) */
+function popularPicks(){
+  const since = Date.now() - 7 * 86400000, cnt = {};
+  Store.data.orders.forEach(o => { if (o.status === 'cancelled' || o.createdAt < since) return; o.lines.forEach(l => { const k = l.itemId + '|' + (l.vlabel || ''); cnt[k] = (cnt[k] || 0) + l.qty; }); });
+  return Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k]) => { const [id, vl] = k.split('|'), m = Store.data.menu.find(x => x.id === id && !x.deleted);
+    if (!m) return null; const vi = Math.max(0, m.variants.findIndex(v => (v.label || '') === vl)); return {m, vi, v:m.variants[vi]}; }).filter(Boolean).slice(0, 10);
+}
+function renderItems(){
+  const el = $('#items'); if (!el) return;
+  const q = S.q.trim().toLowerCase(), menu = Store.data.menu.filter(m => !m.deleted);
+  const keep = document.activeElement && document.activeElement.id === 'q';
+  let blocks = '';
+  if (q){
+    const hit = menu.filter(m => m.name.toLowerCase().includes(q)), bySec = {};
+    hit.forEach(m => (bySec[secOf(m)] = bySec[secOf(m)] || []).push(m));
+    blocks = Object.entries(bySec).map(([s, l]) => sectionBlock(s, l, true)).join('') || '<div class="empty">No dish found for "' + esc(S.q) + '"</div>';
+  } else {
+    const list = menu.filter(m => secOf(m) === S.sec);
+    blocks = list.length ? sectionBlock(S.sec, list, false) : '<div class="empty">No items</div>';
+  }
+  const st = !q && (menu.find(m => secOf(m) === S.sec) || {}).station;
+  el.innerHTML = `<div class="ihead"><div class="ttl"><span class="title">${q ? 'Search' : esc(S.sec)}</span>${st ? `<span class="kit" style="background:var(--${st})">Printer ${STATIONS[st].printer} · ${STATIONS[st].short}</span>` : ''}</div><span class="sp"></span>
+      <label class="search"><input id="q" placeholder="Search any dish…" value="${esc(S.q)}" autocomplete="off"></label>
+      <button class="btn sm light stockbtn ${S.stock ? 'on' : ''}" data-act="stockmode">${S.stock ? 'Done' : 'Out of stock'}</button></div>
+    ${S.stock ? '<p class="note" style="margin:0 0 12px">Tap a dish to mark it <b>Khatam</b> (finished) for today. Tap again when it is back. Press <b>Done</b> when finished.</p>' : ''}
+    ${!q && !S.stock ? (() => { const pk = popularPicks(); return pk.length ? `<div class="picks"><span class="pkt">★ Most ordered</span><div class="pkl">${pk.map(x => `<button class="pk" data-act="add" data-id="${x.m.id}" data-vi="${x.vi}" ${x.m.available ? '' : 'disabled'}><i class="dot d-${x.m.station}"></i><b>${esc(x.m.name)}</b>${x.v.label ? `<small>${esc(x.v.label)}</small>` : ''}<span class="num">${rs(x.v.price)}</span></button>`).join('')}</div></div>` : ''; })() : ''}
+    ${blocks}`;
+  const qi = $('#q'); qi.oninput = e => { S.q = e.target.value; renderItems(); renderRail(); };
+  qi.onkeydown = e => { if (e.key === 'Enter'){ const first = $('#items .pbtn:not([disabled])'); if (first) first.click(); } if (e.key === 'Escape'){ S.q = ''; renderItems(); renderRail(); } };
+  if (keep){ qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); }
+}
+function lineBadge(l){
+  if (!l.sentAt) return '<i class="b new">not sent yet</i>';
+  if (l.servedAt) return `<button class="b ok" data-act="serve" data-l="${l.lid}" title="Tap to undo">✔ served</button>`;
+  return `<button class="b wait" data-act="serve" data-l="${l.lid}">⏳ ${mins(l.sentAt)} min · tap when served</button>`;
+}
+function renderSlip(){
+  const el = $('#slip'); if (!el) return; let o = curOrder();
+  const oldLines = el.querySelector('.lines'), keepTop = oldLines ? oldLines.scrollTop : 0, keepFor = S.slipFor; S.slipFor = o ? o.id : null;
+  if (o && o.status !== 'open'){ S.cur = null; o = null; }
+  const head = (title, sub, tok) => `<div class="sliphead"><button class="back" data-act="tofloor">← Tables</button><div><b>${esc(title)}</b><small>${esc(sub)}</small></div>${tok ? `<span class="tok"><small>KOT</small>#${tok}</span>` : ''}</div>`;
+  const mb = $('#mbar');
+  if (!o){
+    const t = S.draft ? (S.draft.table ? 'Table ' + S.draft.table.slice(1) : 'New ' + TYPES[S.draft.type]) + (S.draft.parent ? ' · add-on to token ' + S.draft.parentKot : '') : 'No order';
+    el.innerHTML = head(t, S.draft ? (PAY_FIRST(S.draft.type) ? 'Pay first' : 'Pay after eating') : '') + `<div class="empty" style="flex:1">Tap items on the menu to add them here.</div>`;
+    if (mb) mb.innerHTML = `<span>${esc(t)} · no items yet</span>`;
+    el.classList.toggle('open', S.slipOpen && isMobile()); return;
+  }
+  const t = total(o), unsent = o.lines.some(l => !l.sentAt), anySent = o.lines.some(l => l.sentAt), unserved = o.lines.some(l => l.sentAt && !l.servedAt);
+  const pf = PAY_FIRST(o.type), agg = o.type === 'zomato' || o.type === 'swiggy', nextN = (o.kotCount || 0) + 1;
+  const groups = KITCHENS.map(k => [k, o.lines.filter(l => l.station === k)]).filter(([, ls]) => ls.length);
+  el.innerHTML = head(o.table ? 'Table ' + o.table.slice(1) : TYPES[o.type] + ' · Token ' + o.kot, (agg ? 'Paid online' : pf ? 'Pay before pickup' : 'Pay after eating') + ' · started ' + hm(o.createdAt) + (o.parent ? ' · add-on' : ''), o.kot)
+    + (pf ? `<div class="cname"><label>${agg ? 'Order ID / name' : 'Customer name'}<input id="cname" maxlength="40" value="${esc(o.custName || '')}" placeholder="${agg ? 'e.g. ' + TYPES[o.type] + ' #4521 or Rahul' : 'Who will pick it up? e.g. Rahul (sent by Amit)'}" autocomplete="off"></label></div>` : '')
+    + `<div class="lines">${groups.map(([k, ls]) => `<div class="kgroup"><i class="dot d-${k}"></i>${STATIONS[k].short} · printer ${STATIONS[k].printer}</div>` + ls.map(l => `<div class="line"><div class="nm">${esc(l.name)}<small>${lineBadge(l)}</small></div>
+      <div class="qty"><button data-act="minus" data-l="${l.lid}" aria-label="less">−</button><span>${l.qty}</span><button data-act="plus" data-l="${l.lid}" aria-label="more">+</button></div><div class="r nowrap num">${rs(l.price * l.qty)}</div></div>`).join('')).join('') || '<div class="empty">Tap items on the menu to add them here.</div>'}</div>
+    <div class="tot"><div class="row"><span>${itemsTxt(o)}</span><span class="num">${rs(t.sub)}</span></div><div class="row big"><span>Total</span><span class="num">${rs(t.net)}</span></div></div>
+    ${pf ? `<div class="slipbtns"><button class="btn big ${unsent ? '' : 'light'}" data-act="sendkot" ${unsent ? '' : 'disabled'}>${anySent && unsent ? 'Send ADD-ON' : 'Send to kitchen'}</button>${agg
+        ? `<button class="btn gold big" data-act="aggdone" ${o.lines.length && !unsent ? '' : 'disabled'}>✔ Handed to rider</button>`
+        : `<button class="btn gold big" data-act="bill" ${o.lines.length ? '' : 'disabled'}>Take payment · ${rs(t.net)}</button>`}</div>
+        <div class="hint">${unsent && anySent ? 'New items print as ADD-ON ' + kotNo(o, nextN) + ' — only the new items.' : unsent ? (agg ? 'Already paid on ' + TYPES[o.type] + ' — just send to kitchen.' : 'Send to kitchen now, take payment any time before pickup.') : agg ? 'Press when the rider picks it up.' : 'Missed something? Add items and send. Remove with −.'}</div>`
+      : `<div class="slipbtns"><button class="btn big ${unsent ? '' : 'light'}" data-act="sendkot" ${unsent ? '' : 'disabled'}>${anySent && unsent ? 'Send ADD-ON' : 'Send to kitchen'}</button><button class="btn gold big" data-act="bill" ${o.lines.length && !unsent ? '' : 'disabled'}>Bill · ${rs(t.net)}</button></div>
+        <div class="hint">${unsent && anySent ? 'New items print as ADD-ON ' + kotNo(o, nextN) + ' — only the new items.' : unsent ? 'Send to kitchen first, then bill after eating.' : 'Customer wants more? Just add items and send.'}</div>`}
+    <div class="more"><button class="kpt ${S.kotPrint === false ? 'off' : ''}" data-act="kotprint" title="Turn off to record the order without printing KOTs">${S.kotPrint === false ? '🚫 KOT print OFF' : '🖨 KOT print ON'}</button>${!pf ? `<button data-act="servedall" ${unserved ? '' : 'disabled'}>All served</button>` : ''}<button data-act="reprintkot" ${anySent ? '' : 'disabled'}>Reprint KOT</button><button class="danger" data-act="cancelorder">Cancel order</button>${isMobile() ? '<button data-act="closeslip">Back to menu</button>' : ''}</div>`;
+  { const nl = el.querySelector('.lines'); if (nl && keepFor === o.id) nl.scrollTop = keepTop; } /* v2.5: + / − keeps the list where it was */
+  if (mb) mb.innerHTML = `<span>${itemsTxt(o)} · ${rs(t.net)}</span><button class="btn gold sm" data-act="openslip">View order</button>`;
+  el.classList.toggle('open', S.slipOpen && isMobile());
+}
+function refreshOrder(){ renderSlip(); renderItems(); }
+document.addEventListener('change', async e => { if (e.target.id !== 'cname') return; const id = S.cur, v = e.target.value.trim().slice(0, 40);
+  await Store.tx(d => { const o = d.orders.find(x => x.id === id && x.status === 'open'); if (o) o.custName = v; }); toast(v ? 'Name saved: ' + v : 'Name removed'); });
+function openOrder(id){ S.kotPrint = true; S.cur = id; S.draft = null; S.view = 'order'; S.q = ''; S.stock = false; S.slipOpen = isMobile(); render(); }
+async function addItem(id, vi){
+  const it = Store.data.menu.find(m => m.id === id);
+  if (!it) return;
+  if (!it.available) return toast('Khatam today — out of stock', 'err');
+  if (!S.cur && !S.draft) return toast('Choose a table or order type first', 'err');
+  const v = it.variants[vi || 0], vlabel = v.label || '';
+  const draft = S.draft, cur = S.cur;
+  await Store.tx(d => {
+    let o = cur && d.orders.find(x => x.id === cur && x.status === 'open');
+    if (!o){
+      o = draft.type === 'dine' && d.orders.find(x => x.status === 'open' && x.type === 'dine' && x.table === draft.table);
+      if (!o){
+        const p = draft.parent && d.orders.find(x => x.id === draft.parent);
+        o = {id:uid(), kot:p ? p.kot : d.seq.kot++, kotCount:p ? (p.kotCount || 1) : 0, kots:[], parent:p ? p.id : null, type:draft.type, table:draft.table || null, lines:[], voids:[], status:'open', createdAt:Date.now(), createdBy:S.role, discountPct:0, payments:[], billNo:null};
+        d.orders.push(o);
+      }
+      S.cur = o.id; S.draft = null;
+    }
+    const l = o.lines.find(x => x.itemId === id && x.vlabel === vlabel && !x.sentAt);
+    if (l) l.qty++; else o.lines.push({lid:uid(), itemId:id, vlabel, name:it.name + (vlabel ? ' (' + vlabel + ')' : ''), price:v.price, qty:1, station:it.station, extras:it.extras || [], sentAt:null, servedAt:null});
+  });
+  refreshOrder(); if (isMobile()) toast('+ ' + it.name + (vlabel ? ' (' + vlabel + ')' : ''));
+}
+async function changeQty(lid, dir){
+  const o = curOrder(); if (!o) return;
+  const l = o.lines.find(x => x.lid === lid); if (!l) return;
+  if (dir > 0){ await Store.tx(d => { const x = d.orders.find(z => z.id === o.id); const nl = x.lines.find(z => z.itemId === l.itemId && z.vlabel === l.vlabel && !z.sentAt); if (nl) nl.qty++; else x.lines.push({...l, lid:uid(), qty:1, sentAt:null, servedAt:null}); }); return refreshOrder(); }
+  if (!l.sentAt){ await Store.tx(d => { const x = d.orders.find(z => z.id === o.id); const y = x.lines.find(z => z.lid === lid); if (!y) return; y.qty--; if (y.qty <= 0) x.lines = x.lines.filter(z => z.lid !== lid); }); return refreshOrder(); }
+  reasonModal(`Remove 1 × ${l.name}?`, `Already sent to the kitchen. A CANCEL slip will print on printer ${STATIONS[l.station].printer}. The owner will see this.`, async reason => {
+    let x;
+    await Store.tx(d => { x = d.orders.find(z => z.id === o.id); const y = x.lines.find(z => z.lid === lid); y.qty--; x.voids = x.voids || []; x.voids.push({name:y.name, qty:1, price:y.price, reason, at:Date.now(), by:S.role}); if (y.qty <= 0) x.lines = x.lines.filter(z => z.lid !== lid);
+      logIn(d, 'item_removed', `1 × ${y.name} removed after KOT (${label(x)}, KOT #${x.kot}). Reason: ${reason}`, true); });
+    refreshOrder();
+    await printSlips('Cancel slip sent to kitchen', kotSlips(x, [{name:l.name, qty:1, station:l.station, extras:l.extras}], x.kotCount || 1, 'cancel'));
+  });
+}
+function reasonModal(title, sub, onOk){
+  modal(`<h2>${esc(title)}</h2><p class="mut">${esc(sub)}</p><label>Reason<select id="rs">${CANCEL_REASONS.map(r => `<option>${esc(r)}</option>`).join('')}</select></label>
+    <label>Details (optional)<input id="rt" maxlength="120"></label><div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn red" id="rok">Confirm</button></div>`, m => {
+    m.querySelector('#rok').onclick = guard(async () => { const r = m.querySelector('#rs').value + (m.querySelector('#rt').value.trim() ? ' — ' + m.querySelector('#rt').value.trim() : ''); closeModal(); await onOk(r); });
+  });
+}
+function fireKOT(d, x){
+  const lines = x.lines.filter(l => !l.sentAt); if (!lines.length) return null;
+  const now = Date.now(); const n = (x.kotCount || 0) + 1; x.kotCount = n;
+  lines.forEach(l => l.sentAt = now);
+  const snap = lines.map(l => ({name:l.name, qty:l.qty, station:l.station, extras:l.extras || []}));
+  x.kots = x.kots || []; x.kots.push({n, at:now, lines:snap});
+  if (x.parent){ const p = d.orders.find(z => z.id === x.parent); if (p) p.kotCount = Math.max(p.kotCount || 1, n); }
+  return {n, lines:snap};
+}
+async function aggDone(){
+  const o = curOrder(); if (!o) return; let ok = false, bill = 0;
+  await Store.tx(d => { const x = d.orders.find(z => z.id === o.id); if (!x || x.status !== 'open' || x.lines.some(l => !l.sentAt)) return; const now = Date.now();
+    x.discountPct = 0; x.payments = [{mode:TYPES[x.type], amount:total(x).net}]; x.status = 'paid'; x.paidAt = now; x.billNo = bill = d.seq.bill++; x.paidBy = S.role; x.handedAt = now; x.handedBy = S.role; ok = true; });
+  if (!ok) return toast('Send all items to the kitchen first', 'err');
+  toast(`✔ ${TYPES[o.type]} token ${o.kot} handed over · bill #${bill}`); S.cur = null; S.view = 'floor'; S.slipOpen = false; render();
+}
+async function sendKOT(){
+  const o = curOrder(); if (!o) return; let fired, x;
+  await Store.tx(d => { x = d.orders.find(z => z.id === o.id); fired = fireKOT(d, x); });
+  if (fired && S.kotPrint === false) toast('Sent to kitchen · KOT ' + kotNo(x, fired.n) + ' recorded (not printed)');
+  else if (fired){ await printSlips((fired.n > 1 ? 'ADD-ON KOT ' : 'KOT ') + kotNo(x, fired.n) + ' sent to kitchens', kotSlips(x, fired.lines, fired.n)); }
+  S.slipOpen = false; S.view = 'floor'; S.cur = null; render();
+}
+function reprintKOT(){
+  const o = curOrder(); if (!o || !(o.kots || []).length) return;
+  modal(`<h2>Reprint which KOT?</h2><p class="mut">For a jammed printer or no paper. It prints with a REPRINT mark so the chef knows it is not a new order.</p>
+    <div style="display:grid;gap:8px">${o.kots.map(k => `<button class="btn light" data-k="${k.n}">KOT ${kotNo(o, k.n)} · ${hm(k.at)} · ${k.lines.reduce((a, l) => a + l.qty, 0)} items</button>`).join('')}</div><div class="actions"><button class="btn light" data-act="close">Close</button></div>`, m => {
+    m.querySelectorAll('[data-k]').forEach(b => b.onclick = guard(async () => { const k = o.kots.find(z => z.n === +b.dataset.k); closeModal(); await log('kot_reprint', `KOT ${kotNo(o, k.n)} reprinted (${label(o)})`, false); await printSlips('Reprint KOT ' + kotNo(o, k.n), kotSlips(o, k.lines, k.n, 'reprint')); }));
+  });
+}
+async function toggleServe(lid){ const cur = S.cur; await Store.tx(d => { const x = d.orders.find(z => z.id === cur); const l = x && x.lines.find(z => z.lid === lid); if (l && l.sentAt) l.servedAt = l.servedAt ? null : Date.now(); }); renderSlip(); }
+async function servedAll(){ const cur = S.cur; await Store.tx(d => { const x = d.orders.find(z => z.id === cur); x.lines.forEach(l => { if (l.sentAt && !l.servedAt) l.servedAt = Date.now(); }); }); renderSlip(); }
+async function cancelOrder(){
+  const o = curOrder();
+  if (!o){ S.draft = null; S.view = 'floor'; return render(); }
+  const pending = o.lines.filter(l => l.sentAt && !l.servedAt);
+  if (!o.lines.length){ await Store.tx(d => { d.orders = d.orders.filter(z => z.id !== o.id); }); S.cur = null; S.view = 'floor'; return render(); }
+  reasonModal('Cancel this order?', pending.length ? 'Food was already sent. CANCEL slips will print in those kitchens and the owner will be told.' : 'The owner can see all cancelled orders.', async reason => {
+    await Store.tx(d => { const x = d.orders.find(z => z.id === o.id); x.status = 'cancelled'; x.cancel = {reason, at:Date.now(), by:S.role};
+      logIn(d, 'order_cancelled', `${label(x)} KOT #${x.kot}, value ${rs(total(x).net)}. Reason: ${reason}`, o.lines.some(l => l.sentAt)); });
+    S.cur = null; S.view = 'floor'; S.slipOpen = false; render(); toast('Order cancelled');
+    if (pending.length) await printSlips('Cancel slips sent to kitchens', kotSlips(o, pending.map(l => ({name:l.name, qty:l.qty, station:l.station, extras:l.extras})), o.kotCount || 1, 'cancel'));
+  });
+}
+
+/* ---------- payment ---------- */
+function openBill(){
+  const o = curOrder(); if (!o || !o.lines.length) return;
+  const st = Store.data.settings, agg = o.type === 'zomato' || o.type === 'swiggy';
+  let mode = agg ? TYPES[o.type] : 'UPI';
+  modal(`<h2>${esc(o.table ? 'Table ' + o.table.slice(1) : TYPES[o.type] + ' · Token ' + o.kot)} · Payment</h2>
+    <div class="row"><span>${itemsTxt(o)}</span><b id="bsub" class="num"></b></div>
+    ${agg ? '' : `<label>Discount %<span class="mut" style="font-weight:400"> · counter limit ${st.discLimit}%</span><input id="bdisc" type="number" min="0" max="100" step="1" inputmode="numeric" value="${o.discountPct || 0}"></label>
+    <label id="bpinw" class="hide">Owner code needed for discount above ${st.discLimit}%<input id="bpin" type="password" inputmode="numeric" autocomplete="off"></label>`}
+    <div class="row"><span>Discount</span><span id="bdis"></span></div>
+    <div class="row big"><span>To pay</span><span id="bnet" class="num"></span></div>
+    ${agg ? `<p class="note">Paid online through ${esc(TYPES[o.type])}. No money to collect.</p>` : `<div class="paygrid" id="bmodes">${['UPI','Cash','Card','Split'].map(m => `<button data-m="${m}">${m}</button>`).join('')}</div><div id="bextra"></div>`}
+    <label>Customer mobile <span class="mut" style="font-weight:400">(optional · WhatsApp bill)</span><input id="bphone" inputmode="numeric" maxlength="10" value="${esc(o.phone || '')}"></label>
+    <div class="err" id="berr"></div>
+    <div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn gold" id="bok" style="min-width:200px">${o.lines.some(l => !l.sentAt) ? 'Paid · send to kitchen' : 'Paid ✔'}</button></div>`, m => {
+    const q = s => m.querySelector(s);
+    const calc = () => { const disc = agg ? 0 : Math.min(100, Math.max(0, Math.round(num(q('#bdisc').value)))); const sub = total(o).sub, dis = Math.round(sub * disc / 100); return {disc, sub, dis, net:sub - dis}; };
+    const extra = () => {
+      if (agg) return; const c = calc();
+      m.querySelectorAll('#bmodes button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+      q('#bextra').innerHTML = mode === 'Cash' ? `<label>Cash received<input id="bcash" type="number" min="0" inputmode="numeric" placeholder="${c.net}"></label><div class="row"><span>Return change</span><b id="bchg">₹0</b></div>`
+        : mode === 'Split' ? ['Cash','UPI','Card'].map(k => `<div class="denom"><span>${k}</span><input id="sp-${k}" type="number" min="0" inputmode="numeric" value="0"></div>`).join('') + `<div class="row"><span>Remaining</span><b id="brem"></b></div>` : '';
+      wire();
+    };
+    const upd = () => {
+      const c = calc();
+      q('#bsub').textContent = rs(c.sub); q('#bdis').textContent = c.dis ? '− ' + rs(c.dis) + ' (' + c.disc + '%)' : '—'; q('#bnet').textContent = rs(c.net);
+      if (!agg) q('#bpinw').classList.toggle('hide', !(c.disc > st.discLimit && !isOwner()));
+      if (q('#bchg')) q('#bchg').textContent = rs(Math.max(0, num(q('#bcash').value) - c.net));
+      if (q('#brem')){ const paid = ['Cash','UPI','Card'].reduce((s, k) => s + num(q('#sp-' + k).value), 0); q('#brem').textContent = rs(c.net - paid); }
+    };
+    const wire = () => m.querySelectorAll('input').forEach(i => i.oninput = upd);
+    if (!agg){ m.querySelectorAll('#bmodes button').forEach(b => b.onclick = () => { mode = b.dataset.m; extra(); upd(); }); extra(); }
+    wire(); upd();
+    q('#bok').onclick = guard(async () => {
+      const c = calc(), err = q('#berr'); err.textContent = '';
+      if (!agg && c.disc > st.discLimit && !isOwner()){
+        let ok = false; try{ const r = await API.call('/api/verify-owner', {pin:q('#bpin').value}); ok = r.ok; if (!ok) err.textContent = r.error || 'Wrong owner code'; }catch(e){ err.textContent = e.message; }
+        if (!ok){ await log('discount_denied', `${c.disc}% discount tried on ${label(o)} KOT #${o.kot} with wrong owner code`, true); return; }
+      }
+      let pays;
+      if (agg || mode !== 'Split') pays = [{mode, amount:c.net}];
+      else { pays = ['Cash','UPI','Card'].map(k => ({mode:k, amount:num(q('#sp-' + k).value)})).filter(p => p.amount > 0);
+        if (Math.round(pays.reduce((s, p) => s + p.amount, 0)) !== Math.round(c.net)){ err.textContent = 'Split amounts must add up to ' + rs(c.net); return; } }
+      const phone = q('#bphone').value.replace(/\D/g, '');
+      if (phone && phone.length !== 10){ err.textContent = 'Mobile number must be 10 digits'; return; }
+      const now = Date.now(); let fired = null, done = false;
+      await Store.tx(d => { const x = d.orders.find(z => z.id === o.id); done = false; fired = null; if (!x || x.status !== 'open') return;
+        fired = fireKOT(d, x);
+        x.discountPct = c.disc; x.payments = pays; x.status = 'paid'; x.paidAt = now; x.billNo = d.seq.bill++; x.phone = phone; x.paidBy = S.role; done = true;
+        if (x.type === 'dine') x.lines.forEach(l => { if (!l.servedAt) l.servedAt = now; });
+        if (c.disc > 0) logIn(d, 'discount', `${c.disc}% (${rs(c.dis)}) on bill #${x.billNo}, ${label(x)}${c.disc > st.discLimit ? ' — approved with owner code' : ''}`, c.disc > st.discLimit);
+      });
+      closeModal();
+      if (!done) return toast('This order was already billed on another device', 'err');
+      S.cur = null; S.view = 'floor'; S.slipOpen = false; render(); await afterPayment(o.id, fired);
+    });
+  });
+}
+function waLink(o){
+  if (!o.phone) return '';
+  const s = set(), t = total(o), th = (s.thanks || []).filter(Boolean);
+  return 'https://wa.me/91' + o.phone + '?text=' + encodeURIComponent(`*${s.name}* — Bill #${o.billNo}\n` + o.lines.map(l => `${l.qty} x ${l.name} = ₹${l.qty * l.price}`).join('\n') + `\n*Total: ₹${t.net}*\n\n${th.length ? th[(o.billNo - 1) % th.length] + '\n' : ''}${s.reviewUrl ? 'Rate us: ' + s.reviewUrl + '\n' : ''}Instagram ${s.insta}`);
+}
+const waBtn = o => { const wa = waLink(o); return wa ? `<p><a class="btn" style="text-decoration:none" href="${wa}" target="_blank" rel="noopener">Send bill on WhatsApp · ${esc(o.phone)}</a></p>` : ''; };
+async function afterPayment(id, fired){
+  const o = Store.data.orders.find(z => z.id === id); if (!o) return;
+  const ask = set().billOnAsk !== false, kots = fired && S.kotPrint !== false ? kotSlips(o, fired.lines, fired.n) : [], title = `✔ Paid · Bill #${o.billNo}` + (fired ? ' · KOT sent' : '');
+  const extra = (ask ? `<p><button class="btn gold big" data-act="printbill" data-id="${o.id}" style="width:100%">🖨 Print customer bill</button></p>` : '') + waBtn(o);
+  const slips = ask ? kots : [...billSlips(o, false), ...kots];
+  if (slips.length) await printSlips(title, slips, extra || null);
+  else if (extra) modal(`<h2>${esc(title)}</h2><p class="mut">Customer wants a printed bill? Press the button.</p>${extra}<div class="actions"><button class="btn light" data-act="close">Done</button></div>`);
+  else toast(title);
+}
+const findOrder = id => Store.data.orders.find(z => z.id === id) || Object.values(S.hist).flat().find(z => z.id === id);
+async function showBill(id){ const o = findOrder(id); if (!o) return; await log('reprint', `Bill #${o.billNo} viewed / reprinted`, false); await printSlips('Bill #' + o.billNo, billSlips(o, true), waBtn(o), true); }
+function startAddon(id){
+  const p = Store.data.orders.find(z => z.id === id); if (!p) return;
+  const open = Store.data.orders.find(z => z.status === 'open' && z.parent === id);
+  if (open) return openOrder(open.id);
+  S.cur = null; S.draft = {type:p.type, parent:p.id, parentKot:p.kot}; S.view = 'order'; S.q = ''; render(); toast('Add the extra items — they print as ADD-ON with token ' + p.kot);
+}
+
+/* ================= history ================= */
+async function ensureHist(date){ if (!isOwner() || S.hist[date] || date >= dkey(Date.now() - 86400000)) return; try{ S.hist[date] = (await API.call('/api/orders?date=' + date)).orders || []; }catch(e){ S.hist[date] = []; } }
+function ordersFor(date){ const ids = new Set(), out = []; for (const o of [...Store.data.orders, ...(S.hist[date] || [])]) if (!ids.has(o.id)){ ids.add(o.id); out.push(o); } return out; }
+
+/* ================= BILLS ================= */
+function viewBills(){
+  const own = isOwner(), date = own ? S.date : today();
+  const all = ordersFor(date).filter(o => o.billNo && dkey(o.paidAt) === date).sort((a, b) => b.billNo - a.billNo);
+  const paid = all.filter(o => o.status === 'paid'), live = new Set(Store.data.orders.map(o => o.id));
+  $('#body').innerHTML = `<div class="wrap"><div class="toolbar"><h2 style="margin:0">Bills</h2>${own ? `<input type="date" data-chg="date" value="${date}">` : `<span class="mut">Today</span>`}<span class="sp"></span><input id="bq" placeholder="Find bill no. or mobile" style="max-width:220px"><b class="num">${paid.length} bills · ${rs(paid.reduce((s, o) => s + total(o).net, 0))}</b></div>
+    <div class="scroll"><table class="t stack"><thead><tr><th>Bill</th><th>Time</th><th>Order</th><th class="n">Amount</th><th>Paid by</th><th></th></tr></thead><tbody id="brows">
+    ${all.map(o => `<tr class="${o.status === 'cancelled' ? 'cx' : ''}" data-f="${o.billNo} ${esc(o.phone || '')}"><td><b>#${o.billNo}</b></td><td>${hm(o.paidAt)}</td><td>${esc(label(o))}</td><td class="n">${rs(total(o).net)}</td><td>${esc(payText(o))}</td>
+      <td class="nowrap"><button class="btn light sm" data-act="viewbill" data-id="${o.id}">View</button> ${o.status === 'paid' && date === today() ? `<button class="btn sm" data-act="addon" data-id="${o.id}">+ Add-on</button>` : ''} ${own && o.status === 'paid' && live.has(o.id) ? `<button class="btn ghost sm" style="color:var(--red)" data-act="cancelbill" data-id="${o.id}">Cancel</button>` : ''}${o.status === 'cancelled' ? '<i class="b red">Cancelled</i>' : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">No bills yet</td></tr>'}
+    </tbody></table></div><p class="mut" style="margin-top:10px">Customer came back for more after paying? Tap <b>+ Add-on</b> — the paid bill stays as it is and a small linked bill is made for only the new items.${!own ? ' Only the owner can cancel a paid bill.' : ''}</p></div>`;
+  $('#bq').oninput = e => { const v = e.target.value.trim(); document.querySelectorAll('#brows tr[data-f]').forEach(tr => tr.style.display = !v || tr.dataset.f.includes(v) ? '' : 'none'); };
+}
+function cancelBill(id){
+  const o = Store.data.orders.find(z => z.id === id); if (!o) return;
+  reasonModal(`Cancel bill #${o.billNo}?`, `${rs(total(o).net)} will be removed from sales. Give money back to the customer if needed.`, async reason => {
+    await Store.tx(d => { const x = d.orders.find(z => z.id === id); x.status = 'cancelled'; x.cancel = {reason, at:Date.now(), by:S.role}; logIn(d, 'bill_cancelled', `Bill #${x.billNo} (${rs(total(x).net)}) cancelled. Reason: ${reason}`, true); });
+    viewBills(); toast('Bill cancelled');
+  });
+}
+async function toggleStock(id){
+  await Store.tx(d => { const m = d.menu.find(z => z.id === id); m.available = !m.available; logIn(d, 'stock', `${m.name} marked ${m.available ? 'available' : 'out of stock'}`, false); });
+  if ($('#items')) renderItems(); else if (S.view === 'menu') viewMenu();
+}
+
+/* ================= CLOSE DAY ================= */
+const DENOMS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
+function dayStats(date, d){
+  const list = d ? d.orders : ordersFor(date);
+  const paid = list.filter(o => o.billNo && o.status === 'paid' && dkey(o.paidAt) === date), by = {Cash:0, UPI:0, Card:0, Zomato:0, Swiggy:0};
+  paid.forEach(o => o.payments.forEach(p => by[p.mode] = (by[p.mode] || 0) + p.amount));
+  return {paid, by, net:paid.reduce((s, o) => s + total(o).net, 0)};
+}
+/* ================= CASH DRAWER: opening cash → cash in/out → close day ================= */
+const dayRec = (d, date) => { d.days = d.days || {}; const r = d.days[date] = d.days[date] || {opening:null, moves:[]}; r.moves = r.moves || []; return r; };
+const dayGet = date => Object.assign({opening:null, moves:[]}, (Store.data.days || {})[date] || {});
+function lastKeep(){ const cs = (Store.data.closings || []).filter(c => c.date < today() && c.keep != null).sort((a, b) => b.at - a.at); return cs[0] ? cs[0].keep : null; }
+function drawer(date, d){
+  const src = d || Store.data, day = Object.assign({opening:null, moves:[]}, (src.days || {})[date] || {}), st = dayStats(date, d);
+  const opening = day.opening ? openAmt(day.opening) : 0, cin = day.moves.filter(m => m.type === 'in').reduce((s, m) => s + m.amount, 0), cout = day.moves.filter(m => m.type === 'out').reduce((s, m) => s + m.amount, 0);
+  return {opening, cashSales:st.by.Cash || 0, cin, cout, expected:opening + (st.by.Cash || 0) + cin - cout, day};
+}
+const denomHTML = p => `<div class="denoms">${DENOMS.map(v => `<div class="denom"><b>₹${v}</b><input type="number" min="0" inputmode="numeric" id="${p}${v}" placeholder="0"><span class="r num" id="${p}v${v}">₹0</span></div>`).join('')}</div>`;
+function denomSum(p, root){ const q = s => (root || document).querySelector(s); return DENOMS.reduce((s, v) => { const n = Math.max(0, Math.floor(num(q('#' + p + v).value))); q('#' + p + 'v' + v).textContent = rs(n * v); return s + n * v; }, 0); }
+function denomCounts(p, root){ const q = s => (root || document).querySelector(s), c = {}; DENOMS.forEach(v => c[v] = Math.max(0, Math.floor(num(q('#' + p + v).value)))); return c; }
+const openAmt = op => op ? op.amount + (op.adjust || []).reduce((s, a) => s + a.amount, 0) : 0;
+/* Opening cash: a section on the Billing screen. Billing stays locked until it is saved. */
+async function saveOpening(){
+  const keep = lastKeep(), noteTot = denomSum('op'), byNotes = noteTot > 0;
+  const raw = $('#opamt').value.trim(), amount = byNotes ? noteTot : raw === '' ? (keep != null ? keep : 0) : Math.max(0, Math.round(num(raw))), counts = byNotes ? denomCounts('op') : null;
+  const note = ($('#opnote') ? $('#opnote').value.trim() : ''), err = $('#operr');
+  let saved = false;
+  await Store.tx(d => { const r = dayRec(d, today()); if (r.opening) return; r.opening = {amount, counts, note, at:Date.now(), by:S.role, leftLastNight:keep, adjust:[]}; saved = true;
+    logIn(d, 'opening_cash', `Opening cash ${rs(amount)}` + (keep != null ? ` (left last night ${rs(keep)}${amount !== keep ? ' — different' + (note ? ': ' + note : '') : ''})` : ''), keep != null && amount !== keep); });
+  toast(saved ? 'Opening cash saved ✔ — billing is open' : 'Opening cash was already saved today'); render();
+}
+function openingAdjust(sign){
+  const op = dayGet(today()).opening; if (!op) return;
+  modal(`<h2>${sign > 0 ? '+ Add to opening cash' : '− Take out of opening cash'}</h2>
+    <p class="mut" style="margin-top:0">Opening cash now: <b>${rs(openAmt(op))}</b>. ${sign > 0 ? 'Use this when more change is put in the drawer.' : 'Use this when money is taken out of the opening change.'}</p>
+    <label>Amount ₹<input id="oaamt" type="number" min="1" inputmode="numeric"></label>
+    <label>Reason${sign < 0 ? '' : ' (optional)'}<input id="oanote" maxlength="120" placeholder="${sign > 0 ? 'e.g. more ₹10 notes for change' : 'e.g. ₹50 taken for auto fare'}"></label><div class="err" id="oaerr"></div>
+    <div class="row big" style="margin-top:6px"><span>New opening cash</span><span id="oanew" class="num">${rs(openAmt(op))}</span></div>
+    <div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn ${sign > 0 ? 'gold' : 'red'}" id="oaok">${sign > 0 ? 'Add' : 'Take out'}</button></div>`, m => {
+    const inp = m.querySelector('#oaamt'); inp.oninput = () => m.querySelector('#oanew').textContent = rs(openAmt(op) + sign * Math.max(0, Math.round(num(inp.value)))); inp.focus();
+    m.querySelector('#oaok').onclick = guard(async () => {
+      const amt = Math.round(num(inp.value)), note = m.querySelector('#oanote').value.trim(), err = m.querySelector('#oaerr');
+      if (amt <= 0){ err.textContent = 'Enter the amount'; return; }
+      if (sign < 0 && !note){ err.textContent = 'Please write why money was taken out'; return; }
+      if (sign < 0 && amt > openAmt(op)){ err.textContent = 'Cannot take out more than the opening cash'; return; }
+      await Store.tx(d => { const r = dayRec(d, today()); r.opening.adjust = r.opening.adjust || []; r.opening.adjust.push({amount:sign * amt, note, at:Date.now(), by:S.role});
+        logIn(d, 'opening_adjust', `${sign > 0 ? 'Added' : 'Took out'} ${rs(amt)} ${sign > 0 ? 'to' : 'from'} opening cash${note ? ' — ' + note : ''} → now ${rs(openAmt(r.opening))}`, sign < 0); });
+      closeModal(); toast('Opening cash updated ✔'); render();
+    });
+  });
+}
+function wireOpening(){ if (!$('#opnotes')) return; const upd = () => { const t = denomSum('op'); $('#optot').textContent = rs(t); if (t > 0) $('#opamt').value = t; };
+  DENOMS.forEach(v => { const x = $('#op' + v); if (x) x.oninput = upd; }); }
+function paidToday(){ const t = today(); return Store.data.orders.some(o => o.paidAt && dkey(o.paidAt) === t) || Store.data.closings.some(c => c.date === t); }
+function cashStrip(){
+  const day = dayGet(today()), keep = lastKeep();
+  if (!day.opening) return `<div class="card opencard"><div class="ophead"><span class="sun">☀️</span><div><h2 style="margin:0">Opening cash · ओपनिंग कैश</h2><p class="mut" style="margin:2px 0 0">Change kept in the drawer before the first customer. Enter it to start billing.</p></div></div>
+      ${keep != null ? `<p class="note" style="margin:12px 0 0">Last night <b>${rs(keep)}</b> was left in the drawer for today.</p>` : ''}
+      <div class="oprow"><label class="opamt">Amount ₹<input id="opamt" type="number" min="0" inputmode="numeric" value="${keep != null ? keep : ''}" placeholder="e.g. 950"></label>
+        <button class="btn gold big" data-act="opsave">Save & start billing</button></div>
+      <div id="opnotes"><p class="mut" style="margin:12px 0 4px"><b>Count by notes</b> — how many of each note/coin. The total fills in by itself.</p>${denomHTML('op')}<div class="row big"><span>Total by notes</span><span id="optot" class="num">₹0</span></div></div>
+      <label id="opwhy" style="display:block;margin-top:10px;font-weight:700">Note (optional)<input id="opnote" maxlength="120" placeholder="e.g. owner added ₹500 change" style="margin-top:5px"></label>
+      <div class="err" id="operr"></div></div>`;
+  const op = day.opening, adj = op.adjust || [];
+  return `<div class="cashstrip"><span>☀️ Opening cash <b class="num">${rs(openAmt(op))}</b>${adj.length ? ` <span class="mut">(${rs(op.amount)} ${adj.map(a => (a.amount > 0 ? '+ ' : '− ') + rs(Math.abs(a.amount))).join(' ')})</span>` : ''} <span class="mut">· ${hm(op.at)}</span></span>
+    <button class="btn sm light" data-act="opadd">+ Add</button><button class="btn sm light" data-act="opsub">− Take out</button>
+    <button class="btn sm light" data-act="opreset">✎ Change</button>
+    <span class="sp"></span>${day.moves.length ? `<span class="mut">${day.moves.length} cash in/out today</span>` : ''}<button class="btn sm light" data-act="cashmove">Cash in / out</button></div>`;
+}
+const OUT_REASONS = ['Bought something for the kitchen', 'Delivery boy / auto fare', 'Staff advance', 'Owner took cash', 'Other'];
+const IN_REASONS = ['Owner added more change', 'Cash received (not a bill)', 'Other'];
+function cashMoveModal(){
+  let type = 'out';
+  modal(`<h2>Cash in / out · कैश अंदर / बाहर</h2><p class="mut" style="margin-top:0">Money put into or taken out of the drawer that is <b>not a bill</b>. The owner sees every entry.</p>
+    <div class="paygrid" style="grid-template-columns:1fr 1fr"><button data-t="out">Cash OUT · निकाला</button><button data-t="in">Cash IN · डाला</button></div>
+    <label>Amount ₹<input id="cmamt" type="number" min="1" inputmode="numeric"></label>
+    <label>Reason<select id="cmr"></select></label><label>Note (optional)<input id="cmn" maxlength="120" placeholder="e.g. 2 packets milk from dairy"></label><div class="err" id="cmerr"></div>
+    <div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn gold" id="cmok">Save</button></div>`, m => {
+    const sync = () => { m.querySelectorAll('.paygrid button').forEach(b => b.classList.toggle('on', b.dataset.t === type)); m.querySelector('#cmr').innerHTML = (type === 'out' ? OUT_REASONS : IN_REASONS).map(r => `<option>${esc(r)}</option>`).join(''); };
+    m.querySelectorAll('.paygrid button').forEach(b => b.onclick = () => { type = b.dataset.t; sync(); }); sync();
+    m.querySelector('#cmok').onclick = guard(async () => {
+      const amount = Math.round(num(m.querySelector('#cmamt').value)); if (amount <= 0){ m.querySelector('#cmerr').textContent = 'Enter the amount'; return; }
+      const reason = m.querySelector('#cmr').value, note = m.querySelector('#cmn').value.trim();
+      await Store.tx(d => { dayRec(d, today()).moves.push({id:uid(), type, amount, reason, note, at:Date.now(), by:S.role});
+        logIn(d, type === 'out' ? 'cash_out' : 'cash_in', `${type === 'out' ? 'Took out' : 'Put in'} ${rs(amount)} — ${reason}${note ? ': ' + note : ''}`, type === 'out'); });
+      closeModal(); toast('Saved ✔'); render();
+    });
+  });
+}
+function viewClose(){
+  const date = today(), dr = drawer(date), done = Store.data.closings.filter(c => c.date === date), open = Store.data.orders.filter(o => o.status === 'open');
+  const keepDefault = dr.day.opening ? openAmt(dr.day.opening) : (lastKeep() || 0);
+  $('#body').innerHTML = `<div class="wrap" style="max-width:640px"><div class="card"><h2>Close the day · ${dmy(Date.now())}</h2>
+    <div class="cashsum"><div><small>Opening cash</small><b class="num">${dr.day.opening ? rs(dr.opening) : 'not entered'}</b></div><div><small>Cash in</small><b class="num">+ ${rs(dr.cin)}</b></div><div><small>Cash out</small><b class="num">− ${rs(dr.cout)}</b></div></div>
+    <p class="mut">Count <b>all</b> the cash in the drawer, including the opening change. Enter how many notes/coins of each. The owner checks it against the bills.</p>
+    ${open.length ? `<p class="note">⚠ ${open.length} order(s) are still running. Bill them first so the count is correct.</p>` : ''}
+    ${done.length ? `<p class="note">Already submitted ${done.length} time(s) today, last at ${hm(done[done.length - 1].at)}. A new count is also sent to the owner.</p>` : ''}
+    ${denomHTML('dn')}
+    <div class="row big" style="margin-top:12px"><span>Cash in drawer</span><span id="dtot" class="num">₹0</span></div>
+    <div class="keepbox"><label>Leave in drawer for tomorrow's change ₹<input id="dkeep" type="number" min="0" inputmode="numeric" value="${keepDefault}"></label><div class="row"><span>Hand over to owner</span><b id="dhand" class="num">₹0</b></div></div>
+    <label style="display:block;margin-top:10px;font-weight:700">Note (optional)<input id="dnote" maxlength="150"></label>
+    <div class="actions"><button class="btn gold" id="dsub">Submit cash count</button></div></div></div>`;
+  const upd = () => { const t = denomSum('dn'); $('#dtot').textContent = rs(t); $('#dhand').textContent = rs(Math.max(0, t - Math.max(0, Math.round(num($('#dkeep').value))))); };
+  DENOMS.forEach(v => $('#dn' + v).oninput = upd); $('#dkeep').oninput = upd; upd();
+  $('#dsub').onclick = () => {
+    const counted = denomSum('dn'), counts = denomCounts('dn'), note = $('#dnote').value.trim(), keep = Math.max(0, Math.round(num($('#dkeep').value)));
+    if (keep > counted) return toast('Cannot leave more than the cash counted', 'err');
+    modal(`<h2>Submit ${rs(counted)}?</h2><p>Leave ${rs(keep)} in the drawer for tomorrow · hand over <b>${rs(counted - keep)}</b> to the owner.</p><p class="mut">You cannot change it after submitting.</p><div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn gold" id="cok">Yes, submit</button></div>`, m => {
+      m.querySelector('#cok').onclick = guard(async () => {
+        await Store.tx(d => { const x = drawer(date, d), diff = counted - x.expected;
+          d.closings.push({id:uid(), date, at:Date.now(), by:S.role, counted, counts, opening:x.opening, cashSales:x.cashSales, cashIn:x.cin, cashOut:x.cout, expected:x.expected, diff, keep, handover:counted - keep, note});
+          logIn(d, 'day_closing', `Cash counted ${rs(counted)}; expected ${rs(x.expected)} (opening ${rs(x.opening)} + cash sales ${rs(x.cashSales)} + in ${rs(x.cin)} − out ${rs(x.cout)}) → ${diff === 0 ? 'matches' : diff < 0 ? 'SHORT ' + rs(-diff) : 'EXTRA ' + rs(diff)}. Hand over ${rs(counted - keep)}, keep ${rs(keep)}`, diff !== 0); });
+        closeModal(); toast('Cash count sent to owner ✔'); viewClose();
+      });
+    });
+  };
+}
+function cashCardHTML(date){
+  const dr = drawer(date), cl = Store.data.closings.filter(c => c.date === date).slice(-1)[0];
+  const line = (l, v, cls) => `<div class="row ${cls || ''}" style="padding:5px 0;border-bottom:1px solid var(--line)"><span>${l}</span><b class="num">${v}</b></div>`;
+  return `<h3 style="margin-top:0">Cash drawer</h3>
+    ${line('☀️ Opening cash' + (dr.day.opening && dr.day.opening.note ? ` <span class="mut">(${esc(dr.day.opening.note)})</span>` : ''), dr.day.opening ? rs(dr.opening) : '<span style="color:var(--red)">not entered</span>')}
+    ${dr.day.opening && (dr.day.opening.adjust || []).length ? `<div class="mut" style="font-size:13px;padding:4px 0 6px 18px">Started ${rs(dr.day.opening.amount)} at ${hm(dr.day.opening.at)}${dr.day.opening.adjust.map(a => `<br>${hm(a.at)} ${a.amount > 0 ? '+' : '−'}${rs(Math.abs(a.amount))}${a.note ? ' — ' + esc(a.note) : ''}`).join('')}</div>` : ''}
+    ${line('+ Cash sales', rs(dr.cashSales))}${line('+ Cash in', rs(dr.cin))}${line('− Cash out', rs(dr.cout))}
+    ${line('= Expected in drawer', rs(dr.expected), 'big')}
+    ${cl ? line('Counted at closing · ' + hm(cl.at), rs(cl.counted)) + line(cl.diff === 0 ? '✔ Matched' : cl.diff < 0 ? 'Short' : 'Extra', `<span style="color:${cl.diff < 0 ? 'var(--red)' : cl.diff > 0 ? 'var(--wait)' : 'var(--ok)'}">${rs(Math.abs(cl.diff))}</span>`) + (cl.keep != null ? line('Handed to owner', rs(cl.handover)) + line('Left for tomorrow', rs(cl.keep)) : '') : '<p class="mut">Not closed yet.</p>'}
+    ${dr.day.moves.length ? `<h3>Cash in / out</h3>${dr.day.moves.map(m => `<div class="row" style="padding:4px 0"><span>${hm(m.at)} · ${esc(m.reason)}${m.note ? ' — ' + esc(m.note) : ''}</span><b class="num" style="color:${m.type === 'out' ? 'var(--red)' : 'var(--ok)'}">${m.type === 'out' ? '−' : '+'}${rs(m.amount)}</b></div>`).join('')}` : ''}
+    <p class="mut" style="font-size:12px">Blind count: the counter never sees the expected cash, so they cannot adjust the number.</p>`;
+}
+
+/* ================= REPORTS (owner) ================= */
+function viewReports(){
+  const date = S.date, d = Store.data, st = dayStats(date);
+  const all = ordersFor(date).filter(o => dkey(o.paidAt || (o.cancel && o.cancel.at) || o.createdAt) === date);
+  const cxs = all.filter(o => o.status === 'cancelled'), disc = st.paid.reduce((s, o) => s + total(o).disc, 0), voids = all.reduce((s, o) => s + (o.voids || []).length, 0);
+  const ch = {}; st.paid.forEach(o => ch[TYPES[o.type]] = (ch[TYPES[o.type]] || 0) + total(o).net);
+  const items = {}; st.paid.forEach(o => o.lines.forEach(l => { const n = l.name.replace(/ \(.*\)$/, ''); const x = items[n] = items[n] || {q:0, a:0}; x.q += l.qty; x.a += l.qty * l.price; }));
+  const top = Object.entries(items).sort((a, b) => b[1].a - a[1].a).slice(0, 8), tmax = Math.max(1, ...top.map(t => t[1].a));
+  const kit = {NI:0, CH:0, TD:0}; st.paid.forEach(o => o.lines.forEach(l => kit[l.station] = (kit[l.station] || 0) + l.qty * l.price)); const kmax = Math.max(1, ...Object.values(kit));
+  const hours = {}; st.paid.forEach(o => { const h = new Date(o.paidAt).getHours(); hours[h] = (hours[h] || 0) + total(o).net; }); const hmax = Math.max(1, ...Object.values(hours));
+  const cl = d.closings.filter(c => c.date === date).slice(-1)[0], open = d.orders.filter(o => o.status === 'open');
+  const payTot = Math.max(1, Object.values(st.by).reduce((a, b) => a + b, 0));
+  const unseen = (d.audit || []).filter(a => a.alert && a.at > d.settings.alertsSeenAt).length;
+  const isToday = date === today();
+  const cs = S.cloudSt, cbadge = !cs ? '' : !cs.on ? '<button class="btn sm light" data-act="gocloud" style="color:var(--wait)">☁ Google Drive: OFF — set up</button>' : cs.error ? '<button class="btn sm red" data-act="gocloud">☁ Google Drive problem</button>' : `<span class="mut" style="font-weight:700;color:var(--ok)">☁ Saved to Google Drive ${cs.lastOk ? esc(ago(cs.lastOk)) : ''}</span>`;
+  if (!S.cloudT || Date.now() - S.cloudT > 60000){ S.cloudT = Date.now(); API.call('/api/cloudstatus').then(r => { S.cloudSt = r; if (S.view === 'reports' && !isOpenModal()) viewReports(); }).catch(() => {}); }
+  $('#body').innerHTML = `<div class="wrap"><div class="toolbar"><h2 style="margin:0">${isToday ? 'Today' : esc(new Date(date).toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'}))}</h2><input type="date" data-chg="date" value="${date}">${!isToday ? '<button class="chip" data-act="today">Back to today</button>' : ''}<span class="sp"></span>${cbadge}${unseen ? `<button class="btn sm red" data-act="alerts">${unseen} new alert${unseen > 1 ? 's' : ''}</button>` : ''}</div>
+    <div class="hero"><div class="bigfig"><small>Net sales</small><div class="v num">${rs(st.net)}</div><div class="sub">${st.paid.length} bills · average ${rs(st.paid.length ? st.net / st.paid.length : 0)}${isToday && open.length ? ` · ${open.length} running (${rs(open.reduce((s, o) => s + total(o).net, 0))})` : ''}</div>
+        <div class="split">${Object.entries(st.by).filter(([, v]) => v).map(([k, v]) => `<i style="width:${v / payTot * 100}%;background:${PAY_COLOR[k]}"></i>`).join('')}</div>
+        <div class="splitleg">${Object.entries(st.by).map(([k, v]) => `<span><i class="dot" style="background:${PAY_COLOR[k]}"></i>${k} <b class="num">${rs(v)}</b></span>`).join('')}</div></div>
+      <div class="kpis"><div class="kpi ${cl ? (cl.diff ? 'bad' : 'good') : ''}"><small>Cash closing</small><b>${cl ? (cl.diff === 0 ? '✔ Matched' : (cl.diff < 0 ? 'Short ' : 'Extra ') + rs(Math.abs(cl.diff))) : 'Not done'}</b></div>
+        <div class="kpi ${disc ? 'bad' : ''}"><small>Discounts</small><b>${rs(disc)}</b></div><div class="kpi ${cxs.length ? 'bad' : ''}"><small>Cancelled</small><b>${cxs.length}</b></div>
+        <div class="kpi ${voids ? 'bad' : ''}"><small>Removed after KOT</small><b>${voids}</b></div><div class="kpi"><small>Dine-in / Takeaway</small><b>${rs(ch['Dine-in'] || 0)} / ${rs(ch['Takeaway'] || 0)}</b></div><div class="kpi"><small>Zomato + Swiggy</small><b>${rs((ch['Zomato'] || 0) + (ch['Swiggy'] || 0))}</b></div></div></div>
+    <div class="two"><div class="card"><h3 style="margin-top:0">Best sellers</h3><div class="bars">${top.map(([n, x]) => `<div class="br"><span>${esc(n)} <span class="mut">×${x.q}</span></span><div class="bf" style="width:${x.a / tmax * 100}%"></div><span class="r num">${rs(x.a)}</span></div>`).join('') || '<p class="mut">No sales yet</p>'}</div>
+        <h3>By kitchen</h3><div class="bars">${KITCHENS.map(k => `<div class="br"><span><i class="dot d-${k}"></i> ${STATIONS[k].short}</span><div class="bf" style="width:${kit[k] / kmax * 100}%;background:var(--${k})"></div><span class="r num">${rs(kit[k])}</span></div>`).join('')}</div></div>
+      <div class="card"><h3 style="margin-top:0">Sales by hour</h3><div class="bars">${Object.keys(hours).sort((a, b) => a - b).map(h => `<div class="br"><span>${(h % 12 || 12) + (h < 12 ? ' am' : ' pm')}</span><div class="bf" style="width:${hours[h] / hmax * 100}%;background:var(--g3)"></div><span class="r num">${rs(hours[h])}</span></div>`).join('') || '<p class="mut">No sales yet</p>'}</div>
+</div></div>
+    <div class="two" style="margin-top:16px"><div class="card">${cashCardHTML(date)}</div>
+      <div class="card"><h3 style="margin-top:0">Last cash closings</h3>${d.closings.slice(-7).reverse().map(c => `<div class="row" style="border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(c.date)} · ${hm(c.at)}</span><span class="num">${rs(c.counted)} counted · <b style="color:${c.diff < 0 ? 'var(--red)' : c.diff > 0 ? 'var(--wait)' : 'var(--ok)'}">${c.diff === 0 ? 'matched' : (c.diff < 0 ? 'short ' : 'extra ') + rs(Math.abs(c.diff))}</b>${c.handover != null ? ' · handed ' + rs(c.handover) : ''}</span></div>`).join('') || '<p class="mut">No cash count submitted yet</p>'}
+        <p class="mut" style="font-size:12px">Blind count: the counter never sees the expected cash, so they cannot adjust the number.</p></div></div></div>`;
+}
+
+/* ================= ALERTS drawer ================= */
+const ACT_NAMES = {login:'Login', logout:'Logout', login_failed:'Wrong code', item_removed:'Item removed after KOT', order_cancelled:'Order cancelled', bill_cancelled:'Bill cancelled', discount:'Discount', discount_denied:'Discount refused', reprint:'Bill reprinted', kot_reprint:'KOT reprinted', stock:'Stock', day_closing:'Cash closing', price_change:'Price change', menu_add:'Menu item added', menu_remove:'Menu item removed', pin_change:'Code changed', settings:'Settings', backup:'Backup', restore:'Restore', print_failed:'Printer problem', blocked:'Blocked change', opening_cash:'Opening cash', opening_adjust:'Opening cash changed', cash_in:'Cash put in', cash_out:'Cash taken out', cloud_failed:'Google Drive backup problem', update:'App updated', update_failed:'Update problem'};
+function openAlerts(){
+  closeDrawer(); const d = Store.data, seen = d.settings.alertsSeenAt;
+  const list = (d.audit || []).filter(a => !S.alertsOnly || a.alert).slice().reverse().slice(0, 300);
+  const el = document.createElement('div'); el.className = 'drawer';
+  el.innerHTML = `<div class="dh"><h2 style="margin:0">Alerts</h2><span class="sp"></span><button class="btn sm light" data-act="markseen">Mark seen</button><button class="btn sm light" data-act="closedrawer">Close</button></div>
+    <div class="dh" style="padding-top:0;border:0"><label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-chg="alertsonly" ${S.alertsOnly ? 'checked' : ''} style="width:20px;height:20px"> Only important (cancels, discounts, cash, wrong codes, printers)</label></div>
+    <div class="db">${list.map(a => `<div class="alert ${a.alert && a.at > seen ? 'new' : ''}"><div class="w">${nice(a.at)} · ${esc(ROLES[a.role] || a.role || '')}</div><b>${a.alert ? '⚠ ' : ''}${esc(ACT_NAMES[a.action] || a.action)}</b> — ${esc(a.detail)}</div>`).join('') || '<p class="empty">All quiet. Nothing to worry about.</p>'}</div>`;
+  document.body.appendChild(el);
+}
+function closeDrawer(){ document.querySelectorAll('.drawer').forEach(x => x.remove()); }
+
+/* ================= MENU (owner) ================= */
+function viewMenu(){
+  const secs = sectionsList(); if (!S.msec || !secs.some(x => x.s === S.msec)) S.msec = secs[0] && secs[0].s;
+  const ms = Store.data.menu.filter(m => !m.deleted && secOf(m) === S.msec), g0 = ms[0] ? grpOf(ms[0]) : '';
+  const stOpts = sel => KITCHENS.map(k => `<option value="${k}" ${sel === k ? 'selected' : ''}>P${STATIONS[k].printer} · ${STATIONS[k].short}</option>`).join('');
+  let lastG = '';
+  $('#body').innerHTML = `<div class="wrap"><div class="toolbar"><h2 style="margin:0">Menu</h2><span class="mut">${Store.data.menu.filter(m => !m.deleted).length} items · changes show on every device instantly</span></div>
+    <div class="menuadmin"><div class="secs">${secs.map(x => { const g = x.g !== lastG ? `<div class="grp">${esc(x.g)}</div>` : ''; lastG = x.g; return g + `<button class="${S.msec === x.s ? 'on' : ''}" data-act="msec" data-s="${esc(x.s)}">${esc(x.s)}<small>${x.n}</small></button>`; }).join('')}</div>
+    <div class="card"><div class="toolbar"><h2 style="margin:0">${esc(S.msec)}</h2><span class="mut">${esc(g0)}</span></div>
+      <p class="mut" style="margin-top:0">Price: one number, or sizes like <b>Half 100 | Full 140</b>. Switch off = out of stock.</p>
+      ${ms.map(m => `<div class="mrow" data-id="${m.id}"><input class="mn" value="${esc(m.name)}" aria-label="Name"><input class="mp" value="${esc(variantsText(m))}" aria-label="Prices"><select class="ms" aria-label="Kitchen">${stOpts(m.station)}</select>
+        <button class="switch ${m.available ? 'on' : ''}" data-act="stock" data-id="${m.id}" title="Available today"></button><span class="nowrap"><button class="btn sm" data-act="saveitem" data-id="${m.id}">Save</button> <button class="btn sm ghost" style="color:var(--red)" data-act="delitem" data-id="${m.id}">✕</button></span></div>`).join('')}
+      <h3>Add an item</h3><div class="mrow" style="border:0"><input id="nn" placeholder="Item name"><input id="np" placeholder="120  or  Half 100 | Full 140"><select id="ns">${stOpts(ms[0] ? ms[0].station : 'NI')}</select><span></span><button class="btn gold sm" data-act="additem">Add here</button></div>
+      <details style="margin-top:10px"><summary class="mut" style="cursor:pointer">Add a new section instead</summary><div class="toolbar" style="margin-top:8px"><input id="nsg" list="glist" placeholder="Group, e.g. Main Course" style="flex:1"><input id="nss" placeholder="New section name" style="flex:1"><datalist id="glist">${[...new Set(secs.map(x => x.g))].map(g => `<option value="${esc(g)}">`).join('')}</datalist></div><p class="mut" style="font-size:13px">Fill these, then add the first item above — it goes into the new section.</p></details></div></div></div>`;
+}
+function readVariants(txt){ const v = parseVariants(txt); return v.length && v.every(x => x && x.price > 0) ? v : null; }
+async function saveItem(id){
+  const r = document.querySelector(`.mrow[data-id="${id}"]`), name = r.querySelector('.mn').value.trim(), variants = readVariants(r.querySelector('.mp').value), station = r.querySelector('.ms').value;
+  if (!name || !variants) return toast('Name and price needed, e.g. 120 or Half 100 | Full 140', 'err');
+  await Store.tx(d => { const m = d.menu.find(z => z.id === id); const old = variantsText(m); if (!m.sec){ m.sec = secOf(m); m.cat = grpOf(m); }
+    Object.assign(m, {name, variants, station}); if (old !== variantsText(m)) logIn(d, 'price_change', `${name}: ${old} → ${variantsText(m)}`, false); });
+  toast('Saved ✔');
+}
+async function addMenuItem(){
+  const name = $('#nn').value.trim(), variants = readVariants($('#np').value), station = $('#ns').value;
+  const ng = $('#nsg').value.trim(), ns = $('#nss').value.trim();
+  const cur = Store.data.menu.find(m => !m.deleted && secOf(m) === S.msec);
+  const sec = ns || S.msec, cat = ns ? (ng || 'Other') : (cur ? grpOf(cur) : 'Other');
+  if (!name || !variants) return toast('Name and price needed, e.g. 120 or Half 100 | Full 140', 'err');
+  await Store.tx(d => { const m = {id:uid(), name, cat, sec, note:'', variants, extras:[], station, available:true, deleted:false}; d.menu.push(m); logIn(d, 'menu_add', `${name} added in ${sec} at ${variantsText(m)}`, false); });
+  S.msec = sec; viewMenu(); toast('Item added ✔');
+}
+function delItem(id){
+  const m = Store.data.menu.find(z => z.id === id);
+  modal(`<h2>Remove ${esc(m.name)}?</h2><p class="mut">It disappears from billing. Old bills keep it. To hide it only for today, use the switch instead.</p><div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn red" id="dok">Remove</button></div>`, md => {
+    md.querySelector('#dok').onclick = guard(async () => { await Store.tx(d => { d.menu.find(z => z.id === id).deleted = true; logIn(d, 'menu_remove', `${m.name} removed`, false); }); closeModal(); viewMenu(); });
+  });
+}
+
+/* ================= SETTINGS (owner) ================= */
+const PMODES = {preview:'Not connected (show on screen)', network:'LAN / Wi-Fi printer (IP address)', windows:'USB printer on this Windows laptop', cups:'USB printer on Mac/Linux'};
+const SET_TABS = [['restaurant','Restaurant & logo'],['bill','Customer bill'],['printers','Printers'],['codes','Login codes'],['devices','Devices & backup'],['update','App updates']];
+async function viewSettings(){
+  const s = set(); let info = {urls:[]};
+  try{ info = await API.call('/api/info'); S.printers = (await API.call('/api/printers')).printers; }catch(e){}
+  let cl = {cloud:{}, candidates:[]}; if (S.setTab === 'devices') try{ cl = await API.call('/api/cloud'); }catch(e){}
+  let up = null; if (S.setTab === 'update') try{ up = await API.call('/api/update'); }catch(e){}
+  const T = S.setTab, lab = (k, l, v, ph) => `<label style="display:block;margin:10px 0;font-weight:700;font-size:14px">${l}<input id="s-${k}" value="${esc(v)}" placeholder="${esc(ph || '')}" style="margin-top:5px"></label>`;
+  const chk = (k, l, v) => `<label style="display:flex;gap:10px;align-items:center;margin:10px 0;font-weight:600"><input id="s-${k}" type="checkbox" ${v ? 'checked' : ''} style="width:22px;height:22px"> ${l}</label>`;
+  let body = '';
+  if (T === 'restaurant') body = `<div class="two"><div class="card"><h3 style="margin-top:0">Logo</h3><div style="display:flex;gap:16px;align-items:center">${s.logo ? `<img src="${esc(s.logo)}" style="width:120px;height:120px;object-fit:contain;border-radius:50%;background:#faf5e8;border:3px solid var(--gold);padding:14px">` : '<span style="width:120px;height:120px;border-radius:50%;display:grid;place-items:center;background:var(--g);color:var(--gold2);font:700 34px var(--serif)">SO</span>'}
+      <div><label class="btn" style="cursor:pointer">Change logo<input type="file" id="logofile" accept="image/*" class="hide"></label>${s.logo ? ' <button class="btn ghost sm" data-act="dellogo">Remove</button>' : ''}<p class="mut" style="font-size:13px">PNG or JPG. Shows in the app and prints at the top of every customer bill (black &amp; white on the thermal printer).</p></div></div></div>
+    <div class="card"><h3 style="margin-top:0">Details</h3>${lab('name', 'Name', s.name)}${lab('tag', 'Tagline', s.tag)}${lab('address', 'Address', s.address)}${lab('phone', 'Phone', s.phone)}${lab('insta', 'Instagram', s.insta)}${lab('fssai', 'FSSAI licence / registration no. (14 digits — must be printed on every bill)', s.fssai || '', 'e.g. 12345678901234')}${lab('gstin', 'GSTIN', s.gstin, 'leave empty — not registered')}
+      <div class="toolbar"><label style="font-weight:700;font-size:14px">Tables <input id="s-tables" type="number" min="1" max="40" value="${s.tables}" style="width:90px"></label><label style="font-weight:700;font-size:14px">Counter discount limit % <input id="s-disc" type="number" min="0" max="100" value="${s.discLimit}" style="width:90px"></label></div>
+      <button class="btn gold" data-act="savesettings">Save</button></div></div>`;
+  if (T === 'bill') body = `<div class="two"><div class="card"><h3 style="margin-top:0">Make the customer smile</h3>
+      <label style="display:block;font-weight:700;font-size:14px">Thank-you lines <span class="mut" style="font-weight:400">· one per line, a different one prints on each bill</span><textarea id="s-thanks" rows="9" style="margin-top:5px">${esc((s.thanks || []).join('\n'))}</textarea></label>
+      ${chk('mood', 'Print the "Mood Meter" (Hungry → GOOD MOOD)', s.mood !== false)}
+      ${lab('comeback', 'Comeback ticket (optional)', s.comeback, 'e.g. Show this bill within 7 days: free Boondi Raita')}
+      ${lab('reviewUrl', 'Google review link (prints a QR code)', s.reviewUrl, 'https://g.page/r/…/review')}
+      <p class="mut" style="font-size:13px">Get the review link: Google Maps → your restaurant → "Ask for reviews" → copy link.</p>
+      ${chk('billask', 'Print the customer bill only when I press "Print bill" (ask the customer first)', s.billOnAsk !== false)}${chk('office', 'Also print a plain OFFICE COPY for records', s.officeCopy)}${chk('ckot', 'Also print a KOT copy at the counter', s.counterKot)}
+      <button class="btn gold" data-act="savebill">Save</button></div>
+    <div class="card"><h3 style="margin-top:0">Preview — customer copy</h3><div class="slips" id="billprev"></div></div></div>`;
+  if (T === 'printers') body = `<div class="card"><p class="mut" style="margin-top:0">Printer 1 = Billing counter · 2 = North Indian · 3 = Chinese, Momos &amp; Drinks · 4 = Tandoor. For a LAN/Wi-Fi printer, switch it on while holding FEED — the self-test page shows its IP address.</p>
+      <div class="prgrid">${[1,2,3,4].map(n => { const p = S.printers[n] || {}; return `<div class="prcard" data-p="${n}"><b>Printer ${n}</b><label>Name<input class="pn" value="${esc(p.name || '')}"></label>
+        <label>Connection<select class="pm">${Object.entries(PMODES).map(([k, v]) => `<option value="${k}" ${p.mode === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+        <label class="pip">IP address<input class="pi" value="${esc(p.ip || '')}" placeholder="192.168.1.50" inputmode="decimal"></label><label class="pip">Port<input class="pp" value="${esc(p.port || 9100)}" inputmode="numeric"></label>
+        <label class="psh">Shared printer name<input class="ps" value="${esc(p.share || '')}" placeholder="POS1"></label>
+        <label>Paper<select class="pw"><option value="48" ${p.width == 48 ? 'selected' : ''}>80 mm</option><option value="32" ${p.width == 32 ? 'selected' : ''}>58 mm</option></select></label>
+        <button class="btn light sm block" data-act="testprint" data-p="${n}">Test print</button></div>`; }).join('')}</div>
+      <div class="actions"><button class="btn light" data-act="prnall" title="Starting with one printer? Kitchen KOTs print on Printer 1, one after another.">Use Printer 1 for all kitchens</button><button class="btn gold" data-act="saveprinters">Save printers</button></div></div>`;
+  if (T === 'codes') body = `<div class="card" style="max-width:620px"><p class="mut" style="margin-top:0">4–8 digits. Give each code only to that person. Changing a code logs that person out everywhere.</p>
+      ${Object.keys(ROLES).filter(r => r !== 'owner' || S.role === 'owner').map(r => `<div class="denom" style="grid-template-columns:minmax(0,1fr) 140px auto"><b>${esc(ROLES[r])}</b><input id="pin-${r}" type="password" inputmode="numeric" maxlength="8" placeholder="new code" autocomplete="new-password"><button class="btn" data-act="savepin" data-r="${r}">Change</button></div>`).join('')}
+      ${S.pinsDefault ? '<p class="note">⚠ A first-time code (1111 / 2222) is still in use. Change both today.</p>' : ''}</div>`;
+  if (T === 'devices') body = `<div class="two"><div class="card"><h3 style="margin-top:0">Open on tablets &amp; phones</h3><p>Connect to the <b>restaurant Wi-Fi</b>, open Chrome and type:</p>${(info.urls || []).map(u => `<p class="url">${esc(u)}</p>`).join('') || '<p class="mut">No Wi-Fi address found — is the laptop on Wi-Fi?</p>'}<p class="mut">Chrome menu ⋮ → "Add to Home screen" makes it an app icon. On the main laptop, just use the Secret Ovens icon on the Desktop.</p></div>
+    <div class="card" style="grid-column:1/-1;border:2px solid ${cl.cloud.folder ? (cl.cloud.lastError ? 'var(--red)' : 'var(--ok)') : 'var(--wait)'}"><h3 style="margin-top:0">☁️ Google Drive — cloud saving</h3>
+      ${cl.cloud.folder ? (cl.cloud.lastError ? `<p class="err" style="font-size:15px">⚠ Last save failed: ${esc(cl.cloud.lastError)}. Is Google Drive running and signed in?</p>` : `<p style="color:var(--ok);font-weight:800;font-size:16px">✔ ON — last saved ${cl.cloud.lastOk ? esc(ago(cl.cloud.lastOk)) : 'just now'}</p>`) : '<p style="color:var(--wait);font-weight:800;font-size:16px">⚠ OFF — your data is only on this laptop</p>'}
+      <p class="mut">Every few minutes, and right after each Close Day, the app saves all data into a folder <b>SecretOvens</b> inside your Google Drive: daily bills and month summary as Excel/Sheets files (reports), a full backup each day (backups), and the latest data (live). Google Drive for desktop uploads it to the cloud — check it any time on drive.google.com from your phone.</p>
+      <p class="mut">One-time: install <b>Google Drive for desktop</b> on this laptop and sign in with the restaurant Gmail <i>(the app never asks for your password)</i>. Then pick the Drive folder below.</p>
+      ${cl.candidates.length ? `<p style="margin-bottom:4px"><b>Google Drive found on this laptop:</b></p><div class="toolbar">${cl.candidates.map(c => `<button class="btn sm light" data-act="cloudpick" data-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : cl.cloud.folder ? '' : '<p class="note">Google Drive folder not found yet. Install Google Drive for desktop, sign in, then come back here (it usually shows as drive G: → G:\\My Drive).</p>'}
+      <label>Drive folder<input id="cloudf" value="${esc(cl.cloud.folder || '')}" placeholder="G:\\My Drive"></label>
+      <div class="toolbar"><button class="btn gold" data-act="cloudsave">Save &amp; test</button>${cl.cloud.folder ? '<button class="btn light" data-act="cloudnow">Save to Drive now</button><button class="btn light" data-act="cloudoff">Turn off</button>' : ''}</div></div>
+    <div class="card"><h3 style="margin-top:0">Backup on this laptop</h3><p>The laptop also keeps a copy every day automatically (${info.backups || 0} saved, last 60 days).</p><p class="mut">New laptop? Install the app, then "Restore from file" and choose the latest <b>db-….json</b> from Google Drive → SecretOvens → backups (or live\\db.json).</p>
+      <div class="toolbar"><button class="btn" data-act="backup">Download backup</button><label class="btn light" style="cursor:pointer">Restore from file<input type="file" id="rfile" accept=".json" class="hide"></label></div></div></div>`;
+  if (T === 'update'){ const u = (up && up.upd) || {}, avail = up && up.available;
+    body = `<div class="two"><div class="card" style="border:2px solid ${u.lastError ? 'var(--red)' : avail ? 'var(--wait)' : 'var(--ok)'}"><h3 style="margin-top:0">🔄 App version</h3>
+      <p style="font-size:30px;font-weight:900;margin:4px 0">v${esc(up ? up.version : '?')}</p>
+      ${avail ? `<p style="color:var(--wait);font-weight:800;font-size:16px">New version v${esc(u.latest)} is ready${u.notes ? ': ' + esc(u.notes) : ''}</p>` : u.latest ? '<p style="color:var(--ok);font-weight:800;font-size:16px">✔ You have the latest version</p>' : ''}
+      ${u.lastError ? `<p class="err" style="font-size:15px">⚠ Last check failed: ${esc(u.lastError)}. Is the internet on?</p>` : ''}
+      <p class="mut">Last checked: ${u.lastCheck ? esc(ago(u.lastCheck)) : 'not yet'}${u.lastUpdated ? ' · Last updated: ' + esc(ago(u.lastUpdated)) + ' (from v' + esc(u.from) + ')' : ''}</p>
+      <div class="toolbar"><button class="btn light" data-act="updcheck">Check now</button>${avail ? '<button class="btn gold" data-act="updinstall">Install update now</button>' : ''}</div></div>
+      <div class="card"><h3 style="margin-top:0">Automatic updates</h3>
+      <label style="display:flex;gap:10px;align-items:center;font-size:17px;font-weight:800"><input type="checkbox" id="updauto" ${u.auto !== false ? 'checked' : ''} style="width:22px;height:22px"> Install new versions by itself</label>
+      <p class="mut">The app checks for a new version every 30 minutes. It installs it by itself only at night (11:30 PM – 10:30 AM) and only when no order is running, so billing is never disturbed. Bills, menu, settings and login codes are never touched, and the old version is kept as a backup.</p>
+      <p class="mut">To install during the day, press <b>Install update now</b> when no customer is waiting. The screen reloads in about 10 seconds.</p></div></div>`; }
+  $('#body').innerHTML = `<div class="wrap"><h2>Settings</h2><div class="setnav">${SET_TABS.map(([k, l]) => `<button class="chip ${T === k ? 'on' : ''}" data-act="settab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
+  if (T === 'printers'){ const sync = c => { const m = c.querySelector('.pm').value; c.querySelectorAll('.pip').forEach(x => x.classList.toggle('hide', m !== 'network')); c.querySelector('.psh').classList.toggle('hide', !(m === 'windows' || m === 'cups')); }; document.querySelectorAll('.prcard').forEach(c => { sync(c); c.querySelector('.pm').onchange = () => sync(c); }); }
+  if (T === 'restaurant') $('#logofile').onchange = e => e.target.files[0] && uploadLogo(e.target.files[0]);
+  if (T === 'update') $('#updauto').onchange = async e => { try{ await API.call('/api/update', {auto:e.target.checked}); toast(e.target.checked ? 'Automatic updates ON ✔' : 'Automatic updates OFF'); }catch(err){ toast(err.message, 'err'); } };
+  if (T === 'devices') $('#rfile').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => restore(r.result); r.readAsText(f); };
+  if (T === 'bill'){ const prev = () => { const tmp = {thanks:$('#s-thanks').value.split('\n').map(x => x.trim()).filter(Boolean), mood:$('#s-mood').checked, comeback:$('#s-comeback').value.trim(), reviewUrl:$('#s-reviewUrl').value.trim()}; const keep = Store.data.settings; Store.data.settings = Object.assign({}, keep, tmp);
+      const o = {billNo:7, paidAt:Date.now(), kot:12, type:'dine', table:'T3', discountPct:0, payments:[{mode:'UPI', amount:575}], lines:[{name:'Malai Chaap (Half)', qty:1, price:180},{name:'Paneer Lababdar (Half)', qty:1, price:280},{name:'Butter Naan', qty:2, price:45},{name:'Cold Drink', qty:1, price:40}]};
+      o.payments[0].amount = total(o).net; $('#billprev').innerHTML = billHTML(billPayload(o, 'CUSTOMER COPY', true)); Store.data.settings = keep; };
+    document.querySelectorAll('#s-thanks,#s-mood,#s-comeback,#s-reviewUrl').forEach(x => x.oninput = x.onchange = prev); prev(); }
+}
+async function uploadLogo(file){
+  try{
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+    const sc = Math.min(1, 240 / img.width, 240 / img.height), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const display = c.toDataURL('image/png');
+    let W = Math.min(256, img.width); W = Math.max(8, W - (W % 8)); const H = Math.max(1, Math.min(200, Math.round(img.height * W / img.width)));
+    const r = document.createElement('canvas'); r.width = W; r.height = H; const x = r.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(img, 0, 0, W, H);
+    const px = x.getImageData(0, 0, W, H).data, g = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) g[i] = px[i * 4] * .299 + px[i * 4 + 1] * .587 + px[i * 4 + 2] * .114;
+    const bpr = W / 8, out = new Uint8Array(bpr * H);
+    for (let y = 0; y < H; y++) for (let x2 = 0; x2 < W; x2++){ const i = y * W + x2, o = g[i] < 128 ? 0 : 255, e = g[i] - o; if (!o) out[y * bpr + (x2 >> 3)] |= 0x80 >> (x2 & 7);
+      if (x2 + 1 < W) g[i + 1] += e * 7 / 16; if (y + 1 < H){ if (x2) g[i + W - 1] += e * 3 / 16; g[i + W] += e * 5 / 16; if (x2 + 1 < W) g[i + W + 1] += e / 16; } }
+    let bin = ''; out.forEach(b => bin += String.fromCharCode(b));
+    await Store.tx(d => { d.settings.logo = display; d.settings.logoRaster = {w:W, h:H, b64:btoa(bin)}; d.settings.noLogo = false; logIn(d, 'settings', 'Logo changed', false); });
+    toast('Logo saved ✔'); render();
+  }catch(e){ toast('Could not read this image. Try a PNG or JPG.', 'err'); }
+}
+function readPrinters(){ const out = {}; document.querySelectorAll('.prcard').forEach(c => { out[c.dataset.p] = {name:c.querySelector('.pn').value, mode:c.querySelector('.pm').value, ip:c.querySelector('.pi').value, port:c.querySelector('.pp').value, share:c.querySelector('.ps').value, width:+c.querySelector('.pw').value}; }); return out; }
+async function savePrinters(){ try{ S.printers = (await API.call('/api/printers', {printers:readPrinters()})).printers; toast('Printers saved ✔'); }catch(e){ toast(e.message, 'err'); } }
+async function testPrint(n){ await savePrinters(); try{ const r = await API.call('/api/printers/test', {printer:n}); r.ok ? toast('Test page sent to printer ' + n + ' ✔') : toast(r.error, 'err'); }catch(e){ toast(e.message, 'err'); } }
+async function saveSettings(){
+  const tables = Math.min(40, Math.max(1, Math.round(num($('#s-tables').value)))), disc = Math.min(100, Math.max(0, Math.round(num($('#s-disc').value)))), vals = {};
+  ['name','tag','address','phone','insta','gstin','fssai'].forEach(k => vals[k] = $('#s-' + k).value.trim());
+  if (vals.fssai && !/^\d{14}$/.test(vals.fssai)) return toast('FSSAI number must be 14 digits', 'err');
+  await Store.tx(d => { Object.assign(d.settings, vals); d.settings.tables = tables; const old = d.settings.discLimit; d.settings.discLimit = disc; logIn(d, 'settings', 'Restaurant settings saved' + (old !== disc ? `; discount limit ${old}% → ${disc}%` : ''), old !== disc); });
+  toast('Saved ✔');
+}
+async function saveBill(){
+  const v = {thanks:$('#s-thanks').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 40), mood:$('#s-mood').checked, comeback:$('#s-comeback').value.trim().slice(0, 140), reviewUrl:$('#s-reviewUrl').value.trim().slice(0, 300), officeCopy:$('#s-office').checked, billOnAsk:$('#s-billask').checked, counterKot:$('#s-ckot').checked};
+  if (v.reviewUrl && !/^https:\/\//.test(v.reviewUrl)) return toast('Review link must start with https://', 'err');
+  await Store.tx(d => { Object.assign(d.settings, v); logIn(d, 'settings', 'Bill style saved', false); }); toast('Saved ✔');
+}
+async function savePin(r){
+  const v = $('#pin-' + r).value.trim(); if (!/^\d{4,8}$/.test(v)) return toast('Code must be 4–8 digits', 'err');
+  try{ const j = await API.call('/api/pin', {role:r, pin:v}); S.pinsDefault = j.pinsDefault; $('#pin-' + r).value = ''; toast('Code changed for ' + ROLES[r] + ' ✔'); await Store.load(); viewSettings(); }catch(e){ toast(e.message, 'err'); }
+}
+async function backup(){
+  try{ const r = await fetch('/api/backup', {headers:{'X-Token':API.token}}); if (!r.ok) throw new Error('Backup failed');
+    const blob = await r.blob(), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'secret-ovens-backup-' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove();
+    await log('backup', 'Backup downloaded', false); toast('Backup downloaded ✔'); }catch(e){ toast(e.message, 'err'); }
+}
+function restore(text){
+  modal(`<h2>Restore this backup?</h2><p>All current data will be replaced by the backup. The current data is saved first in the backups folder, just in case.</p><div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn red" id="rok2">Restore</button></div>`, m => {
+    m.querySelector('#rok2').onclick = guard(async () => { try{ await API.call('/api/restore', {data:JSON.parse(text)}); await Store.load(); closeModal(); toast('Restored ✔'); render(); }catch(e){ toast(e.message || 'Not a valid backup', 'err'); } });
+  });
+}
+
+/* ================= events ================= */
+const ACT = {
+  pickrole: e => pinPad(ROLES[e.dataset.r], pin => tryLogin(e.dataset.r, pin)),
+  logout, close: closeModal, alerts: openAlerts, closedrawer: closeDrawer, cashmove: cashMoveModal, opsave: saveOpening,
+  opreset: () => modal(`<h2>Change today's opening cash?</h2><p>The opening cash section opens again so you can count and enter it fresh. Bills already made are not affected. The owner sees this in the alerts.</p><div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn gold" id="opr">Change opening cash</button></div>`, m => {
+    m.querySelector('#opr').onclick = guard(async () => { if (paidToday()){ closeModal(); return toast('Bills already made today — use + Add / − Take out', 'err'); }
+      await Store.tx(d => { const r = dayRec(d, today()); if (!r.opening) return; logIn(d, 'opening_adjust', `Opening cash ${rs(openAmt(r.opening))} was cleared to re-enter (by ${S.role})`, true); delete r.opening; });
+      closeModal(); toast('Enter the opening cash again'); render(); }); }), gocloud: () => { S.view = 'settings'; S.setTab = 'devices'; render(); },
+  cloudpick: e => { $('#cloudf').value = e.dataset.f; },
+  cloudsave: async () => { S.cloudT = 0; try{ const r = await API.call('/api/cloud', {folder:$('#cloudf').value.trim()}); toast(r.result && r.result.ok ? 'Saved to Google Drive ✔' : 'Could not save: ' + ((r.result && r.result.error) || ''), r.result && r.result.ok ? '' : 'err'); }catch(err){ toast(err.message, 'err'); } viewSettings(); },
+  cloudnow: async () => { S.cloudT = 0; try{ const r = await API.call('/api/cloud/now', {}); toast(r.result.ok ? 'Saved to Google Drive ✔' : 'Failed: ' + r.result.error, r.result.ok ? '' : 'err'); }catch(err){ toast(err.message, 'err'); } viewSettings(); },
+  cloudoff: async () => { S.cloudT = 0; try{ await API.call('/api/cloud', {folder:''}); toast('Google Drive saving turned off'); }catch(err){ toast(err.message, 'err'); } viewSettings(); }, opadd: () => openingAdjust(1), opsub: () => openingAdjust(-1),
+  opnotes: () => {},
+  view: async e => { S.view = e.dataset.v; S.cur = null; S.draft = null; if (['reports','bills'].includes(S.view)) await ensureHist(S.date); render(); },
+  newtype: e => { if (!dayGet(today()).opening) return toast('Enter the opening cash first', 'err'); S.kotPrint = true; S.cur = null; S.draft = {type:e.dataset.t}; S.view = 'order'; S.q = ''; S.slipOpen = false; render(); },
+  table: e => { if (!dayGet(today()).opening) return toast('Enter the opening cash first', 'err'); const t = e.dataset.t, o = Store.data.orders.find(z => z.status === 'open' && z.type === 'dine' && z.table === t); if (o) return openOrder(o.id); S.cur = null; S.draft = {type:'dine', table:t}; S.view = 'order'; S.q = ''; S.slipOpen = false; render(); },
+  openorder: e => openOrder(e.dataset.id),
+  aggdone: aggDone,
+  kotprint: () => { S.kotPrint = S.kotPrint === false; toast(S.kotPrint ? 'KOTs will print' : 'KOTs will NOT print for this order — it is still recorded'); renderSlip(); },
+  printbill: async e => { const o = findOrder(e.dataset.id); closeModal(); if (o) await printSlips('Bill #' + o.billNo + ' printed', billSlips(o, false)); },
+  parcel: e => { const o = Store.data.orders.find(z => z.id === e.dataset.id); if (!o) return; const adds = Store.data.orders.filter(z => z.parent === o.id && z.status !== 'cancelled');
+    modal(`<h2>${esc(TYPES[o.type])} · Token ${o.kot}${o.custName ? ' · ' + esc(o.custName) : ''}</h2><p class="mut" style="margin-top:0">Paid ${hm(o.paidAt)} · bill #${o.billNo}</p>
+      ${[o, ...adds].map(x => x.lines.map(l => `<div class="row" style="border-bottom:1px dashed var(--line);padding:7px 0"><span><b>${l.qty} ×</b> ${esc(l.name)}</span><span class="num">${rs(l.qty * l.price)}</span></div>`).join('')).join('')}
+      <p class="mut" style="font-size:13px">Paid bills cannot be changed. Customer wants more? "Add more items" makes an ADD-ON KOT and a small extra bill with the same token. To remove an item, the owner cancels the bill from Bills.</p>
+      <div class="actions"><button class="btn light" data-act="close">Close</button><button class="btn" data-act="parceladd" data-id="${o.id}">+ Add more items</button></div>`); },
+  parceladd: e => { closeModal(); startAddon(e.dataset.id); },
+  handed: async e => { const id = e.dataset.id; await Store.tx(d => { const o = d.orders.find(x => x.id === id); if (o && !o.handedAt){ o.handedAt = Date.now(); o.handedBy = S.role; } }); toast('Handed over ✔'); render(); },
+  tofloor: () => { S.view = 'floor'; S.cur = null; S.draft = null; S.slipOpen = false; render(); },
+  openslip: () => { S.slipOpen = true; renderSlip(); }, closeslip: () => { S.slipOpen = false; renderSlip(); },
+  sec: e => { S.sec = e.dataset.s; S.q = ''; renderRail(); renderItems(); const it = $('#items'); if (it) it.scrollTop = 0; },
+  add: e => addItem(e.dataset.id, +e.dataset.vi),
+  stockmode: () => { S.stock = !S.stock; renderItems(); },
+  plus: e => changeQty(e.dataset.l, 1), minus: e => changeQty(e.dataset.l, -1),
+  serve: e => toggleServe(e.dataset.l),
+  fserve: async e => { const oid = e.dataset.o, lid = e.dataset.l; await Store.tx(d => { const x = d.orders.find(z => z.id === oid); const l = x && x.lines.find(z => z.lid === lid); if (l && l.sentAt) l.servedAt = l.servedAt ? null : Date.now(); }); if (S.view === 'floor') viewFloor(); }, servedall: servedAll,
+  sendkot: sendKOT, reprintkot: reprintKOT, bill: openBill, cancelorder: cancelOrder,
+  viewbill: e => showBill(e.dataset.id), cancelbill: e => cancelBill(e.dataset.id), addon: e => startAddon(e.dataset.id),
+  stock: e => toggleStock(e.dataset.id), today: async () => { S.date = today(); render(); },
+  msec: e => { S.msec = e.dataset.s; viewMenu(); },
+  saveitem: e => saveItem(e.dataset.id), delitem: e => delItem(e.dataset.id), additem: addMenuItem,
+  markseen: async () => { await Store.tx(d => d.settings.alertsSeenAt = Date.now()); closeDrawer(); render(); },
+  settab: e => { S.setTab = e.dataset.t; viewSettings(); },
+  updcheck: async () => { toast('Checking…'); try{ const r = await API.call('/api/update', {}); toast(!r.ok ? 'Could not check: ' + r.error : r.available ? 'New version v' + r.upd.latest + ' is ready' : 'You have the latest version ✔', r.ok ? '' : 'err'); }catch(err){ toast(err.message, 'err'); } viewSettings(); },
+  updinstall: () => { if (Store.data.orders.some(o => o.status === 'open') && !confirm('Some orders are still running. They are safe, but the screen will reload for about 10 seconds. Install now?')) return;
+    toast('Installing update… the screen will reload'); API.call('/api/update', {install:true}).then(r => { if (!r.ok) { toast('Update failed: ' + r.error, 'err'); viewSettings(); } else { S.reloadSoon = true; } }).catch(err => toast(err.message, 'err')); },
+  savesettings: saveSettings, savebill: saveBill, savepin: e => savePin(e.dataset.r), backup,
+  dellogo: async () => { await Store.tx(d => { d.settings.logo = ''; d.settings.logoRaster = null; d.settings.noLogo = true; }); render(); },
+  saveprinters: savePrinters,
+  prnall: async () => { const c1 = document.querySelector('.prcard[data-p="1"]'); if (!c1) return;
+    document.querySelectorAll('.prcard').forEach(c => { if (c === c1) return; ['.pm', '.pi', '.pp', '.ps', '.pw'].forEach(k => c.querySelector(k).value = c1.querySelector(k).value);
+      c.querySelector('.pn').value = (c1.querySelector('.pn').value || 'Counter') + ' (shared)'; c.querySelector('.pm').onchange && c.querySelector('.pm').onchange(); });
+    await savePrinters(); toast('All KOTs will print on Printer 1 ✔'); }, testprint: e => testPrint(+e.dataset.p)
+};
+document.addEventListener('click', e => { S.lastAct = Date.now(); const el = e.target.closest('[data-act]'); if (el && !el.disabled && ACT[el.dataset.act]){ e.preventDefault(); guard(ACT[el.dataset.act])(el); } });
+document.addEventListener('keydown', e => { S.lastAct = Date.now(); if (e.key === '/' && $('#q') && document.activeElement !== $('#q') && !isOpenModal()){ e.preventDefault(); $('#q').focus(); } if (e.key === 'Escape'){ closeModal(); closeDrawer(); } });
+document.addEventListener('change', guard(async e => { const el = e.target.closest('[data-chg]'); if (!el) return;
+  if (el.dataset.chg === 'date'){ S.date = el.value || today(); await ensureHist(S.date); render(); }
+  if (el.dataset.chg === 'alertsonly'){ S.alertsOnly = el.checked; openAlerts(); } }));
+
+/* ================= live sync ================= */
+function tick(){ const c = $('#clock'); if (c) c.textContent = new Date().toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'}); }
+const typing = () => { const a = document.activeElement; return a && ['INPUT','TEXTAREA','SELECT'].includes(a.tagName) && a.id !== 'q'; };
+let polling = false;
+setInterval(async () => {
+  tick();
+  if (!S.role || polling || working) return;
+  if (isOwner() && Date.now() - S.lastAct > 15 * 60000){ await logout(); toast('Logged out after 15 min of no use'); return; }
+  polling = true;
+  try{
+    const vr = await API.call('/api/version'), v = vr.version;
+    if (vr.app){ if (!S.appVer) S.appVer = vr.app; else if (vr.app !== S.appVer && (S.reloadSoon || (!isOpenModal() && !typing() && S.view !== 'order'))){ location.reload(); return; } }
+    if (v !== Store.ver && !working){
+      await Store.load();
+      if (S.view === 'order'){ renderSlip(); if (!typing() && !isOpenModal()) renderItems(); }
+      else if (!isOpenModal() && !typing() && ['floor','bills','reports','close'].includes(S.view)) render();
+    } else if (S.view === 'floor' && !isOpenModal() && !typing()) viewFloor();
+  }catch(e){} finally{ polling = false; }
+}, 3000);
+
+(async () => {
+  if (API.token){ try{ const me = await API.call('/api/me'); S.role = me.role; S.pinsDefault = me.pinsDefault; await afterLogin(); return; }catch(e){ API.setToken(null); S.role = null; } }
+  viewLogin();
+})();
+
+}
+</script>
+</body>
+</html>
