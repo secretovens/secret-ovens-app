@@ -1,8 +1,8 @@
 {
- "version": "2.11",
- "notes": "Hand over only after every item is marked ready",
+ "version": "2.12",
+ "notes": "New Staffing login: attendance, advances, salary",
  "files": {
-  "server.js": "6861b7cbaaaca135bbfddf1042756272fc2dc6b34dd2ee90a3c7d37c9ebf42c3",
+  "server.js": "12b0c0eba0411f7b5c54f83e1726e805cb74e1e7612589fc867eba40f73f29cb",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "b9e8a00fe396c4d153073a95611c480906f68dde5f71122d226c51dc9eae84d1",
+  "public/index.html": "61fcc6f01e88362760c81cdb3a5fbf9ba8f3b54bfe91d040b90ff34e22131fe9",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }

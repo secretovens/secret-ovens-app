@@ -41,8 +41,9 @@ let db = readJSON(F_DB, null);           // { version, data } — data is create
 if (db && db.data && db.data.settings && db.data.settings.billOnAsk === undefined) { db.data.settings.billOnAsk = true; db.data.settings.officeCopy = false; db.version++; writeJSON(F_DB, db); }
 let auth = readJSON(F_AUTH, null);
 if (!auth) { auth = { pins: { owner: sha('1111'), counter: sha('2222') }, pinsDefault: true }; }
+if (!auth.pins.staff) { auth.pins.staff = sha('3333'); auth.pinsDefault = true; } /* v2.12: Staffing login */
 writeJSON(F_AUTH, auth);
-const DEFAULT_PINS = { owner: '1111', counter: '2222' };
+const DEFAULT_PINS = { owner: '1111', counter: '2222', staff: '3333' };
 const isOwnerRole = r => r === 'owner' || r === 'partner';
 let printers = readJSON(F_PRN, null);
 if (!printers) {
@@ -202,7 +203,7 @@ setTimeout(() => { try { cloudSync(true); } catch (e) {} }, 15000);
    paid/cancelled bills, cash closings already submitted, or delete any log entry. */
 const J = x => JSON.stringify(x);
 function validate(role, oldD, newD) {
-  if (!oldD) return ['owner', 'partner', 'counter'].includes(role) ? null : 'Not allowed';
+  if (!oldD) return ['owner', 'partner', 'counter', 'staff'].includes(role) ? null : 'Not allowed';
   // nobody can delete or rewrite the activity log
   const oa = oldD.audit || [], na = newD.audit || [];
   if (na.length < oa.length || J(na.slice(0, oa.length)) !== J(oa)) return 'Activity log cannot be changed';
@@ -222,7 +223,21 @@ function validate(role, oldD, newD) {
     }
   }
   if (isOwnerRole(role)) return null;
+  /* v2.12 staffing: attendance (att), advances (adv), salary payments (salPaid), staff list (staff) */
+  const STAFF_KEYS = ['staff', 'att', 'adv', 'salPaid'];
+  const stripStaff = d => { const c = { ...d }; for (const k of STAFF_KEYS) delete c[k]; delete c.audit; return c; };
+  const appendOnly = (a, b) => { a = a || []; b = b || []; return b.length >= a.length && J(b.slice(0, a.length)) === J(a); };
+  if (role === 'staff') {
+    if (J(stripStaff(oldD)) !== J(stripStaff(newD))) return 'The Staffing login can only change attendance, advances and staff';
+    const os = new Map((oldD.staff || []).map(x => [x.id, x])), ns = new Set((newD.staff || []).map(x => x.id));
+    for (const id of os.keys()) if (!ns.has(id)) return 'Staff cannot be deleted';
+    for (const x of newD.staff || []) { const o = os.get(x.id); if (o && Number(o.salary) !== Number(x.salary)) return 'Only the owner can change a salary'; }
+    if (!appendOnly(oldD.adv, newD.adv)) return 'Advances cannot be changed or deleted (ask the owner)';
+    if (!appendOnly(oldD.salPaid, newD.salPaid)) return 'Salary payments cannot be changed';
+    return null;
+  }
   // counter-only rules
+  for (const k of STAFF_KEYS) if (J(oldD[k] || null) !== J(newD[k] || null)) return 'Only the Owner or Staffing login can change staff records';
   if (J(oldD.settings) !== J(newD.settings)) return 'Only the owner can change settings';
   const om = oldD.menu || [], nm = newD.menu || [];
   if (om.length !== nm.length) return 'Only the owner can change the menu';
@@ -359,7 +374,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.11';
+const APP_VERSION = '2.12';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -534,7 +549,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/pin' && req.method === 'POST') {
       const b = await body(req);
-      if (!['owner', 'counter'].includes(b.role) || !/^\d{4,8}$/.test(String(b.pin))) return send(res, 400, { error: 'Code must be 4-8 digits' });
+      if (!['owner', 'counter', 'staff'].includes(b.role) || !/^\d{4,8}$/.test(String(b.pin))) return send(res, 400, { error: 'Code must be 4-8 digits' });
       if (b.role === 'owner' && s.role !== 'owner') return send(res, 403, { error: 'Only the owner can change the owner code' });
       const h = sha(String(b.pin));
       if (Object.entries(auth.pins).some(([r, x]) => r !== b.role && x === h)) return send(res, 400, { error: 'Another login already uses this code' });

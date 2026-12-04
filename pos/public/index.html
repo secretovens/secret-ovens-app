@@ -152,6 +152,28 @@ button.b{cursor:pointer}
 .err{color:var(--red);font-weight:700;min-height:20px}
 .itab{width:100%;border-collapse:collapse;font-size:14.5px}.itab th{text-align:left;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;padding:6px 8px;border-bottom:1.5px solid var(--line)}.itab td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}.itab .r{text-align:right;white-space:nowrap}.itab tr:hover td{background:#faf5ea}
 .szc{font-style:normal;display:inline-block;font-size:12px;font-weight:700;background:#efe7d4;color:#4a3f2a;border-radius:6px;padding:1px 7px;margin:1px 2px 1px 0;white-space:nowrap}.ibar{height:10px;border-radius:5px;min-width:3px}
+/* v2.12 staffing */
+.stbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 14px}.stbar b{font-size:17px}
+.stpill{font-size:13px;font-weight:800;color:var(--c);border:1.5px solid var(--c);border-radius:99px;padding:3px 11px;background:#fff}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.stcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:6px solid #d9ccb0;border-radius:var(--r);padding:14px}
+.stcard.m-P{border-left-color:#1f7a45}.stcard.m-H{border-left-color:#b26a00}.stcard.m-A{border-left-color:#b3261e}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px}.av.sm{width:32px;height:32px;font-size:12px}
+.stn b{display:block;font-size:17px}.stn small{color:var(--mut)}
+.attbtns{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.att{border:1.5px solid var(--line);background:#fff;border-radius:12px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--c);line-height:1.1}
+.att b{font-size:20px}.att small{font-size:11.5px;color:var(--mut);font-weight:600}
+.att.on{background:var(--c);border-color:var(--c);color:#fff}.att.on small{color:#fff}.att:hover{background:var(--bg)}.att.on:hover{background:var(--c)}
+.stclosed{display:flex;align-items:center;gap:14px;background:#ece7f6;border-color:#cfc3ea}
+.stleg{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--mut)}.stleg i{font-style:normal;font-weight:800;width:22px;height:22px;border-radius:6px;display:grid;place-items:center}
+.msheet{border-collapse:collapse;font-size:12.5px;min-width:100%}.msheet th{font-size:11px;color:var(--mut);padding:6px 2px;text-align:center;font-weight:700;border-bottom:1.5px solid var(--line)}.msheet th small{display:block;font-weight:600;opacity:.7}
+.msheet th.mon{color:#5d4b8a}.msheet .tdy{background:#fff7e0}.msheet td{padding:2px;text-align:center;border-bottom:1px solid var(--line)}
+.msheet .nm{text-align:left;padding:6px 10px;position:sticky;left:0;background:var(--card);min-width:140px;z-index:1}.msheet .nm small{display:block;color:var(--mut);font-size:11px}
+.mc{width:26px;height:26px;border:0;border-radius:6px;background:transparent;font-weight:800;font-size:12.5px;color:#c3b9a3;padding:0}.mc:disabled{cursor:default}
+.msheet .tot{font-weight:800;font-size:14px;padding:0 8px}
+.advsum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.advsum span{background:#fdf0d8;border-radius:8px;padding:4px 10px;font-size:13.5px}
+.paidok{color:var(--ok);font-weight:800;white-space:nowrap}
+@media(max-width:700px){.stgrid{grid-template-columns:1fr}}
 .paygrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.paygrid button{border:2px solid var(--line);background:#fff;padding:12px 4px;font-weight:800}.paygrid button.on{border-color:var(--g);background:var(--g);color:#fff}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--card);z-index:45;box-shadow:-10px 0 40px rgba(0,0,0,.2);display:flex;flex-direction:column}
 .drawer .dh{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}.drawer .db{overflow:auto;padding:8px 18px 20px}
@@ -244,7 +266,7 @@ tr.cx td{color:var(--red);text-decoration:line-through}tr.cx td:last-child{text-
 .bigribbon{position:relative;z-index:2;background:var(--copper);color:#f7e3c7;font:700 clamp(15px,3vw,20px) var(--serif);letter-spacing:.2em;padding:10px 26px;border:2px solid var(--gold);box-shadow:0 0 0 4px var(--copper);margin:0 18px 26px}
 .bigribbon::before,.bigribbon::after{content:"";position:absolute;top:8px;width:26px;height:100%;background:var(--copper2);z-index:-1}.bigribbon::before{left:-30px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,30% 50%)}.bigribbon::after{right:-30px;clip-path:polygon(0 0,100% 0,70% 50%,100% 100%,0 100%)}
 .who2{color:#cfe0d6;margin:0 0 12px;font-size:14px}
-.roles{grid-template-columns:repeat(2,minmax(0,1fr));max-width:460px}
+.roles{grid-template-columns:repeat(3,minmax(0,1fr));max-width:700px}
 .rolebtn{flex-direction:row;justify-content:center;gap:14px;padding:18px 14px;text-align:left}.rolebtn span{display:flex;flex-direction:column}.rolebtn small{font-size:13px}
 .pv{margin-top:22px;color:var(--gold2);font-size:11px;letter-spacing:.3em;display:flex;align-items:center;gap:10px}.vegdot{width:16px;height:16px;border:2px solid #2ea44f;display:grid;place-items:center}.vegdot::after{content:"";width:8px;height:8px;border-radius:50%;background:#2ea44f}
 /* floor */
@@ -379,6 +401,7 @@ const ICON = {
   out:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>',
   owner:'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>',
   partner:'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="8" cy="8" r="3.5"/><circle cx="16.5" cy="9" r="3"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6M13.5 14.5c3.8-.6 7.5 1.5 7.5 5.5"/></svg>',
+  staff:'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/><path d="M15.5 11.5l2 2 4-4.5"/></svg>',
   counter:'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>'
 };
 
@@ -391,7 +414,7 @@ const PAY_COLOR = {Cash:'#e9c46a', UPI:'#7fc8a9', Card:'#8fb3de', Zomato:'#e5737
 const PAY_FIRST = t => t !== 'dine' && t !== 'careat';
 const isCar = t => t === 'carpack' || t === 'careat';
 const SERVED_TYPE = t => t === 'dine' || t === 'careat';
-const ROLES = {owner:'Owner', counter:'Counter'};
+const ROLES = {owner:'Owner', counter:'Counter', staff:'Staffing'};
 const isOwner = () => S.role === 'owner' || S.role === 'partner';
 const CANCEL_REASONS = ['Customer left / changed mind','Wrong item entered','Item not available','Order delayed too long','Test / training entry','Other'];
 /* Real Secret Ovens menu (menu card updated 27 Nov 2026), arranged exactly like the card: group → section → items.
@@ -640,8 +663,8 @@ async function viewLogin(){
     <div class="medal"><div class="disc"><img src="${esc(lg)}" alt="Secret Ovens"></div></div>
     <div class="bigribbon">GOOD FOOD, GOOD MOOD</div>
     <p class="who2">Who is using the system?</p>
-    <div class="roles">${Object.keys(ROLES).map(r => `<button class="rolebtn" data-act="pickrole" data-r="${r}">${ICON[r]}<span>${ROLES[r]}<small>${{owner:'मालिक', counter:'काउंटर / बिलिंग'}[r]}</small></span></button>`).join('')}</div>
-    ${info.pinsDefault ? `<div class="demo">First-time codes — Owner 1111 · Counter 2222. Change them in Settings → Login codes today.</div>` : ''}
+    <div class="roles">${Object.keys(ROLES).map(r => `<button class="rolebtn" data-act="pickrole" data-r="${r}">${ICON[r]}<span>${ROLES[r]}<small>${{owner:'मालिक', counter:'काउंटर / बिलिंग', staff:'स्टाफ · हाज़िरी'}[r]}</small></span></button>`).join('')}</div>
+    ${info.pinsDefault ? `<div class="demo">First-time codes — Owner 1111 · Counter 2222 · Staffing 3333. Change them in Settings → Login codes today.</div>` : ''}
     <div class="pv"><i class="vegdot"></i>100% PURE VEGETARIAN</div>
     <div id="offline" class="demo ${online ? 'hide' : ''}" style="color:#ffb4a8">⚠ Cannot reach the restaurant laptop.</div></div></div>`;
 }
@@ -680,10 +703,12 @@ function localLogout(){ API.setToken(null); S.role = null; closeModal(); closeDr
 function forceLogout(msg){ if (!S.role) return; localLogout(); toast(msg || 'Please log in again', 'err'); }
 
 /* ================= header + routing ================= */
-const OWNER_TABS = [['reports','Reports'],['floor','Billing'],['bills','Bills'],['menu','Menu'],['settings','Settings']];
+const OWNER_TABS = [['reports','Reports'],['floor','Billing'],['bills','Bills'],['menu','Menu'],['staffing','Staff'],['settings','Settings']];
 const COUNTER_TABS = [['floor','Billing'],['bills','Bills'],['close','Close Day']];
+const STAFF_TABS = [['staffing','Staff & Attendance']];
+const tabsFor = () => isOwner() ? OWNER_TABS : S.role === 'staff' ? STAFF_TABS : COUNTER_TABS;
 function header(){
-  const d = Store.data, tabs = isOwner() ? OWNER_TABS : COUNTER_TABS;
+  const d = Store.data, tabs = tabsFor();
   const unseen = isOwner() ? (d.audit || []).filter(a => a.alert && a.at > d.settings.alertsSeenAt).length : 0;
   const active = S.view === 'order' ? 'floor' : S.view;
   return `<div class="top"><span class="brand">${brandMark()}<span class="bt"><span class="bn">SECRET OVENS</span><span class="ribbon">${esc(set().tag || 'Good Food, Good Mood')}</span></span></span>
@@ -695,10 +720,10 @@ function header(){
 }
 function render(){
   if (!S.role || !Store.data){ viewLogin(); return; }
-  const tabs = isOwner() ? OWNER_TABS : COUNTER_TABS;
+  const tabs = tabsFor();
   if (S.view !== 'order' && !tabs.some(t => t[0] === S.view)) S.view = tabs[0][0];
   $('#app').innerHTML = header() + '<div id="body"></div>';
-  ({floor:viewFloor, order:viewOrder, bills:viewBills, close:viewClose, reports:viewReports, menu:viewMenu, settings:viewSettings})[S.view]();
+  ({floor:viewFloor, order:viewOrder, bills:viewBills, close:viewClose, reports:viewReports, menu:viewMenu, settings:viewSettings, staffing:viewStaffing})[S.view]();
   tick();
 }
 
@@ -1257,8 +1282,120 @@ function viewReports(){
         <p class="mut" style="font-size:12px">Blind count: the counter never sees the expected cash, so they cannot adjust the number.</p></div></div></div>`;
 }
 
+/* ================= STAFFING: attendance · advances · salary (v2.12) ================= */
+const ST_ROLES = ['North Indian Chef','North Indian Helper','Chinese Chef','Chinese Helper','Tandoor (Roti)','Tandoori Chaap Chef','Dishwasher','Waiter','Manager / Counter','Other'];
+const ATT = {P:{t:'Present', s:'P', c:'#1f7a45', bg:'#e3f4ea'}, H:{t:'Half day', s:'½', c:'#b26a00', bg:'#fdf0d8'}, A:{t:'Absent', s:'A', c:'#b3261e', bg:'#fbe4e2'}, C:{t:'Closed · paid off', s:'C', c:'#5d4b8a', bg:'#ece7f6'}};
+const ymOf = date => date.slice(0, 7);
+const daysIn = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
+const ymLabel = ym => new Date(ym + '-15T12:00:00').toLocaleDateString('en-IN', {month:'long', year:'numeric'});
+const dLabel = date => new Date(date + 'T12:00:00').toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'});
+const staffList = (all) => (Store.data.staff || []).filter(x => all || x.active !== false);
+const attOf = (date, id) => { const a = (Store.data.att || {})[date] || {}; return a[id] || (a._closed ? 'C' : ''); };
+const initials = n => String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const avColor = id => ['#1f6f54','#8a5a2b','#2d5b8a','#7a3e8f','#a3302b','#3c6e2f','#9a6b00','#45607a'][[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % 8];
+function payroll(ym){
+  const n = daysIn(ym), lastDay = ym === ymOf(today()) ? +today().slice(8) : ym > ymOf(today()) ? 0 : n;
+  return staffList(true).filter(x => x.active !== false || Object.keys(Store.data.att || {}).some(dt => dt.startsWith(ym) && (Store.data.att[dt] || {})[x.id])).map(x => {
+    const c = {P:0, H:0, A:0, C:0, none:0};
+    for (let i = 1; i <= lastDay; i++){ const dt = ym + '-' + String(i).padStart(2, '0'); if (x.joined && dt < x.joined) continue; const v = attOf(dt, x.id); if (v) c[v]++; else c.none++; }
+    const perDay = (Number(x.salary) || 0) / n, earned = Math.round(perDay * (c.P + c.H * 0.5 + c.C));
+    const adv = (Store.data.adv || []).filter(a => a.staffId === x.id && a.date.startsWith(ym) && !a.removed).reduce((s, a) => s + a.amount, 0);
+    const paid = (Store.data.salPaid || []).filter(p => p.staffId === x.id && p.month === ym);
+    return {x, c, perDay, earned, adv, payable:earned - adv, paid};
+  });
+}
+function viewStaffing(){
+  S.stTab = S.stTab || 'today'; S.stDate = S.stDate || today(); S.stMonth = S.stMonth || ymOf(today());
+  const tabs = [['today','✔ Attendance'],['month','📅 Month sheet'],['adv','💵 Advances'],['salary','🧾 Salary'],['list','👥 Staff list']];
+  const none = !staffList().length;
+  let body = '';
+  if (none && S.stTab !== 'list') body = `<div class="card empty" style="padding:40px"><div style="font-size:40px">👥</div><h2>Add your staff first</h2><p class="mut">Add each person once with their monthly salary. Then mark attendance every day in one tap.</p><button class="btn gold big" data-act="stadd">+ Add staff</button></div>`;
+  else body = ({today:stToday, month:stMonth, adv:stAdv, salary:stSalary, list:stListView})[S.stTab]();
+  $('#body').innerHTML = `<div class="wrap stwrap"><div class="toolbar" style="margin-bottom:6px"><h2 style="margin:0">Staff &amp; Attendance</h2><span class="sp"></span><button class="btn light sm" data-act="stadd">+ Add staff</button></div>
+    <div class="setnav">${tabs.map(([k, l]) => `<button class="chip ${S.stTab === k ? 'on' : ''}" data-act="sttab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
+  const di = $('#stdate'); if (di) di.onchange = e => { S.stDate = e.target.value && e.target.value <= today() ? e.target.value : today(); viewStaffing(); };
+  const mi = $('#stmonth'); if (mi) mi.onchange = e => { S.stMonth = e.target.value || ymOf(today()); viewStaffing(); };
+}
+function stToday(){
+  const date = S.stDate, list = staffList().filter(x => !x.joined || x.joined <= date), a = (Store.data.att || {})[date] || {}, closed = !!a._closed;
+  const cnt = {P:0, H:0, A:0, none:0}; list.forEach(x => { const v = a[x.id]; if (v && cnt[v] != null) cnt[v]++; else cnt.none++; });
+  return `<div class="stbar"><input type="date" id="stdate" value="${date}" max="${today()}" style="width:auto"><b>${esc(dLabel(date))}${date === today() ? ' · Today' : ''}</b><span class="sp"></span>
+      ${closed ? '' : `<span class="stpill" style="--c:${ATT.P.c}">${cnt.P} present</span><span class="stpill" style="--c:${ATT.H.c}">${cnt.H} half</span><span class="stpill" style="--c:${ATT.A.c}">${cnt.A} absent</span>${cnt.none ? `<span class="stpill" style="--c:#8a8170">${cnt.none} not marked</span>` : ''}`}</div>
+    ${closed ? `<div class="card stclosed"><div style="font-size:34px">🔒</div><div><b>Restaurant closed on this day</b><p class="mut" style="margin:2px 0 0">Everyone gets a paid day off — salary is not cut.</p></div><span class="sp"></span><button class="btn light" data-act="stclosed" data-v="0">Undo — it was open</button></div>`
+      : `<div class="toolbar" style="margin:4px 0 12px"><button class="btn gold" data-act="stallp">✔ Mark everyone present</button><button class="btn light" data-act="stclosed" data-v="1">🔒 Restaurant closed (paid off)</button><span class="mut">Tap P / ½ / A for each person. It saves at once.</span></div>
+      <div class="stgrid">${list.map(x => { const v = a[x.id] || ''; return `<div class="stcard ${v ? 'm-' + v : ''}"><div class="av" style="background:${avColor(x.id)}">${esc(initials(x.name))}</div><div class="stn"><b>${esc(x.name)}</b><small>${esc(x.role || '')}</small></div>
+        <div class="attbtns">${['P','H','A'].map(k => `<button class="att ${v === k ? 'on' : ''}" style="--c:${ATT[k].c};--bg:${ATT[k].bg}" data-act="statt" data-id="${x.id}" data-v="${k}" title="${ATT[k].t}"><b>${ATT[k].s}</b><small>${ATT[k].t}</small></button>`).join('')}</div></div>`; }).join('')}</div>`}`;
+}
+function stMonth(){
+  const ym = S.stMonth, n = daysIn(ym), rows = payroll(ym), td = today();
+  const days = Array.from({length:n}, (_, i) => ym + '-' + String(i + 1).padStart(2, '0'));
+  return `<div class="stbar"><input type="month" id="stmonth" value="${ym}" max="${ymOf(td)}" style="width:auto"><b>${esc(ymLabel(ym))}</b><span class="sp"></span>${Object.entries(ATT).map(([k, v]) => `<span class="stleg"><i style="background:${v.bg};color:${v.c}">${v.s}</i>${v.t}</span>`).join('')}</div>
+    <div class="card scroll" style="padding:0"><table class="msheet"><thead><tr><th class="nm">Staff</th>${days.map(dt => { const w = new Date(dt + 'T12:00:00').getDay(); return `<th class="${w === 1 ? 'mon' : ''} ${dt === td ? 'tdy' : ''}">${+dt.slice(8)}<small>${'SMTWTFS'[w]}</small></th>`; }).join('')}<th>P</th><th>½</th><th>A</th><th>Off</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td class="nm"><b>${esc(r.x.name)}</b><small>${esc(r.x.role || '')}</small></td>${days.map(dt => { const v = dt > td ? '' : attOf(dt, r.x.id), A = ATT[v]; return `<td class="${dt === td ? 'tdy' : ''}"><button class="mc" data-act="stgo" data-d="${dt}" ${dt > td ? 'disabled' : ''} style="${A ? `background:${A.bg};color:${A.c}` : ''}">${A ? A.s : dt > td ? '' : '·'}</button></td>`; }).join('')}
+      <td class="tot" style="color:${ATT.P.c}">${r.c.P}</td><td class="tot" style="color:${ATT.H.c}">${r.c.H}</td><td class="tot" style="color:${ATT.A.c}">${r.c.A}</td><td class="tot" style="color:${ATT.C.c}">${r.c.C}</td></tr>`).join('')}</tbody></table></div>
+    <p class="mut" style="font-size:13px">Tap any day to open it and change the attendance. "·" = not marked yet.</p>`;
+}
+function stAdv(){
+  const ym = S.stMonth, list = staffList(), adv = (Store.data.adv || []).filter(a => a.date.startsWith(ym) && !a.removed).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+  const per = {}; adv.forEach(a => per[a.staffId] = (per[a.staffId] || 0) + a.amount);
+  const nm = id => { const x = (Store.data.staff || []).find(s => s.id === id); return x ? x.name : '?'; };
+  return `<div class="two"><div class="card"><h3 style="margin-top:0">Give an advance</h3>
+      <label>Staff<select id="advs">${list.map(x => `<option value="${x.id}">${esc(x.name)} — ${esc(x.role || '')}</option>`).join('')}</select></label>
+      <div class="two" style="gap:10px;margin-top:8px"><label>Amount ₹<input id="adva" type="number" min="1" inputmode="numeric" placeholder="e.g. 500" style="font-size:20px"></label><label>Date<input id="advd" type="date" value="${today()}" max="${today()}"></label></div>
+      <label style="display:block;margin-top:8px">Note (optional)<input id="advn" maxlength="80" placeholder="e.g. medical, rent, festival"></label>
+      <div class="actions"><button class="btn gold big" data-act="advsave">Save advance</button></div></div>
+    <div class="card"><div class="toolbar" style="margin-bottom:6px"><h3 style="margin:0">Advances · ${esc(ymLabel(ym))}</h3><span class="sp"></span><input type="month" id="stmonth" value="${ym}" max="${ymOf(today())}" style="width:auto"></div>
+      ${Object.keys(per).length ? `<div class="advsum">${Object.entries(per).sort((a, b) => b[1] - a[1]).map(([id, v]) => `<span><b>${esc(nm(id))}</b> ${rs(v)}</span>`).join('')}</div>` : ''}
+      ${adv.length ? adv.map(a => `<div class="row" style="border-bottom:1px solid var(--line);padding:8px 0;align-items:center"><span><b>${esc(nm(a.staffId))}</b> <span class="mut">· ${esc(dLabel(a.date))}${a.note ? ' · ' + esc(a.note) : ''}</span></span><span style="display:flex;gap:8px;align-items:center"><b class="num">${rs(a.amount)}</b>${isOwner() ? `<button class="btn ghost sm" data-act="advdel" data-id="${a.id}" title="Remove (owner only)">✕</button>` : ''}</span></div>`).join('') : '<p class="mut">No advances this month.</p>'}
+      <div class="row big" style="margin-top:10px"><span>Total</span><span class="num">${rs(adv.reduce((s, a) => s + a.amount, 0))}</span></div></div></div>`;
+}
+function stSalary(){
+  const ym = S.stMonth, rows = payroll(ym), tot = k => rows.reduce((s, r) => s + r[k], 0), cur = ym === ymOf(today());
+  return `<div class="stbar"><input type="month" id="stmonth" value="${ym}" max="${ymOf(today())}" style="width:auto"><b>${esc(ymLabel(ym))}</b>${cur ? '<span class="mut">· till today</span>' : ''}<span class="sp"></span></div>
+    <div class="paygrid" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="paytile" style="--c:var(--g)"><small>Salary earned</small><b>${rs(tot('earned'))}</b><span>${rows.length} staff · ${daysIn(ym)}-day month</span></div>
+      <div class="paytile" style="--c:${ATT.H.c}"><small>Advances given</small><b>${rs(tot('adv'))}</b><span>cut from salary</span></div>
+      <div class="paytile" style="--c:${ATT.P.c}"><small>To pay</small><b>${rs(tot('payable'))}</b><span>${rows.filter(r => r.paid.length).length} of ${rows.length} paid</span></div></div>
+    <div class="card scroll"><table class="itab"><thead><tr><th>Staff</th><th class="r">Monthly</th><th class="r">Per day</th><th class="r">P</th><th class="r">½</th><th class="r">Off</th><th class="r">A</th><th class="r">Earned</th><th class="r">Advance</th><th class="r">To pay</th><th></th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td><b>${esc(r.x.name)}</b><br><small class="mut">${esc(r.x.role || '')}${r.c.none ? ` · <span style="color:#b26a00">${r.c.none} day(s) not marked</span>` : ''}</small></td><td class="r num">${rs(r.x.salary)}</td><td class="r num">${rs(r.perDay)}</td><td class="r num" style="color:${ATT.P.c}">${r.c.P}</td><td class="r num" style="color:${ATT.H.c}">${r.c.H}</td><td class="r num" style="color:${ATT.C.c}">${r.c.C}</td><td class="r num" style="color:${ATT.A.c}">${r.c.A}</td><td class="r num">${rs(r.earned)}</td><td class="r num">− ${rs(r.adv)}</td><td class="r num"><b style="font-size:17px;color:${r.payable < 0 ? 'var(--red)' : 'var(--g)'}">${rs(r.payable)}</b></td>
+        <td class="r">${r.paid.length ? `<span class="paidok">✔ Paid ${rs(r.paid.reduce((s, p) => s + p.amount, 0))}</span>` : `<button class="btn sm gold" data-act="salpay" data-id="${r.x.id}" data-a="${Math.max(0, r.payable)}">Mark paid</button>`}</td></tr>`).join('')}</tbody></table>
+      <p class="mut" style="font-size:13px;margin-bottom:0">Per day = monthly salary ÷ ${daysIn(ym)} days. Earned = per day × (present + half × ½ + closed days). Absent and unmarked days are not paid. Advances of this month are cut.</p></div>`;
+}
+function stListView(){
+  const all = staffList(true);
+  return `<div class="card scroll">${all.length ? `<table class="itab"><thead><tr><th></th><th>Name</th><th>Work</th><th class="r">Monthly salary</th><th>Phone</th><th>Joined</th><th>Status</th><th></th></tr></thead><tbody>
+    ${all.map(x => `<tr style="${x.active === false ? 'opacity:.55' : ''}"><td><div class="av sm" style="background:${avColor(x.id)}">${esc(initials(x.name))}</div></td><td><b>${esc(x.name)}</b></td><td>${esc(x.role || '')}</td><td class="r num">${rs(x.salary)}</td><td>${esc(x.phone || '')}</td><td>${x.joined ? esc(dmy(new Date(x.joined + 'T12:00:00').getTime())) : ''}</td><td>${x.active === false ? 'Left' : '<span style="color:var(--ok);font-weight:700">Working</span>'}</td><td class="r"><button class="btn sm light" data-act="stedit" data-id="${x.id}">Edit</button></td></tr>`).join('')}</tbody></table>
+    <div class="row big" style="margin-top:10px"><span>Total monthly salary (working staff)</span><span class="num">${rs(staffList().reduce((s, x) => s + (Number(x.salary) || 0), 0))}</span></div>` : '<p class="mut">No staff yet. Tap "+ Add staff".</p>'}</div>`;
+}
+function staffForm(x){
+  const isNew = !x, canSal = isNew || isOwner(); x = x || {name:'', role:ST_ROLES[0], salary:'', phone:'', joined:today(), active:true};
+  modal(`<h2>${isNew ? 'Add staff' : 'Edit ' + esc(x.name)}</h2>
+    <label>Name<input id="sfn" maxlength="40" value="${esc(x.name)}" placeholder="e.g. Ramesh"></label>
+    <label style="display:block;margin-top:8px">Work<select id="sfr">${ST_ROLES.map(r => `<option ${r === x.role ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
+    <div class="two" style="gap:10px;margin-top:8px"><label>Monthly salary ₹<input id="sfs" type="number" min="0" inputmode="numeric" value="${esc(x.salary)}" ${canSal ? '' : 'disabled title="Only the owner can change a salary"'}></label><label>Joined on<input id="sfj" type="date" value="${esc(x.joined || '')}"></label></div>
+    <label style="display:block;margin-top:8px">Phone (optional)<input id="sfp" inputmode="numeric" maxlength="10" value="${esc(x.phone || '')}"></label>
+    ${isNew ? '' : `<label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="sfa" ${x.active === false ? 'checked' : ''} style="width:20px;height:20px"> Left the job (hide from attendance)</label>`}
+    <div class="err" id="sfe"></div><div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn gold" id="sfok">${isNew ? 'Add' : 'Save'}</button></div>`, m => {
+    m.querySelector('#sfok').onclick = guard(async () => {
+      const v = {name:m.querySelector('#sfn').value.trim(), role:m.querySelector('#sfr').value, salary:Math.max(0, Math.round(num(m.querySelector('#sfs').value))), joined:m.querySelector('#sfj').value || '', phone:m.querySelector('#sfp').value.trim()};
+      if (!v.name) return m.querySelector('#sfe').textContent = 'Enter the name';
+      await Store.tx(d => { d.staff = d.staff || [];
+        if (isNew){ d.staff.push(Object.assign({id:uid(), active:true}, v)); logIn(d, 'staff_add', `Staff added: ${v.name} (${v.role}), salary ${rs(v.salary)}`, false); }
+        else { const s = d.staff.find(z => z.id === x.id); if (!s) return; const old = s.salary; if (!isOwner()) v.salary = s.salary; Object.assign(s, v); s.active = !m.querySelector('#sfa').checked;
+          logIn(d, 'staff_edit', `Staff changed: ${v.name}${old !== v.salary ? ` · salary ${rs(old)} → ${rs(v.salary)}` : ''}${s.active ? '' : ' · marked as left'}`, old !== v.salary); } });
+      closeModal(); toast(isNew ? v.name + ' added ✔' : 'Saved ✔'); S.view = 'staffing'; render();
+    });
+  });
+}
+async function stMark(id, v){
+  const date = S.stDate;
+  await Store.tx(d => { d.att = d.att || {}; const a = d.att[date] = d.att[date] || {}; const old = a[id];
+    if (old === v) delete a[id]; else a[id] = v;
+    if (old && old !== v){ const x = (d.staff || []).find(s => s.id === id); logIn(d, 'attendance_fix', `${x ? x.name : id} on ${date}: ${ATT[old].t} → ${a[id] ? ATT[a[id]].t : 'not marked'}`, false); } });
+  viewStaffing();
+}
+
 /* ================= ALERTS drawer ================= */
-const ACT_NAMES = {login:'Login', logout:'Logout', login_failed:'Wrong code', item_removed:'Item removed after KOT', order_cancelled:'Order cancelled', bill_cancelled:'Bill cancelled', discount:'Discount', discount_denied:'Discount refused', reprint:'Bill reprinted', kot_reprint:'KOT reprinted', stock:'Stock', day_closing:'Cash closing', price_change:'Price change', menu_add:'Menu item added', menu_remove:'Menu item removed', pin_change:'Code changed', settings:'Settings', backup:'Backup', restore:'Restore', print_failed:'Printer problem', blocked:'Blocked change', opening_cash:'Opening cash', opening_adjust:'Opening cash changed', cash_in:'Cash put in', cash_out:'Cash taken out', cloud_failed:'Google Drive backup problem', update:'App updated', update_failed:'Update problem'};
+const ACT_NAMES = {login:'Login', logout:'Logout', login_failed:'Wrong code', item_removed:'Item removed after KOT', order_cancelled:'Order cancelled', bill_cancelled:'Bill cancelled', discount:'Discount', discount_denied:'Discount refused', reprint:'Bill reprinted', kot_reprint:'KOT reprinted', stock:'Stock', day_closing:'Cash closing', price_change:'Price change', menu_add:'Menu item added', menu_remove:'Menu item removed', pin_change:'Code changed', settings:'Settings', backup:'Backup', restore:'Restore', print_failed:'Printer problem', blocked:'Blocked change', opening_cash:'Opening cash', opening_adjust:'Opening cash changed', cash_in:'Cash put in', cash_out:'Cash taken out', cloud_failed:'Google Drive backup problem', staff_add:'Staff added', staff_edit:'Staff changed', advance:'Salary advance', advance_del:'Advance removed', salary_paid:'Salary paid', attendance_fix:'Attendance corrected', closed_day:'Restaurant closed day', update:'App updated', update_failed:'Update problem'};
 function openAlerts(){
   closeDrawer(); const d = Store.data, seen = d.settings.alertsSeenAt;
   const list = (d.audit || []).filter(a => !S.alertsOnly || a.alert).slice().reverse().slice(0, 300);
@@ -1465,6 +1602,17 @@ const ACT = {
   msec: e => { S.msec = e.dataset.s; viewMenu(); },
   saveitem: e => saveItem(e.dataset.id), delitem: e => delItem(e.dataset.id), additem: addMenuItem,
   markseen: async () => { await Store.tx(d => d.settings.alertsSeenAt = Date.now()); closeDrawer(); render(); },
+  sttab: e => { S.stTab = e.dataset.t; viewStaffing(); }, stadd: () => staffForm(null), stedit: e => staffForm((Store.data.staff || []).find(x => x.id === e.dataset.id)),
+  statt: async e => { await stMark(e.dataset.id, e.dataset.v); },
+  stallp: (async () => { const date = S.stDate, list = staffList().filter(x => !x.joined || x.joined <= date); await Store.tx(d => { d.att = d.att || {}; const a = d.att[date] = d.att[date] || {}; list.forEach(x => { if (!a[x.id]) a[x.id] = 'P'; }); }); toast('Everyone not marked is now Present ✔'); viewStaffing(); }),
+  stclosed: (async e => { const date = S.stDate, on = e.dataset.v === '1'; await Store.tx(d => { d.att = d.att || {}; const a = d.att[date] = d.att[date] || {}; if (on) a._closed = true; else delete a._closed; logIn(d, 'closed_day', `${date}: restaurant ${on ? 'closed — paid day off for all staff' : 'marked open again'}`, false); }); viewStaffing(); }),
+  stgo: e => { S.stDate = e.dataset.d; S.stTab = 'today'; viewStaffing(); },
+  advsave: (async () => { const id = $('#advs').value, amount = Math.round(num($('#adva').value)), date = $('#advd').value || today(), note = $('#advn').value.trim(); if (!id) return toast('Add staff first', 'err'); if (amount <= 0) return toast('Enter the amount', 'err');
+    const x = (Store.data.staff || []).find(s => s.id === id); await Store.tx(d => { d.adv = d.adv || []; d.adv.push({id:uid(), staffId:id, amount, date, note, at:Date.now(), by:S.role}); logIn(d, 'advance', `Advance ${rs(amount)} to ${x ? x.name : id} on ${date}${note ? ' — ' + note : ''}`, false); });
+    toast('Advance saved ✔'); S.stMonth = ymOf(date); viewStaffing(); }),
+  advdel: e => modal(`<h2>Remove this advance?</h2><p class="mut">Use this only for a wrong entry. It stays in the activity log.</p><div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn red" id="adx">Remove</button></div>`, m => { m.querySelector('#adx').onclick = guard(async () => { await Store.tx(d => { const a = (d.adv || []).find(z => z.id === e.dataset.id); if (a){ a.removed = {at:Date.now(), by:S.role}; logIn(d, 'advance_del', `Advance ${rs(a.amount)} (${a.date}) removed`, true); } }); closeModal(); viewStaffing(); }); }),
+  salpay: e => { const x = (Store.data.staff || []).find(s => s.id === e.dataset.id), ym = S.stMonth; modal(`<h2>Pay ${esc(x.name)} · ${esc(ymLabel(ym))}</h2><label>Amount paid ₹<input id="spa" type="number" min="0" inputmode="numeric" value="${e.dataset.a}" style="font-size:22px"></label><label style="display:block;margin-top:8px">How<select id="spm"><option>Cash</option><option>UPI / Bank</option></select></label><div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn gold" id="spok">Mark paid</button></div>`, m => {
+    m.querySelector('#spok').onclick = guard(async () => { const amount = Math.round(num(m.querySelector('#spa').value)), mode = m.querySelector('#spm').value; await Store.tx(d => { d.salPaid = d.salPaid || []; d.salPaid.push({id:uid(), staffId:x.id, month:ym, amount, mode, at:Date.now(), by:S.role}); logIn(d, 'salary_paid', `Salary ${ymLabel(ym)} paid to ${x.name}: ${rs(amount)} (${mode})`, false); }); closeModal(); toast('Marked paid ✔'); viewStaffing(); }); }); },
   settab: e => { S.setTab = e.dataset.t; viewSettings(); },
   updcheck: async () => { toast('Checking…'); try{ const r = await API.call('/api/update', {}); toast(!r.ok ? 'Could not check: ' + r.error : r.available ? 'New version v' + r.upd.latest + ' is ready' : 'You have the latest version ✔', r.ok ? '' : 'err'); }catch(err){ toast(err.message, 'err'); } viewSettings(); },
   updinstall: () => { if (Store.data.orders.some(o => o.status === 'open') && !confirm('Some orders are still running. They are safe, but the screen will reload for about 10 seconds. Install now?')) return;
