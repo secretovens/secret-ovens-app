@@ -1,8 +1,8 @@
 {
- "version": "2.7",
- "notes": "Order cards read Half/Full first: e.g. Half Veg Steam Momos",
+ "version": "2.8",
+ "notes": "Opening cash can be changed any time of the day",
  "files": {
-  "server.js": "81d613e8b00b7925a4184fb21258bbeecf65bb7939567cb4b3aebb5162ba7ea1",
+  "server.js": "358a755b57a414eae5c2ffa14d8f0c15996b02b0e4ee99e8d356c0172ed5efd1",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "d4d88e699be16482c9af01ed8c16e8883db66ebd64227f372bdbb5ef7ed305d4",
+  "public/index.html": "327011cc124caeab78da51115e2e73a2de4052a0c23893b552b05aabc0fb8e73",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }

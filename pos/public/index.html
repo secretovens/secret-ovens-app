@@ -1427,10 +1427,7 @@ function restore(text){
 const ACT = {
   pickrole: e => pinPad(ROLES[e.dataset.r], pin => tryLogin(e.dataset.r, pin)),
   logout, close: closeModal, alerts: openAlerts, closedrawer: closeDrawer, cashmove: cashMoveModal, opsave: saveOpening,
-  opreset: () => modal(`<h2>Change today's opening cash?</h2><p>The opening cash section opens again so you can count and enter it fresh. Bills already made are not affected. The owner sees this in the alerts.</p><div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn gold" id="opr">Change opening cash</button></div>`, m => {
-    m.querySelector('#opr').onclick = guard(async () => { if (paidToday()){ closeModal(); return toast('Bills already made today — use + Add / − Take out', 'err'); }
-      await Store.tx(d => { const r = dayRec(d, today()); if (!r.opening) return; logIn(d, 'opening_adjust', `Opening cash ${rs(openAmt(r.opening))} was cleared to re-enter (by ${S.role})`, true); delete r.opening; });
-      closeModal(); toast('Enter the opening cash again'); render(); }); }), gocloud: () => { S.view = 'settings'; S.setTab = 'devices'; render(); },
+  opreset: () => setOpeningFor(today()), /* v2.8: change today's opening cash any time, even after bills */ gocloud: () => { S.view = 'settings'; S.setTab = 'devices'; render(); },
   cloudpick: e => { $('#cloudf').value = e.dataset.f; },
   cloudsave: async () => { S.cloudT = 0; try{ const r = await API.call('/api/cloud', {folder:$('#cloudf').value.trim()}); toast(r.result && r.result.ok ? 'Saved to Google Drive ✔' : 'Could not save: ' + ((r.result && r.result.error) || ''), r.result && r.result.ok ? '' : 'err'); }catch(err){ toast(err.message, 'err'); } viewSettings(); },
   cloudnow: async () => { S.cloudT = 0; try{ const r = await API.call('/api/cloud/now', {}); toast(r.result.ok ? 'Saved to Google Drive ✔' : 'Failed: ' + r.result.error, r.result.ok ? '' : 'err'); }catch(err){ toast(err.message, 'err'); } viewSettings(); },
