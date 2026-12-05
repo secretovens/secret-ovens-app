@@ -1,8 +1,8 @@
 {
- "version": "2.16",
- "notes": "Same dish stays in one row: 2 sent + 1 new = 3",
+ "version": "2.17",
+ "notes": "KOT chooser removed \u2014 all KOTs print as before",
  "files": {
-  "server.js": "481f6905cc2a0f78e12a74116494c0b10d06d2b9baf76de9f931f78f6dda4c43",
+  "server.js": "ece84d8438a99176c84d61538af4105bcec2dfcf7d4d3a26b56c034729f8725b",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "929e88517698edef40a55d85c84b6a78669290be99f6b3f00c91801f4f8444b5",
+  "public/index.html": "43b57d0fd6d06e9661c70330c26c0026e85c92ff76329d61ca7a4dc708cc3f3f",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }

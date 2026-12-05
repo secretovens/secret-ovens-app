@@ -941,21 +941,7 @@ async function aggDone(e){
   if (!ok) return toast(o.lines.some(l => !l.sentAt) ? 'Send all items to the kitchen first' : 'Tap each item to mark it ready first', 'err');
   toast(`✔ ${TYPES[o.type]} token ${o.kot} handed over · bill #${bill}`); if (!id){ S.cur = null; S.view = 'floor'; S.slipOpen = false; } render();
 }
-async function sendKOT(){
-  const o = curOrder(); if (!o) return;
-  const un = o.lines.filter(l => !l.sentAt); if (!un.length) return;
-  /* v2.15: when the order goes to more than one kitchen, choose which kitchens get a printed KOT */
-  const per = {}; un.forEach(l => { (per[l.station] = per[l.station] || []).push(l.qty + ' × ' + l.name + (l.note ? ' (' + l.note + ')' : '')); (l.extras || []).forEach(e => (per[e.station] = per[e.station] || []).push(e.qty * l.qty + ' × ' + e.name + ' (for ' + l.name + ')')); });
-  const ks = KITCHENS.filter(k => per[k]);
-  if (S.kotPrint === false || ks.length < 2) return doSendKOT(null);
-  modal(`<h2>Print KOT for which kitchens?</h2><p class="mut" style="margin-top:0">Untick a kitchen if you don't want its slip printed. All items are still marked as sent.</p>
-    <div class="kpick">${ks.map(k => `<label class="kpk"><input type="checkbox" value="${k}" checked><span><b><i class="dot d-${k}"></i> ${esc(STATIONS[k].name)}</b><small>Printer ${STATIONS[k].printer}</small><em>${per[k].map(esc).join('<br>')}</em></span></label>`).join('')}</div>
-    <div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn gold" id="kpok">Send to kitchen</button></div>`, m => {
-    const upd = () => { const n = m.querySelectorAll('.kpk input:checked').length; m.querySelector('#kpok').textContent = n ? 'Send & print ' + n + ' KOT' + (n > 1 ? 's' : '') : 'Send without printing'; };
-    m.querySelectorAll('.kpk input').forEach(i => i.onchange = upd); upd();
-    m.querySelector('#kpok').onclick = guard(async () => { const only = new Set([...m.querySelectorAll('.kpk input:checked')].map(i => i.value)); closeModal(); await doSendKOT(only); });
-  });
-}
+async function sendKOT(){ return doSendKOT(null); } /* v2.17: kitchen chooser rolled back on owner's request — all KOTs print as before */
 async function doSendKOT(only){
   const o = curOrder(); if (!o) return; let fired, x;
   await Store.tx(d => { x = d.orders.find(z => z.id === o.id); fired = fireKOT(d, x); });
