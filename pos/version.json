@@ -1,8 +1,8 @@
 {
- "version": "2.14",
- "notes": "Item notes (no onion, less spicy\u2026) printed on KOT",
+ "version": "2.15",
+ "notes": "Choose which kitchens get a printed KOT",
  "files": {
-  "server.js": "16b5930fa468467e18ec528cb59aec42295f9dacb6454d8c05fa15f4b45121d0",
+  "server.js": "3c9f29a0ac46cd45f889fcd4acadf8d66967f5742449d8af7df6290517a801f7",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "521f78f711aaf0f96940244c759b8605b5e6f87686a65ebb5774bdd2e608e1af",
+  "public/index.html": "e31ce331e86b6cd5232e0c1ab6fe6243d8eccf06e9f3981fa7c36061f4238ebd",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }

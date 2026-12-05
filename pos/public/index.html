@@ -174,6 +174,9 @@ button.b{cursor:pointer}
 .advsum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.advsum span{background:#fdf0d8;border-radius:8px;padding:4px 10px;font-size:13.5px}
 .paidok{color:var(--ok);font-weight:800;white-space:nowrap}
 @media(max-width:700px){.stgrid{grid-template-columns:1fr}}
+.kpick{display:grid;gap:10px}.kpk{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;background:#fff}
+.kpick label.kpk{display:flex;flex-direction:row}.kpk input{width:24px!important;height:24px;margin:2px 0 0;flex:none}.kpk span{display:block}.kpk b{font-size:17px}.kpk small{margin-left:8px;color:var(--mut);font-weight:600}.kpk em{display:block;font-style:normal;color:#444;font-size:14px;margin-top:4px;line-height:1.45}
+.kpk:has(input:not(:checked)){opacity:.55;background:transparent}
 .lnote{display:block;margin-top:3px;font-size:13.5px;font-weight:700;color:#8a3b12;background:#fdecd9;border-radius:7px;padding:2px 8px;width:fit-content}
 .notebtn{display:inline-block;margin-top:4px;border:1px dashed #c9b88f;background:transparent;border-radius:7px;padding:2px 9px;font-size:12.5px;font-weight:700;color:var(--g);cursor:pointer}
 .qchips{display:flex;flex-wrap:wrap;gap:8px}.lnt{display:block;font-style:normal;font-size:11.5px;color:#8a3b12;font-weight:700}
@@ -593,10 +596,10 @@ function kotHTML(p){
     <div class="c kbig">KOT ${esc(p.kot)}</div><div class="c kbig" style="font-size:18px">${esc(p.where)}</div><div class="c">${esc(p.time)}</div><hr>
     ${p.items.map(l => `<div class="kitem">${l.qty} x ${esc(l.name)}</div>${l.note ? `<div class="knote">&gt;&gt; ${esc(l.note)}</div>` : ''}`).join('')}<hr></div>`;
 }
-function kotSlips(o, lines, n, kind){
+function kotSlips(o, lines, n, kind, only){
   const by = {}; const put = (st, x) => (by[st] = by[st] || []).push(x);
   lines.forEach(l => { put(l.station, l); (l.extras || []).forEach(e => put(e.station, {name:e.name + ' (for ' + l.name + ')', qty:e.qty * l.qty})); });
-  const out = KITCHENS.filter(k => by[k]).map(k => { const p = kotPayload(o, k, by[k], n, kind); return {printer:STATIONS[k].printer, label:'Printer ' + STATIONS[k].printer + ' · ' + STATIONS[k].short, html:kotHTML(p), job:{printer:STATIONS[k].printer, type:'kot', payload:p}}; });
+  const out = KITCHENS.filter(k => by[k] && (!only || only.has(k))).map(k => { const p = kotPayload(o, k, by[k], n, kind); return {printer:STATIONS[k].printer, label:'Printer ' + STATIONS[k].printer + ' · ' + STATIONS[k].short, html:kotHTML(p), job:{printer:STATIONS[k].printer, type:'kot', payload:p}}; });
   if (Store.data.settings.counterKot && out.length){ const all = []; KITCHENS.forEach(k => (by[k] || []).forEach(x => all.push(x))); const p = kotPayload(o, null, all, n, kind); out.unshift({printer:1, label:'Printer 1 · Counter copy', html:kotHTML(p), job:{printer:1, type:'kot', payload:p}}); }
   return out;
 }
@@ -935,10 +938,25 @@ async function aggDone(e){
   toast(`✔ ${TYPES[o.type]} token ${o.kot} handed over · bill #${bill}`); if (!id){ S.cur = null; S.view = 'floor'; S.slipOpen = false; } render();
 }
 async function sendKOT(){
+  const o = curOrder(); if (!o) return;
+  const un = o.lines.filter(l => !l.sentAt); if (!un.length) return;
+  /* v2.15: when the order goes to more than one kitchen, choose which kitchens get a printed KOT */
+  const per = {}; un.forEach(l => { (per[l.station] = per[l.station] || []).push(l.qty + ' × ' + l.name + (l.note ? ' (' + l.note + ')' : '')); (l.extras || []).forEach(e => (per[e.station] = per[e.station] || []).push(e.qty * l.qty + ' × ' + e.name + ' (for ' + l.name + ')')); });
+  const ks = KITCHENS.filter(k => per[k]);
+  if (S.kotPrint === false || ks.length < 2) return doSendKOT(null);
+  modal(`<h2>Print KOT for which kitchens?</h2><p class="mut" style="margin-top:0">Untick a kitchen if you don't want its slip printed. All items are still marked as sent.</p>
+    <div class="kpick">${ks.map(k => `<label class="kpk"><input type="checkbox" value="${k}" checked><span><b><i class="dot d-${k}"></i> ${esc(STATIONS[k].name)}</b><small>Printer ${STATIONS[k].printer}</small><em>${per[k].map(esc).join('<br>')}</em></span></label>`).join('')}</div>
+    <div class="actions"><button class="btn light" data-act="close">Back</button><button class="btn gold" id="kpok">Send to kitchen</button></div>`, m => {
+    const upd = () => { const n = m.querySelectorAll('.kpk input:checked').length; m.querySelector('#kpok').textContent = n ? 'Send & print ' + n + ' KOT' + (n > 1 ? 's' : '') : 'Send without printing'; };
+    m.querySelectorAll('.kpk input').forEach(i => i.onchange = upd); upd();
+    m.querySelector('#kpok').onclick = guard(async () => { const only = new Set([...m.querySelectorAll('.kpk input:checked')].map(i => i.value)); closeModal(); await doSendKOT(only); });
+  });
+}
+async function doSendKOT(only){
   const o = curOrder(); if (!o) return; let fired, x;
   await Store.tx(d => { x = d.orders.find(z => z.id === o.id); fired = fireKOT(d, x); });
-  if (fired && S.kotPrint === false) toast('Sent to kitchen · KOT ' + kotNo(x, fired.n) + ' recorded (not printed)');
-  else if (fired){ await printSlips((fired.n > 1 ? 'ADD-ON KOT ' : 'KOT ') + kotNo(x, fired.n) + ' sent to kitchens', kotSlips(x, fired.lines, fired.n)); }
+  if (fired && (S.kotPrint === false || (only && !only.size))) toast('Sent to kitchen · KOT ' + kotNo(x, fired.n) + ' recorded (not printed)');
+  else if (fired){ await printSlips((fired.n > 1 ? 'ADD-ON KOT ' : 'KOT ') + kotNo(x, fired.n) + ' sent to kitchens', kotSlips(x, fired.lines, fired.n, null, only)); }
   S.slipOpen = false; S.view = 'floor'; S.cur = null; render();
 }
 function reprintKOT(){
