@@ -174,6 +174,10 @@ button.b{cursor:pointer}
 .advsum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.advsum span{background:#fdf0d8;border-radius:8px;padding:4px 10px;font-size:13.5px}
 .paidok{color:var(--ok);font-weight:800;white-space:nowrap}
 @media(max-width:700px){.stgrid{grid-template-columns:1fr}}
+.lnote{display:block;margin-top:3px;font-size:13.5px;font-weight:700;color:#8a3b12;background:#fdecd9;border-radius:7px;padding:2px 8px;width:fit-content}
+.notebtn{display:inline-block;margin-top:4px;border:1px dashed #c9b88f;background:transparent;border-radius:7px;padding:2px 9px;font-size:12.5px;font-weight:700;color:var(--g);cursor:pointer}
+.qchips{display:flex;flex-wrap:wrap;gap:8px}.lnt{display:block;font-style:normal;font-size:11.5px;color:#8a3b12;font-weight:700}
+.receipt .knote{font-weight:800;font-size:15px;padding-left:14px;margin:-2px 0 4px}
 .paygrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.paygrid button{border:2px solid var(--line);background:#fff;padding:12px 4px;font-weight:800}.paygrid button.on{border-color:var(--g);background:var(--g);color:#fff}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--card);z-index:45;box-shadow:-10px 0 40px rgba(0,0,0,.2);display:flex;flex-direction:column}
 .drawer .dh{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}.drawer .db{overflow:auto;padding:8px 18px 20px}
@@ -582,12 +586,12 @@ function orderState(o){
 /* ================= slips ================= */
 function kotPayload(o, st, items, n, kind){
   return {title:'KOT - ' + (st ? STATIONS[st].name : 'All items'), banner: kind === 'cancel' ? 'CANCEL - DO NOT MAKE' : kind === 'reprint' ? 'REPRINT' : (n > 1 || o.parent) ? '** ADD-ON **' : '',
-    kot:kotNo(o, n), where:where(o) + (o.custName ? ' - ' + o.custName : ''), time:dmy(Date.now()) + ' ' + hm(Date.now()), items:items.map(l => ({qty:l.qty, name:l.name}))};
+    kot:kotNo(o, n), where:where(o) + (o.custName ? ' - ' + o.custName : ''), time:dmy(Date.now()) + ' ' + hm(Date.now()), items:items.map(l => ({qty:l.qty, name:l.name, note:l.note || ''}))};
 }
 function kotHTML(p){
   return `<div class="receipt"><div class="c">${esc(p.title)}</div>${p.banner ? `<div class="c inv">${esc(p.banner)}</div>` : ''}
     <div class="c kbig">KOT ${esc(p.kot)}</div><div class="c kbig" style="font-size:18px">${esc(p.where)}</div><div class="c">${esc(p.time)}</div><hr>
-    ${p.items.map(l => `<div class="kitem">${l.qty} x ${esc(l.name)}</div>`).join('')}<hr></div>`;
+    ${p.items.map(l => `<div class="kitem">${l.qty} x ${esc(l.name)}</div>${l.note ? `<div class="knote">&gt;&gt; ${esc(l.note)}</div>` : ''}`).join('')}<hr></div>`;
 }
 function kotSlips(o, lines, n, kind){
   const by = {}; const put = (st, x) => (by[st] = by[st] || []).push(x);
@@ -739,8 +743,8 @@ function viewFloor(){
     const w = v ? v.split(/\s+/) : [], pi = w.findIndex(x => /^(half|full|qtr|quarter)$/i.test(x)), por = pi >= 0 ? w[pi] : '', rest = w.filter((x, i) => i !== pi).join(' ');
     return (por ? `<b class="szt">${esc(por)}</b> ` : '') + esc((rest ? rest + ' ' : '') + base); };
   const ilist = o => { const word = SERVED_TYPE(o.type) ? 'served' : 'ready'; return `<ul class="ilist">${o.lines.map(l => !l.sentAt
-      ? `<li class="ns"><i class="dot d-${l.station}"></i><b>${l.qty} ×</b><span title="${esc(l.name)}">${lnm(l)}</span><em>not sent</em></li>`
-      : `<li class="tap ${l.servedAt ? 'done' : ''}" data-act="fserve" data-o="${o.id}" data-l="${l.lid}" title="Tap to mark ${word}"><i class="dot d-${l.station}"></i><b>${l.qty} ×</b><span title="${esc(l.name)}">${lnm(l)}</span><em>${l.servedAt ? (o.type === 'dine' ? '✔' : '✔ ' + word) : '⏳' + (o.type === 'dine' ? '' : ' ' + mins(l.sentAt) + 'm')}</em></li>`).join('')}</ul>`; };
+      ? `<li class="ns"><i class="dot d-${l.station}"></i><b>${l.qty} ×</b><span title="${esc(l.name)}">${lnm(l)}${l.note ? `<i class="lnt">📝 ${esc(l.note)}</i>` : ''}</span><em>not sent</em></li>`
+      : `<li class="tap ${l.servedAt ? 'done' : ''}" data-act="fserve" data-o="${o.id}" data-l="${l.lid}" title="Tap to mark ${word}"><i class="dot d-${l.station}"></i><b>${l.qty} ×</b><span title="${esc(l.name)}">${lnm(l)}${l.note ? `<i class="lnt">📝 ${esc(l.note)}</i>` : ''}</span><em>${l.servedAt ? (o.type === 'dine' ? '✔' : '✔ ' + word) : '⏳' + (o.type === 'dine' ? '' : ' ' + mins(l.sentAt) + 'm')}</em></li>`).join('')}</ul>`; };
   const pcard = o => { const m = mins(o.paidAt), late = m >= 20; return `<div class="rcard pcard ${late ? 'late' : ''} ${o.lines.every(l => l.servedAt) ? 'allready' : ''}" style="--c:${TYPE_COLOR[o.type]}"><div><b>${esc(TYPES[o.type])} · Token ${o.kot}</b> <i class="b paidtag">PAID</i>${o.custName ? `<div class="cn">👤 ${esc(o.custName)}</div>` : ''}${o.parent ? ' <i class="b gold">add-on</i>' : ''}
       <div class="meta">${rs(total(o).net)} · ${itemsTxt(o)} · <span class="pm ${late ? 'lt' : ''}">⏳ ${m} min</span>${o.phone ? ' · ' + esc(o.phone) : ''}</div></div>
       ${ilist(o)}<div class="pbtns"><button class="btn sm light" data-act="parcel" data-id="${o.id}">Items / add</button>${o.lines.every(l => l.servedAt) ? `<button class="btn sm handbtn" data-act="handed" data-id="${o.id}">Handed over ✔</button>` : `<button class="btn sm light" disabled title="Tap each item when it is ready">Mark all ready first</button>`}</div></div>`; };
@@ -854,7 +858,7 @@ function renderSlip(){
   const groups = KITCHENS.map(k => [k, o.lines.filter(l => l.station === k)]).filter(([, ls]) => ls.length);
   el.innerHTML = head(o.table ? 'Table ' + o.table.slice(1) : TYPES[o.type] + ' · Token ' + o.kot, (agg ? 'Paid online' : pf ? 'Pay before pickup' : 'Pay after eating') + ' · started ' + hm(o.createdAt) + (o.parent ? ' · add-on' : ''), o.kot)
     + (pf || o.type === 'careat' ? `<div class="cname"><label>${agg ? 'Order ID / name' : isCar(o.type) ? 'Car number / name' : 'Customer name'}<input id="cname" maxlength="40" value="${esc(o.custName || '')}" placeholder="${agg ? 'e.g. ' + TYPES[o.type] + ' #4521 or Rahul' : isCar(o.type) ? 'e.g. White Swift DL3C 1234' : 'Who will pick it up? e.g. Rahul (sent by Amit)'}" autocomplete="off"></label></div>` : '')
-    + `<div class="lines">${groups.map(([k, ls]) => ls.map(l => `<div class="line"><div class="nm">${esc(l.name)}<small>${lineBadge(l)}</small></div>
+    + `<div class="lines">${groups.map(([k, ls]) => ls.map(l => `<div class="line"><div class="nm">${esc(l.name)}<small>${lineBadge(l)}</small>${l.note ? `<span class="lnote">📝 ${esc(l.note)}</span>` : ''}${l.sentAt ? '' : `<button class="notebtn" data-act="lnote" data-l="${l.lid}">✎ ${l.note ? 'Edit note' : 'Add note'}</button>`}</div>
       <div class="qty"><button data-act="minus" data-l="${l.lid}" aria-label="less">−</button><span>${l.qty}</span><button data-act="plus" data-l="${l.lid}" aria-label="more">+</button></div><div class="r nowrap num">${rs(l.price * l.qty)}</div></div>`).join('')).join('') || '<div class="empty">Tap items on the menu to add them here.</div>'}</div>
     <div class="tot"><div class="row"><span>${itemsTxt(o)}</span><span class="num">${rs(t.sub)}</span></div><div class="row big"><span>Total</span><span class="num">${rs(t.net)}</span></div></div>
     ${pf ? `<div class="slipbtns"><button class="btn big ${unsent ? '' : 'light'}" data-act="sendkot" ${unsent ? '' : 'disabled'}>${anySent && unsent ? 'Send ADD-ON' : 'Send to kitchen'}</button>${agg
@@ -890,7 +894,7 @@ async function addItem(id, vi){
       }
       S.cur = o.id; S.draft = null;
     }
-    const l = o.lines.find(x => x.itemId === id && x.vlabel === vlabel && !x.sentAt);
+    const l = o.lines.find(x => x.itemId === id && x.vlabel === vlabel && !x.sentAt && !x.note);
     if (l) l.qty++; else o.lines.push({lid:uid(), itemId:id, vlabel, name:it.name + (vlabel ? ' (' + vlabel + ')' : ''), price:v.price, qty:1, station:it.station, extras:it.extras || [], sentAt:null, servedAt:null});
   });
   refreshOrder(); if (isMobile()) toast('+ ' + it.name + (vlabel ? ' (' + vlabel + ')' : ''));
@@ -918,7 +922,7 @@ function fireKOT(d, x){
   const lines = x.lines.filter(l => !l.sentAt); if (!lines.length) return null;
   const now = Date.now(); const n = (x.kotCount || 0) + 1; x.kotCount = n;
   lines.forEach(l => l.sentAt = now);
-  const snap = lines.map(l => ({name:l.name, qty:l.qty, station:l.station, extras:l.extras || []}));
+  const snap = lines.map(l => ({name:l.name, qty:l.qty, station:l.station, extras:l.extras || [], note:l.note || ''}));
   x.kots = x.kots || []; x.kots.push({n, at:now, lines:snap});
   if (x.parent){ const p = d.orders.find(z => z.id === x.parent); if (p) p.kotCount = Math.max(p.kotCount || 1, n); }
   return {n, lines:snap};
@@ -1602,6 +1606,18 @@ const ACT = {
   msec: e => { S.msec = e.dataset.s; viewMenu(); },
   saveitem: e => saveItem(e.dataset.id), delitem: e => delItem(e.dataset.id), additem: addMenuItem,
   markseen: async () => { await Store.tx(d => d.settings.alertsSeenAt = Date.now()); closeDrawer(); render(); },
+  lnote: e => { const o = curOrder(), l = o && o.lines.find(x => x.lid === e.dataset.l); if (!l) return;
+    const Q = ['No onion','No garlic','No cabbage (patta gobi)','No capsicum','No cauliflower (gobhi)','No tomato','Jain (no onion-garlic)','Less spicy','Extra spicy','Less oil','Extra gravy','Dry'];
+    modal(`<h2>Note for ${esc(l.name)}</h2><p class="mut" style="margin-top:0">Tap to add, or type. It prints on the kitchen KOT.</p><div class="qchips">${Q.map(q => `<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      <label style="display:block;margin-top:12px;font-weight:700">Note<input id="lnv" maxlength="100" value="${esc(l.note || '')}" placeholder="e.g. No onion, less spicy" style="font-size:18px;margin-top:6px"></label>
+      <div class="actions">${l.note ? '<button class="btn ghost" id="lnclr" style="color:var(--red)">Remove note</button>' : ''}<span class="sp"></span><button class="btn light" data-act="close">Back</button><button class="btn gold" id="lnok">Save note</button></div>`, m => {
+      const inp = m.querySelector('#lnv');
+      m.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const cur = inp.value.split(',').map(x => x.trim()).filter(Boolean), q = b.dataset.q; inp.value = (cur.includes(q) ? cur.filter(x => x !== q) : cur.concat(q)).join(', '); inp.focus(); });
+      const save = async v => { await Store.tx(d => { const x = d.orders.find(z => z.id === o.id), y = x && x.lines.find(z => z.lid === l.lid); if (y && !y.sentAt){ if (v) y.note = v; else delete y.note; } }); closeModal(); renderSlip(); };
+      m.querySelector('#lnok').onclick = guard(() => save(inp.value.trim().slice(0, 100)));
+      const c = m.querySelector('#lnclr'); if (c) c.onclick = guard(() => save(''));
+      setTimeout(() => inp.focus(), 50);
+    }); },
   sttab: e => { S.stTab = e.dataset.t; viewStaffing(); }, stadd: () => staffForm(null), stedit: e => staffForm((Store.data.staff || []).find(x => x.id === e.dataset.id)),
   statt: async e => { await stMark(e.dataset.id, e.dataset.v); },
   stallp: (async () => { const date = S.stDate, list = staffList().filter(x => !x.joined || x.joined <= date); await Store.tx(d => { d.att = d.att || {}; const a = d.att[date] = d.att[date] || {}; list.forEach(x => { if (!a[x.id]) a[x.id] = 'P'; }); }); toast('Everyone not marked is now Present ✔'); viewStaffing(); }),
