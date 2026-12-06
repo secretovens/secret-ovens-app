@@ -7,8 +7,8 @@
 <title>Secret Ovens · Order Online · Shastri Nagar, Ghaziabad</title>
 <meta name="description" content="Order pure-veg tandoori chaap, momos, Indo-Chinese and North Indian food directly from Secret Ovens, Shastri Nagar, Ghaziabad. No platform fee, menu prices.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="app-icon-apple.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -28,7 +28,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .hero{position:relative;overflow:hidden;color:#EFE9D8;background:radial-gradient(90% 70% at 90% 20%,#1F6B4F 0,rgba(31,107,79,0) 60%),linear-gradient(170deg,#0F4232,#0A2D22 70%,#082219);padding:calc(18px + env(safe-area-inset-top)) 18px 0}
 @media(min-width:720px){.hero{border-radius:0 0 28px 28px}}
 .top{display:flex;align-items:center;gap:12px;position:relative;z-index:2}
-.logo{width:52px;height:52px;border-radius:15px;flex:none;background:#0A2D22;border:1.5px solid rgba(240,212,138,.45);display:grid;place-items:center;overflow:hidden}
+.logo{width:52px;height:52px;border-radius:15px;flex:none;background:#fff;border:1.5px solid rgba(240,212,138,.7);display:grid;place-items:center;overflow:hidden}
 .logo img{width:44px;height:44px}
 .brand{font:900 19px/1 'Cinzel',serif;letter-spacing:1.6px;color:var(--goldl)}
 .brand small{display:block;font:600 11.5px/1.4 'Manrope',sans-serif;letter-spacing:.4px;color:#B9CCC1;margin-top:5px}
@@ -253,7 +253,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 <div class="wrap">
 <header class="hero">
 <div class="top">
-<div class="logo"><img src="logo-gold.png" alt="" width="44" height="44"></div>
+<div class="logo"><img src="logo-bw.png" alt="Secret Ovens" width="44" height="44"></div>
 <div class="brand">SECRET OVENS<small>Good Food, Good Mood</small></div>
 <span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span>
 </div>
@@ -264,7 +264,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 </header>
 <div id="demoNote" class="demo hide"><b>Preview mode:</b> this is a demo. No payment is taken and no order reaches the kitchen.</div>
 <button type="button" class="trackBar hide" id="trackBar"><i class="dot"></i><span><b id="tbT">Your order</b><span id="tbS"></span></span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
-<button type="button" class="installBar hide" id="installBar"><img src="icon-192.png" alt=""><span><b>Get the Secret Ovens app</b>Order in 2 taps · track your food live</span><em>Install</em></button>
+<button type="button" class="installBar hide" id="installBar"><img src="app-icon-192.png" alt=""><span><b>Get the Secret Ovens app</b>Order in 2 taps · track your food live</span><em>Install</em></button>
 <div id="notice"></div>
 <div class="mode" role="tablist" aria-label="How you get your food">
 <button type="button" data-mode="self"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Takeaway<small>I'll come &amp; collect</small></span></button>
@@ -543,7 +543,7 @@ async function rzpPay(r, body){
   try{ await loadScript('https://checkout.razorpay.com/v1/checkout.js'); }catch(e){ return {ok:false, msg:'Payment page could not open. Check your internet and try again.'}; }
   return new Promise(resolve => {
     let done = false;
-    const rp = new window.Razorpay({key:r.rzp.key, order_id:r.rzp.order_id, amount:r.rzp.amount, currency:'INR', name:'Secret Ovens', description:'Order ' + r.id, image:new URL('icon-192.png', location.href).href,
+    const rp = new window.Razorpay({key:r.rzp.key, order_id:r.rzp.order_id, amount:r.rzp.amount, currency:'INR', name:'Secret Ovens', description:'Order ' + r.id, image:new URL('app-icon-192.png', location.href).href,
       prefill:{name:body.name, contact:'+91' + body.phone}, theme:{color:'#0E3B2C'}, notes:{order:r.id},
       config:{display:{preferences:{show_default_blocks:true}, sequence:[payM === 'rzp_card' ? 'block.card' : 'block.upi'], blocks:{card:{name:'Cards', instruments:[{method:'card'}]}, upi:{name:'UPI', instruments:[{method:'upi'}]}}}},
       handler: async resp => { done = true; try{ const v = await postJSON(API, {a:'rzp_verify', id:r.id, t:r.t, payment_id:resp.razorpay_payment_id, order_id:resp.razorpay_order_id, signature:resp.razorpay_signature}); resolve(v.ok ? {ok:true} : {ok:false, msg:'We could not confirm the payment. If money was deducted, call ' + REST.phone + ' with order no. ' + r.id + '.'}); }
@@ -611,7 +611,7 @@ function finishTrack(){ active = null; last = null; store.del('so_active'); trac
 function beep(){ try{ const A = new (window.AudioContext || window.webkitAudioContext)(), t = A.currentTime; [[784, 0], [1047, .18], [1319, .36]].forEach(([f, d]) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.4, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + .35); o.connect(g).connect(A.destination); o.start(t + d); o.stop(t + d + .4); }); }catch(e){} }
 function alertUser(title, body){
   beep(); if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
-  try{ if ('Notification' in window && Notification.permission === 'granted'){ if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, {body, icon:'icon-192.png', badge:'icon-192.png', tag:'so-order'})); else new Notification(title, {body, icon:'icon-192.png'}); } }catch(e){}
+  try{ if ('Notification' in window && Notification.permission === 'granted'){ if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, {body, icon:'app-icon-192.png', badge:'app-icon-192.png', tag:'so-order'})); else new Notification(title, {body, icon:'app-icon-192.png'}); } }catch(e){}
 }
 function notifyChange(o){
   const key = active.id + ':' + o.st; if (alerted[key]) return; alerted[key] = 1; store.set('so_alerted', alerted);
@@ -722,7 +722,7 @@ function drawInstall(){
   else if (inApp) body = `<div class="ist"><i>1</i><span>Tap <kbd>⋮</kbd> or <kbd>•••</kbd> at the top and choose <kbd>Open in browser</kbd> (${ios ? 'Safari' : 'Chrome'}).</span></div><div class="ist"><i>2</i><span>Then tap <b>Install</b> on the yellow bar.</span></div>`;
   else if (ios) body = (safari ? '' : '<p class="tiny" style="margin:0 0 6px;font-size:13.5px"><b>Open this page in Safari first</b> — iPhone can add apps to the home screen only from Safari.</p>') + `<div class="ist"><i>1</i><span>Tap the <kbd>Share</kbd> button <svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-3px"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> at the bottom of Safari.</span></div><div class="ist"><i>2</i><span>Scroll down and tap <kbd>Add to Home Screen</kbd>.</span></div><div class="ist"><i>3</i><span>Tap <kbd>Add</kbd>. The Secret Ovens icon appears on your home screen.</span></div>`;
   else body = `<div class="ist"><i>1</i><span>Tap <kbd>⋮</kbd> at the top right of Chrome.</span></div><div class="ist"><i>2</i><span>Tap <kbd>Install app</kbd> or <kbd>Add to Home screen</kbd>.</span></div><div class="ist"><i>3</i><span>Tap <kbd>Install</kbd>. The Secret Ovens icon appears on your home screen.</span></div>`;
-  $('inPanel').innerHTML = `<div class="ph2"><h4>Install Secret Ovens<small>Free · order in 2 taps next time</small></h4><button class="ic" data-close="inSheet" aria-label="Close">${icX}</button></div><div class="optHead"><img src="icon-192.png" alt=""><div><b>Secret Ovens</b><span class="tiny">Pure veg · Shastri Nagar, Ghaziabad</span></div></div><div class="pb"><div class="card">${body}</div><button class="ghost" data-close="inSheet">Maybe later</button></div>`;
+  $('inPanel').innerHTML = `<div class="ph2"><h4>Install Secret Ovens<small>Free · order in 2 taps next time</small></h4><button class="ic" data-close="inSheet" aria-label="Close">${icX}</button></div><div class="optHead"><img src="app-icon-192.png" alt="" style="border:1px solid var(--line)"><div><b>Secret Ovens</b><span class="tiny">Pure veg · Shastri Nagar, Ghaziabad</span></div></div><div class="pb"><div class="card">${body}</div><button class="ghost" data-close="inSheet">Maybe later</button></div>`;
 }
 function openInstall(){ drawInstall(); $('inSheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
 async function doInstall(){ if (!deferredPrompt) return; deferredPrompt.prompt(); try{ const c = await deferredPrompt.userChoice; if (c.outcome === 'accepted') store.set('so_installed', 1); }catch(e){} deferredPrompt = null; installUI(); closeSheet('inSheet'); }
