@@ -745,9 +745,11 @@ function viewFloor(){
     /* v2.7: portion first, then filling, then dish — e.g. "Half Veg Steam Momos", "Full Dal Makhani" */
     const w = v ? v.split(/\s+/) : [], pi = w.findIndex(x => /^(half|full|qtr|quarter)$/i.test(x)), por = pi >= 0 ? w[pi] : '', rest = w.filter((x, i) => i !== pi).join(' ');
     return (por ? `<b class="szt">${esc(por)}</b> ` : '') + esc((rest ? rest + ' ' : '') + base); };
-  const ilist = o => { const word = SERVED_TYPE(o.type) ? 'served' : 'ready'; return `<ul class="ilist">${o.lines.map(l => !l.sentAt
-      ? `<li class="ns"><i class="dot d-${l.station}"></i><b>${l.qty} ×</b><span title="${esc(l.name)}">${lnm(l)}${l.note ? `<i class="lnt">📝 ${esc(l.note)}</i>` : ''}</span><em>not sent</em></li>`
-      : `<li class="tap ${l.servedAt ? 'done' : ''}" data-act="fserve" data-o="${o.id}" data-l="${l.lid}" title="Tap to mark ${word}"><i class="dot d-${l.station}"></i><b>${l.qty} ×</b><span title="${esc(l.name)}">${lnm(l)}${l.note ? `<i class="lnt">📝 ${esc(l.note)}</i>` : ''}</span><em>${l.servedAt ? (o.type === 'dine' ? '✔' : '✔ ' + word) : '⏳' + (o.type === 'dine' ? '' : ' ' + mins(l.sentAt) + 'm')}</em></li>`).join('')}</ul>`; };
+  /* v2.18: same dish shows as one row on the main screen too (e.g. 1 sent + 1 new = 2 Butter Roti) */
+  const ilist = o => { const word = SERVED_TYPE(o.type) ? 'served' : 'ready'; return `<ul class="ilist">${mergeLines(o.lines).map(g => { const l = g.main, q = g.lines.reduce((a, x) => a + x.qty, 0), sent = g.lines.filter(x => x.sentAt), unQ = g.lines.filter(x => !x.sentAt).reduce((a, x) => a + x.qty, 0), nt = l.note ? `<i class="lnt">📝 ${esc(l.note)}</i>` : '';
+      if (!sent.length) return `<li class="ns"><i class="dot d-${l.station}"></i><b>${q} ×</b><span title="${esc(l.name)}">${lnm(l)}${nt}</span><em>not sent</em></li>`;
+      const done = sent.every(x => x.servedAt), wait = sent.filter(x => !x.servedAt), since = wait.length ? Math.min(...wait.map(x => x.sentAt)) : 0;
+      return `<li class="tap ${done && !unQ ? 'done' : ''}" data-act="fserveg" data-o="${o.id}" data-ls="${sent.map(x => x.lid).join(',')}" title="Tap to mark ${word}"><i class="dot d-${l.station}"></i><b>${q} ×</b><span title="${esc(l.name)}">${lnm(l)}${nt}</span><em>${unQ ? '+' + unQ + ' not sent' : done ? (o.type === 'dine' ? '✔' : '✔ ' + word) : '⏳' + (o.type === 'dine' ? '' : ' ' + mins(since) + 'm')}</em></li>`; }).join('')}</ul>`; };
   const pcard = o => { const m = mins(o.paidAt), late = m >= 20; return `<div class="rcard pcard ${late ? 'late' : ''} ${o.lines.every(l => l.servedAt) ? 'allready' : ''}" style="--c:${TYPE_COLOR[o.type]}"><div><b>${esc(TYPES[o.type])} · Token ${o.kot}</b> <i class="b paidtag">PAID</i>${o.custName ? `<div class="cn">👤 ${esc(o.custName)}</div>` : ''}${o.parent ? ' <i class="b gold">add-on</i>' : ''}
       <div class="meta">${rs(total(o).net)} · ${itemsTxt(o)} · <span class="pm ${late ? 'lt' : ''}">⏳ ${m} min</span>${o.phone ? ' · ' + esc(o.phone) : ''}</div></div>
       ${ilist(o)}<div class="pbtns"><button class="btn sm light" data-act="parcel" data-id="${o.id}">Items / add</button>${o.lines.every(l => l.servedAt) ? `<button class="btn sm handbtn" data-act="handed" data-id="${o.id}">Handed over ✔</button>` : `<button class="btn sm light" disabled title="Tap each item when it is ready">Mark all ready first</button>`}</div></div>`; };
@@ -1607,6 +1609,7 @@ const ACT = {
   plus: e => changeQty(e.dataset.l, 1), minus: e => changeQty(e.dataset.l, -1),
   serve: e => toggleServe(e.dataset.l),
   fserve: async e => { const oid = e.dataset.o, lid = e.dataset.l; await Store.tx(d => { const x = d.orders.find(z => z.id === oid); const l = x && x.lines.find(z => z.lid === lid); if (l && l.sentAt) l.servedAt = l.servedAt ? null : Date.now(); }); if (S.view === 'floor') viewFloor(); }, servedall: servedAll,
+  fserveg: async e => { const oid = e.dataset.o, ids = e.dataset.ls.split(','); await Store.tx(d => { const x = d.orders.find(z => z.id === oid); if (!x) return; const ls = x.lines.filter(z => ids.includes(z.lid) && z.sentAt), on = ls.some(z => !z.servedAt), now = Date.now(); ls.forEach(z => z.servedAt = on ? (z.servedAt || now) : null); }); if (S.view === 'floor') viewFloor(); },
   sendkot: sendKOT, reprintkot: reprintKOT, bill: openBill, cancelorder: cancelOrder,
   viewbill: e => showBill(e.dataset.id), cancelbill: e => cancelBill(e.dataset.id), addon: e => startAddon(e.dataset.id),
   irange: e => { S.itemRange = +e.dataset.n; viewReports(); }, isort: e => { S.itemSort = e.dataset.s; viewReports(); },
