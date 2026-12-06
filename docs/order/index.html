@@ -28,10 +28,13 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .hero{position:relative;overflow:hidden;color:#EFE9D8;background:radial-gradient(90% 70% at 90% 20%,#1F6B4F 0,rgba(31,107,79,0) 60%),linear-gradient(170deg,#0F4232,#0A2D22 70%,#082219);padding:calc(18px + env(safe-area-inset-top)) 18px 0}
 @media(min-width:720px){.hero{border-radius:0 0 28px 28px}}
 .top{display:flex;align-items:center;gap:12px;position:relative;z-index:2}
-.logo{width:52px;height:52px;border-radius:15px;flex:none;background:#fff;border:1.5px solid rgba(240,212,138,.7);display:grid;place-items:center;overflow:hidden}
-.logo img{width:44px;height:44px}
-.brand{font:900 19px/1 'Cinzel',serif;letter-spacing:1.6px;color:var(--goldl)}
-.brand small{display:block;font:600 11.5px/1.4 'Manrope',sans-serif;letter-spacing:.4px;color:#B9CCC1;margin-top:5px}
+.logo{width:62px;height:62px;border-radius:50%;flex:none;background:#fff;border:3px solid var(--gold);box-shadow:0 0 0 4px rgba(201,162,58,.18),0 8px 18px rgba(0,0,0,.35);display:grid;place-items:center;overflow:hidden}
+.logo img{width:46px;height:46px}
+.brand{font:900 clamp(16px,4.6vw,20px)/1 'Cinzel',serif;letter-spacing:1.4px;color:var(--goldl);white-space:nowrap}
+.ribbon{display:inline-block;white-space:nowrap;margin-top:7px;margin-left:6px;font:800 9.5px/1 'Manrope',sans-serif;letter-spacing:1px;color:#fff;background:linear-gradient(180deg,#B8652F,#93471B);padding:5px 10px 5px;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.ribbon::before,.ribbon::after{content:"";position:absolute;top:0;bottom:0;width:8px;background:inherit}
+.ribbon::before{left:-6px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,45% 50%)}.ribbon::after{right:-6px;clip-path:polygon(0 0,100% 0,55% 50%,100% 100%,0 100%)}
+.best{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;letter-spacing:.3px;color:#8A4B0E;background:#FFF1DC;border:1px solid #F3D3A4;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:1px}
 .stat{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;padding:7px 12px;border-radius:99px;background:rgba(18,128,74,.25);border:1px solid rgba(110,220,160,.35);white-space:nowrap}
 .stat i{width:8px;height:8px;border-radius:50%;background:#6EE7A6;box-shadow:0 0 0 4px rgba(110,231,166,.2)}
 .stat.closed{background:rgba(194,55,43,.22);border-color:rgba(255,140,120,.35)}.stat.closed i{background:#FF8A78;box-shadow:0 0 0 4px rgba(255,138,120,.2)}
@@ -104,16 +107,16 @@ h3 em{font-style:normal;letter-spacing:.2px;text-transform:none;color:var(--mute
 .dish:last-child{border-bottom:0}
 .dish.out{opacity:.55}
 .di{flex:1;display:flex;flex-direction:column}
-.dn{font-weight:800;font-size:16px;line-height:1.3;margin:6px 0 3px;letter-spacing:-.2px}
+.dn{font-weight:800;font-size:16.5px;line-height:1.3;margin:7px 0 4px;letter-spacing:-.2px}
 .dp{font-weight:800;font-size:15px}.dp small{color:var(--mute);font-weight:600;font-size:12.5px}
 .dd{font-size:13px;color:var(--mute);margin-top:5px;line-height:1.45}
 .th{width:124px;flex:none;position:relative;padding-bottom:18px}
-.pic{width:124px;height:116px;border-radius:20px;overflow:hidden;background:linear-gradient(150deg,#F3E7CF,#E7D6B4);display:grid;place-items:center;position:relative}
+.pic{width:124px;height:116px;border-radius:20px;overflow:hidden;box-shadow:0 6px 16px rgba(14,59,44,.14);background:linear-gradient(150deg,#F3E7CF,#E7D6B4);display:grid;place-items:center;position:relative}
 .pic img{width:100%;height:100%;object-fit:cover;display:block}
 .pic .ph{font:900 26px 'Cinzel',serif;color:rgba(14,59,44,.35)}
 .soldout{position:absolute;inset:auto 0 0 0;background:rgba(18,26,22,.78);color:#fff;font-size:11px;font-weight:800;text-align:center;padding:4px;letter-spacing:.5px}
 .aw{position:absolute;left:12px;right:12px;bottom:0}
-.add{width:100%;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ok);font-weight:800;font-size:14px;letter-spacing:.8px;box-shadow:0 6px 14px rgba(0,0,0,.1)}
+.add{width:100%;height:38px;border-radius:11px;border:1.5px solid var(--ok);background:#fff;color:var(--ok);font-weight:900;font-size:14.5px;letter-spacing:1px;box-shadow:0 6px 14px rgba(18,128,74,.18)}
 .add:disabled{color:var(--mute);box-shadow:none;cursor:not-allowed}
 .add.sm{width:auto;padding:0 16px;height:34px;box-shadow:none;border-color:var(--ok)}
 .step{display:flex;align-items:center;justify-content:space-between;height:38px;border-radius:11px;background:var(--ok);color:#fff;box-shadow:0 6px 14px rgba(18,128,74,.28)}
@@ -254,7 +257,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 <header class="hero">
 <div class="top">
 <div class="logo"><img src="logo-bw.png" alt="Secret Ovens" width="44" height="44"></div>
-<div class="brand">SECRET OVENS<small>Good Food, Good Mood</small></div>
+<div class="brand">SECRET OVENS<br><span class="ribbon">GOOD FOOD, GOOD MOOD</span></div>
 <span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span>
 </div>
 <div class="heroPics" aria-hidden="true"><img src="img/malai-chaap.webp" alt=""><img src="img/veg-tandoori-momos.webp" alt=""></div>
@@ -423,7 +426,7 @@ function ctrl(it, small){
 function picHTML(it){ const src = photo(it.n); return `<div class="pic">${src ? `<img src="${src}" alt="${esc(it.n)}" loading="lazy" width="124" height="116">` : `<span class="ph">SO</span>`}${it.a === false ? '<span class="soldout">SOLD OUT TODAY</span>' : ''}</div>`; }
 function dishHTML(it){
   const sub = it.d ? esc(it.d) : (it.v || []).length > 1 ? it.v.slice(0, 3).map(v => esc(vlNice(v[0])) + ' ' + rs(v[1])).join(' · ') + (it.v.length > 3 ? ' · more' : '') : '';
-  return `<div class="dish${it.a === false ? ' out' : ''}"><div class="di">${vm}<div class="dn">${esc(it.n)}</div><div class="dp">${priceLine(it)}</div>${sub ? `<div class="dd">${sub}</div>` : ''}</div><div class="th">${picHTML(it)}<div class="aw" data-c="${esc(it.id)}">${ctrl(it)}</div></div></div>`;
+  return `<div class="dish${it.a === false ? ' out' : ''}"><div class="di"><span>${vm}${SIG.includes(it.n) ? '<span class="best">★ Bestseller</span>' : ''}</span><div class="dn">${esc(it.n)}</div><div class="dp">${priceLine(it)}</div>${sub ? `<div class="dd">${sub}</div>` : ''}</div><div class="th">${picHTML(it)}<div class="aw" data-c="${esc(it.id)}">${ctrl(it)}</div></div></div>`;
 }
 function renderMenu(){
   const s = q.trim().toLowerCase(); let h = '';
@@ -524,11 +527,12 @@ function renderCO(){
       ${isPhone ? '<details class="more"><summary>Pay from another phone (QR code)</summary>' : ''}<div class="qrw"><div class="qrbox" id="qr"><span class="tiny">Loading QR…</span></div><div class="tiny" style="margin-top:10px">Scan with any UPI app · ${rs(amt)} is filled in</div></div>${isPhone ? '</details>' : ''}
       <div class="upiid">${esc(cfg.upi)}<button data-copy="${esc(cfg.upi)}">Copy UPI ID</button></div>
       <p class="tiny" style="margin:8px 0 0;text-align:center">Paying manually? Send exactly <b>${rs(amt)}</b> and write <b>${payId}</b> in the note.</p></div>
-      <div class="card"><h5>2 · Place your order</h5><label class="f" for="utr" style="margin-top:0">UPI reference no. <span class="tiny">(optional — helps us confirm faster)</span></label><input class="in" id="utr" inputmode="numeric" maxlength="22" placeholder="12-digit UTR / transaction ID" autocomplete="off">
+      <div class="card"><h5>2 · Enter your UPI reference number</h5><label class="f" for="utr" style="margin-top:0">12-digit UPI ref. no. / UTR <span style="color:var(--err)">*</span></label><input class="in" id="utr" inputmode="numeric" maxlength="12" placeholder="e.g. 434512345678" autocomplete="off"><div class="err" id="eutr"></div>
+      <p class="tiny" style="margin:6px 0 0">After paying, open the payment in Google Pay / PhonePe / Paytm → copy the <b>UPI Ref No.</b> (12 digits) and paste it here. Orders without payment are not accepted.</p>
       <ol class="howpay"><li>We check your payment (usually within 2 minutes)</li><li>Your order goes to the kitchen and you see the ready time</li><li>${mode === 'rider' ? 'We tell you exactly when to book your rider' : 'We tell you when to leave'}</li></ol></div>`; }
   else if (payM === 'cash') detail = `<div class="card"><h5>💵 Pay when you collect</h5><p class="tiny" style="margin:0;font-size:14px">Pay <b>${rs(amt)}</b> at the counter in cash or UPI when you pick up. Please collect within 30 minutes of the ready time.</p><ol class="howpay"><li>We accept your order (usually within 2 minutes)</li><li>You see the ready time and we tell you when to leave</li><li>Say order no. <b>${payId}</b> at the counter, pay and collect</li></ol></div>`;
   else if (payM) detail = `<div class="card"><h5>🔒 Secure payment by Razorpay</h5><p class="tiny" style="margin:0;font-size:14px">${payM === 'rzp_card' ? 'Pay with any Visa, Mastercard or RuPay credit or debit card.' : 'Pay with any UPI app.'} Your payment is confirmed instantly — the kitchen starts as soon as we accept.</p></div>`;
-  const btn = payM === 'upi' ? `<span>I've paid · Place order</span><span class="amt2">${rs(amt)}</span>` : payM === 'cash' ? `<span>Place order · pay at counter</span><span class="amt2">${rs(amt)}</span>` : `<span>Pay ${rs(amt)} securely</span>`;
+  const btn = payM === 'upi' ? `<span>Confirm payment · Place order</span><span class="amt2">${rs(amt)}</span>` : payM === 'cash' ? `<span>Place order · pay at counter</span><span class="amt2">${rs(amt)}</span>` : `<span>Pay ${rs(amt)} securely</span>`;
   p.innerHTML = head('Payment', 'Order ' + payId) + `<div class="pb">
     <div class="payHead"><div><span>Amount</span><b>${rs(amt)}</b><span>${lines().reduce((a, l) => a + l.q, 0)} items · ${mode === 'rider' ? 'your rider picks up' : 'takeaway — you collect'}</span></div><span class="lock"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Direct to restaurant</span></div>
     ${M.length ? `<div class="card"><h5>How would you like to pay?</h5>${M.map(m => `<label class="radio"><input type="radio" name="pay" value="${m[0]}"${m[0] === payM ? ' checked' : ''}><span style="display:flex;gap:10px;align-items:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--em);flex:none">${ico[m[3]]}</svg><span>${m[1]}<small class="tiny" style="display:block;font-weight:600">${m[2]}</small></span></span></label>`).join('')}
@@ -566,15 +570,19 @@ function openCO(){ step = 1; coErr = ''; renderCO(); $('coSheet').classList.add(
 function closeSheet(id){ $(id).classList.remove('on'); if (!document.querySelector('.sheet.on')) document.body.style.overflow = ''; if (id === 'optSheet') opt = null; refresh(); }
 async function place(){
   if (placing) return; const L = lines(); if (!L.length) return;
+  const utrIn = ($('utr') && $('utr').value.replace(/\D/g, '')) || '';
+  if (payM === 'upi' && !/^\d{12}$/.test(utrIn)){ if ($('eutr')) $('eutr').textContent = 'Pay first, then enter the 12-digit UPI reference number (UTR) from your UPI app.'; if ($('utr')) $('utr').focus(); return; }
   placing = true; coErr = ''; renderCO();
   const pay = payM === 'cash' ? 'cash' : payM === 'upi' ? 'upi' : 'rzp';
-  const body = {a:'order', pay, id:payId, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:($('utr') && $('utr').value.replace(/\W/g, '')) || '', total:subT(),
+
+  const body = {a:'order', pay, id:payId, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:subT(),
     items:L.map(l => ({id:l.it.id, n:l.it.n, vl:l.vl, q:l.q, note:l.note}))};
   try{
     let r;
     if (DEMO){ await new Promise(ok => setTimeout(ok, 900)); r = {ok:true, id:payId, t:'demo', prep:cartPrep(), total:body.total}; demoStart(body, r); }
     else r = await postJSON(API, body);
     if (r.ok && r.rzp){ const res = await rzpPay(r, body); if (!res.ok){ coErr = res.msg; placing = false; payId = null; renderCO(); return; } }
+    if (!r.ok && r.error === 'utr'){ placing = false; renderCO(); if ($('utr')) $('utr').value = utrIn; if ($('eutr')) $('eutr').textContent = r.msg; return; }
     if (!r.ok){
       coErr = r.msg || ({details:'Please check your name and mobile number.', empty:'Your cart is empty.', busy:'Please try again in a minute.', closed:'We are not taking orders right now.'})[r.error] || 'Could not place the order. Please try again.';
       if (r.error === 'price' || r.error === 'menu'){ await loadMenu(); step = 1; }
