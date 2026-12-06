@@ -168,7 +168,7 @@ function placeOrder_(b) {
   if (pay === "upi" && !cfg.upi) return { ok: false, error: "pay", msg: "UPI is not available right now." };
   // direct UPI: the 12-digit UPI reference (UTR) is required, and one UTR can be used only once
   const utr = String(b.utr || "").replace(/\D/g, "");
-  if (pay === "upi" && !/^\d{12}$/.test(utr)) return { ok: false, error: "utr", msg: "Please pay first, then enter the 12-digit UPI reference number from your UPI app." };
+  // (owner, 6 Dec 2026: UTR is optional — the counter checks the UPI app before Accept)
   if (pay === "rzp" && !(getVal_(ROW.rzpId) && getVal_(ROW.rzpSecret))) return { ok: false, error: "pay", msg: "Card payment is not available right now." };
   if (Number(b.total) !== total) return { ok: false, error: "price", total: total, msg: "Prices were updated. Please check your cart." };
   if (total < (Number(cfg.minOrder) || 0)) return { ok: false, error: "min", msg: "Minimum order is ₹" + cfg.minOrder };
@@ -179,7 +179,7 @@ function placeOrder_(b) {
     const from = Math.max(2, n - 300), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues();
     let mine = 0, all = 0;
     let dup = false;
-    rows.forEach(function (r) { if (String(r[C.st]) === "new") { all++; if (String(r[C.phone]).replace(/^'/, "") === phone) mine++; } if (pay === "upi" && String(r[C.utr]).replace(/\D/g, "") === utr) dup = true; });
+    rows.forEach(function (r) { if (String(r[C.st]) === "new") { all++; if (String(r[C.phone]).replace(/^'/, "") === phone) mine++; } if (pay === "upi" && utr.length === 12 && String(r[C.utr]).replace(/\D/g, "") === utr) dup = true; });
     if (dup) return { ok: false, error: "utr", msg: "This UPI reference number was already used for another order." };
     if (mine >= 3 || all >= 25) return { ok: false, error: "busy", msg: "You already have orders waiting. Please call us." };
   }

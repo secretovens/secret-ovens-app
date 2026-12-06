@@ -1,6 +1,6 @@
 /* Secret Ovens order app — keeps the app shell and dish photos on the phone so it opens fast.
    Orders, menu prices and order status always come live from the internet (never cached here). */
-const V = 'so-order-v4';
+const V = 'so-order-v5';
 const SHELL = ['./', './index.html', './config.js', './menu-fallback.js', './logo-bw.png', './app-icon-192.png', './manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -35,11 +35,11 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .ribbon::before,.ribbon::after{content:"";position:absolute;top:0;bottom:0;width:8px;background:inherit}
 .ribbon::before{left:-6px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,45% 50%)}.ribbon::after{right:-6px;clip-path:polygon(0 0,100% 0,55% 50%,100% 100%,0 100%)}
 .best{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;letter-spacing:.3px;color:#8A4B0E;background:#FFF1DC;border:1px solid #F3D3A4;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:1px}
-.stat{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;padding:7px 12px;border-radius:99px;background:rgba(18,128,74,.25);border:1px solid rgba(110,220,160,.35);white-space:nowrap}
+.stat{display:inline-flex;margin-bottom:12px;align-items:center;gap:7px;font-size:12.5px;font-weight:800;padding:7px 12px;border-radius:99px;background:rgba(18,128,74,.25);border:1px solid rgba(110,220,160,.35);white-space:nowrap}
 .stat i{width:8px;height:8px;border-radius:50%;background:#6EE7A6;box-shadow:0 0 0 4px rgba(110,231,166,.2)}
 .stat.closed{background:rgba(194,55,43,.22);border-color:rgba(255,140,120,.35)}.stat.closed i{background:#FF8A78;box-shadow:0 0 0 4px rgba(255,138,120,.2)}
 .stat.busy{background:rgba(224,123,47,.22);border-color:rgba(255,190,120,.4)}.stat.busy i{background:#FFB36B;box-shadow:0 0 0 4px rgba(255,179,107,.2)}
-.hl{padding:24px 0 18px;position:relative;z-index:1;max-width:30rem}
+.hl{padding:20px 0 18px;position:relative;z-index:1;max-width:30rem}
 .hl h1{margin:0;font-size:clamp(30px,7.6vw,44px);line-height:1.05;font-weight:800;letter-spacing:-1.2px;color:#fff;text-wrap:balance}
 .hl h1 em{font-style:normal;color:var(--goldl)}
 .hl p{margin:10px 0 0;color:#BFD1C6;font-size:15px;max-width:34ch}
@@ -47,7 +47,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .heroPics img{position:absolute;border-radius:50%;object-fit:cover;box-shadow:0 14px 34px rgba(0,0,0,.45);border:3px solid rgba(240,212,138,.5)}
 .heroPics img:nth-child(1){width:150px;height:150px;right:30px;top:0}
 .heroPics img:nth-child(2){width:96px;height:96px;right:150px;top:96px}
-@media(max-width:430px){.heroPics{width:150px;height:150px;top:88px;right:-40px}.heroPics img:nth-child(1){width:118px;height:118px}.heroPics img:nth-child(2){width:72px;height:72px;right:118px;top:80px}.hl h1{max-width:9.5em}.hl p{max-width:22ch}}
+@media(max-width:430px){.heroPics{width:130px;height:150px;top:96px;right:-34px}.heroPics img:nth-child(1){width:112px;height:112px;right:20px}.heroPics img:nth-child(2){width:64px;height:64px;right:96px;top:92px}.hl h1{max-width:6.2em}.hl p{max-width:min(21ch,62vw)}}
 .perks{display:flex;flex-wrap:wrap;gap:6px;position:relative;z-index:2;padding:0 0 16px}
 .perk{font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;background:rgba(240,212,138,.12);color:var(--goldl);border:1px solid rgba(240,212,138,.25);white-space:nowrap}
 .infoStrip{position:relative;z-index:2;display:flex;justify-content:space-between;gap:10px;margin:0 -18px;padding:12px 18px;background:rgba(0,0,0,.24);font-size:12.5px;color:#C8D7CE;border-top:1px solid rgba(240,212,138,.14)}
@@ -258,11 +258,10 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 <div class="top">
 <div class="logo"><img src="logo-bw.png" alt="Secret Ovens" width="44" height="44"></div>
 <div class="brand">SECRET OVENS<br><span class="ribbon">GOOD FOOD, GOOD MOOD</span></div>
-<span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span>
 </div>
 <div class="heroPics" aria-hidden="true"><img src="img/malai-chaap.webp" alt=""><img src="img/veg-tandoori-momos.webp" alt=""></div>
-<div class="hl"><h1>Straight from our <em>ovens</em> to you.</h1><p>Tandoori chaap, momos, Indo-Chinese and North Indian — cooked fresh in Shastri Nagar.</p></div>
-<div class="perks"><span class="perk">₹0 platform fee</span><span class="perk">₹0 packaging</span><span class="perk">Menu prices</span><span class="perk">Takeaway or your own rider</span></div>
+<div class="hl"><span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span><h1>Cravings? <em>Sorted.</em></h1><p>Chaap, momos, Chinese &amp; more — made fresh, the way you love it.</p></div>
+<div class="perks"><span class="perk">₹0 platform fee</span><span class="perk">₹0 packaging</span><span class="perk">Offline prices</span><span class="perk">Takeaway or your own rider</span></div>
 <div class="infoStrip"><div><b><span class="vm"></span> Pure Veg</b>100% vegetarian</div><div><b id="hrs">1 – 10:45 PM</b>App orders</div><div><b>Shastri Nagar</b>SC-43, Ghaziabad</div></div>
 </header>
 <div id="demoNote" class="demo hide"><b>Preview mode:</b> this is a demo. No payment is taken and no order reaches the kitchen.</div>
@@ -378,8 +377,10 @@ const fillOf = vl => { const w = String(vl || '').split(/\s+/); return w.length 
 const vlNice = vl => String(vl || '').split(/\s+/).map(w => SHORT[w] || w).join(' · ');
 const canOrder = () => (DEMO || (API && isOpen)) && (DEMO || !!cfg.upi || !!cfg.rzp); /* every order is paid first (owner's rule) */
 function payMethods(){ const s = subT(), out = [];
-  if (DEMO || cfg.rzp){ out.push(['rzp_upi', 'UPI', 'Google Pay, PhonePe, Paytm, BHIM', 'upi']); out.push(['rzp_card', 'Credit / Debit card', 'Visa, Mastercard, RuPay', 'card']); }
-  else if (cfg.upi) out.push(['upi', 'UPI', 'Google Pay, PhonePe, Paytm, BHIM · scan or tap', 'upi']);
+  if (cfg.rzp) out.push(['rzp_upi', 'UPI', 'Google Pay, PhonePe, Paytm, BHIM', 'upi']);
+  else if (DEMO || cfg.upi) out.push(['upi', 'UPI', 'Google Pay, PhonePe, Paytm, BHIM', 'upi']);
+  if (DEMO || cfg.upi || window.SO_PAY_QR) out.push(['qr', 'QR code', 'Scan or save our QR and pay from any UPI app', 'qr']);
+  if (cfg.rzp) out.push(['rzp_card', 'Debit card', 'Visa, Mastercard, RuPay', 'card']);
   return out; }
 
 /* ================= shop status ================= */
@@ -518,28 +519,30 @@ function renderCO(){
   /* step 3: payment */
   const M = payMethods(); if (!M.find(m => m[0] === payM)) payM = M.length ? M[0][0] : null;
   if (!payId){ const t = ist(); payId = 'SO' + t.dd + t.mm + String(Math.floor(1000 + Math.random() * 9000)); }
-  const amt = s, ico = {upi:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z" fill="currentColor"/>', card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 10h19" stroke="currentColor" stroke-width="2.4"/>', cash:'<rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>'};
+  const amt = s, ico = {upi:'<rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 7l-3 5h3l-2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', qr:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3z" fill="currentColor"/>',card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 10h19" stroke="currentColor" stroke-width="2.4"/>', cash:'<rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>'};
   let detail = '';
   if (payM === 'upi'){ const link = upiLink(amt, payId), tail = link.slice('upi://pay?'.length);
     const appsHTML = isIOS ? `<div class="apps"><a class="app" href="gpay://upi/pay?${tail}"><i style="background:#4285F4">G</i>Google Pay</a><a class="app" href="phonepe://pay?${tail}"><i style="background:#5F259F">Pe</i>PhonePe</a><a class="app" href="paytmmp://pay?${tail}"><i style="background:#00B9F1">P</i>Paytm</a></div>`
-      : `<a class="cta" href="${link}" style="margin-top:4px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L4 14h7l-1 7 9-11h-7z" fill="currentColor"/></svg><span>Pay ${rs(amt)} with any UPI app</span></a>`;
-    detail = `<div class="card"><h5>1 · Pay ${rs(amt)} to Secret Ovens</h5>${isPhone ? appsHTML : ''}
-      ${isPhone ? '<details class="more"><summary>Pay from another phone (QR code)</summary>' : ''}<div class="qrw"><div class="qrbox" id="qr"><span class="tiny">Loading QR…</span></div><div class="tiny" style="margin-top:10px">Scan with any UPI app · ${rs(amt)} is filled in</div></div>${isPhone ? '</details>' : ''}
-      <div class="upiid">${esc(cfg.upi)}<button data-copy="${esc(cfg.upi)}">Copy UPI ID</button></div>
-      <p class="tiny" style="margin:8px 0 0;text-align:center">Paying manually? Send exactly <b>${rs(amt)}</b> and write <b>${payId}</b> in the note.</p></div>
-      <div class="card"><h5>2 · Enter your UPI reference number</h5><label class="f" for="utr" style="margin-top:0">12-digit UPI ref. no. / UTR <span style="color:var(--err)">*</span></label><input class="in" id="utr" inputmode="numeric" maxlength="12" placeholder="e.g. 434512345678" autocomplete="off"><div class="err" id="eutr"></div>
-      <p class="tiny" style="margin:6px 0 0">After paying, open the payment in Google Pay / PhonePe / Paytm → copy the <b>UPI Ref No.</b> (12 digits) and paste it here. Orders without payment are not accepted.</p>
-      <ol class="howpay"><li>We check your payment (usually within 2 minutes)</li><li>Your order goes to the kitchen and you see the ready time</li><li>${mode === 'rider' ? 'We tell you exactly when to book your rider' : 'We tell you when to leave'}</li></ol></div>`; }
+      : `<a class="cta" href="${link}" style="margin-top:4px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L4 14h7l-1 7 9-11h-7z" fill="currentColor"/></svg><span>Open UPI app · pay ${rs(amt)}</span></a>`;
+    detail = `<div class="card"><h5>Pay ${rs(amt)} by UPI</h5>${isPhone ? appsHTML : ''}
+      <div class="upiid" style="margin-top:12px">${esc(cfg.upi)}<button data-copy="${esc(cfg.upi)}">Copy UPI ID</button></div>
+      <p class="tiny" style="margin:10px 0 0">Or open any UPI app → <b>Pay to UPI ID</b> → paste the ID above → pay <b>${rs(amt)}</b>.<br>If your UPI app shows an error, choose <b>QR code</b> above.</p></div>`; }
+  else if (payM === 'qr'){
+    detail = `<div class="card"><h5>Pay ${rs(amt)} with our QR code</h5><div class="qrw"><div class="qrbox" id="qr" ${window.SO_PAY_QR ? 'style="padding:6px"' : ''}><span class="tiny">Loading QR…</span></div>
+      <div style="margin-top:12px;font-size:15px">Pay exactly <b style="font-size:22px">${rs(amt)}</b></div></div>
+      ${isPhone ? `<a class="cta em" id="saveQr" href="#" download="Secret-Ovens-QR.png" style="margin-top:12px">⬇ Save QR to gallery</a>
+      <ol class="howpay"><li>Tap <b>Save QR to gallery</b></li><li>Open Google Pay / PhonePe / Paytm → <b>Scan QR</b> → choose the photo from your gallery</li><li>Pay <b>${rs(amt)}</b>, then come back here and place your order</li></ol>` : '<p class="tiny" style="text-align:center;margin:10px 0 0">Scan with any UPI app on your phone.</p>'}
+      <div class="upiid">${esc(cfg.upi || '')}${cfg.upi ? `<button data-copy="${esc(cfg.upi)}">Copy UPI ID</button>` : ''}</div></div>`; }
   else if (payM === 'cash') detail = `<div class="card"><h5>💵 Pay when you collect</h5><p class="tiny" style="margin:0;font-size:14px">Pay <b>${rs(amt)}</b> at the counter in cash or UPI when you pick up. Please collect within 30 minutes of the ready time.</p><ol class="howpay"><li>We accept your order (usually within 2 minutes)</li><li>You see the ready time and we tell you when to leave</li><li>Say order no. <b>${payId}</b> at the counter, pay and collect</li></ol></div>`;
   else if (payM) detail = `<div class="card"><h5>🔒 Secure payment by Razorpay</h5><p class="tiny" style="margin:0;font-size:14px">${payM === 'rzp_card' ? 'Pay with any Visa, Mastercard or RuPay credit or debit card.' : 'Pay with any UPI app.'} Your payment is confirmed instantly — the kitchen starts as soon as we accept.</p></div>`;
-  const btn = payM === 'upi' ? `<span>Confirm payment · Place order</span><span class="amt2">${rs(amt)}</span>` : payM === 'cash' ? `<span>Place order · pay at counter</span><span class="amt2">${rs(amt)}</span>` : `<span>Pay ${rs(amt)} securely</span>`;
+  const btn = payM === 'upi' || payM === 'qr' ? `<span>I've paid · Place order</span><span class="amt2">${rs(amt)}</span>` : payM === 'cash' ? `<span>Place order · pay at counter</span><span class="amt2">${rs(amt)}</span>` : `<span>Pay ${rs(amt)} securely</span>`;
   p.innerHTML = head('Payment', 'Order ' + payId) + `<div class="pb">
     <div class="payHead"><div><span>Amount</span><b>${rs(amt)}</b><span>${lines().reduce((a, l) => a + l.q, 0)} items · ${mode === 'rider' ? 'your rider picks up' : 'takeaway — you collect'}</span></div><span class="lock"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Direct to restaurant</span></div>
     ${M.length ? `<div class="card"><h5>How would you like to pay?</h5>${M.map(m => `<label class="radio"><input type="radio" name="pay" value="${m[0]}"${m[0] === payM ? ' checked' : ''}><span style="display:flex;gap:10px;align-items:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--em);flex:none">${ico[m[3]]}</svg><span>${m[1]}<small class="tiny" style="display:block;font-weight:600">${m[2]}</small></span></span></label>`).join('')}
       <p class="tiny" style="margin:6px 0 10px">All orders are paid in advance — the kitchen starts only after payment, so your food is fresh and ready on time.</p></div>` : '<div class="errbox">Online payment is not available right now. Please call us.</div>'}
-    ${detail}${coErr ? `<div class="errbox">${esc(coErr)}</div>` : ''}
+    ${detail}${payM === 'upi' || payM === 'qr' ? '<p class="tiny" style="margin:12px 4px 0">We confirm your payment in our UPI app before cooking starts (usually within 2 minutes).</p>' : ''}${coErr ? `<div class="errbox">${esc(coErr)}</div>` : ''}
     </div><div class="foot"><button class="cta" id="place" ${placing || !payM ? 'disabled' : ''}>${placing ? '<span>Please wait…</span>' : btn}</button></div>`;
-  if (payM === 'upi') drawQR(upiLink(amt, payId));
+  if (payM === 'qr') drawQR(upiLink(amt, payId));
 }
 function loadScript(src){ return new Promise((ok, no) => { if (document.querySelector('script[src="' + src + '"]')) return ok(); const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error('load')); document.head.appendChild(sc); }); }
 /* Razorpay checkout: card or UPI. The inbox checks the signature, so a fake "paid" is impossible. */
@@ -549,7 +552,7 @@ async function rzpPay(r, body){
     let done = false;
     const rp = new window.Razorpay({key:r.rzp.key, order_id:r.rzp.order_id, amount:r.rzp.amount, currency:'INR', name:'Secret Ovens', description:'Order ' + r.id, image:new URL('app-icon-192.png', location.href).href,
       prefill:{name:body.name, contact:'+91' + body.phone}, theme:{color:'#0E3B2C'}, notes:{order:r.id},
-      config:{display:{preferences:{show_default_blocks:true}, sequence:[payM === 'rzp_card' ? 'block.card' : 'block.upi'], blocks:{card:{name:'Cards', instruments:[{method:'card'}]}, upi:{name:'UPI', instruments:[{method:'upi'}]}}}},
+      config:{display:{preferences:{show_default_blocks:true}, sequence:[payM === 'rzp_card' ? 'block.card' : 'block.upi'], blocks:{card:{name:'Debit card', instruments:[{method:'card', types:['debit']}]}, upi:{name:'UPI', instruments:[{method:'upi'}]}}}},
       handler: async resp => { done = true; try{ const v = await postJSON(API, {a:'rzp_verify', id:r.id, t:r.t, payment_id:resp.razorpay_payment_id, order_id:resp.razorpay_order_id, signature:resp.razorpay_signature}); resolve(v.ok ? {ok:true} : {ok:false, msg:'We could not confirm the payment. If money was deducted, call ' + REST.phone + ' with order no. ' + r.id + '.'}); }
         catch(e){ resolve({ok:true}); /* paid; the inbox also checks with Razorpay by itself */ } },
       modal:{ondismiss:() => { if (!done) resolve({ok:false, msg:'Payment was not completed. You can try again.'}); }}});
@@ -558,7 +561,9 @@ async function rzpPay(r, body){
   });
 }
 function upiLink(amt, id){ return 'upi://pay?pa=' + encodeURIComponent(cfg.upi) + '&pn=' + encodeURIComponent(cfg.payee || 'Secret Ovens') + '&am=' + Number(amt).toFixed(2) + '&cu=INR&tn=' + encodeURIComponent(id); }
-function drawQR(link){ const el = $('qr'); if (!el) return; const go = () => { try{ const qr = qrcode(0, 'M'); qr.addData(link); qr.make(); el.innerHTML = qr.createSvgTag({cellSize:6, margin:0, scalable:true}); }catch(e){ el.innerHTML = '<span class="tiny">QR not available — use the UPI ID below</span>'; } };
+function drawQR(link){ const el = $('qr'); if (!el) return; const sv = $('saveQr');
+  if (window.SO_PAY_QR){ el.innerHTML = `<img src="${esc(window.SO_PAY_QR)}" alt="Secret Ovens UPI QR" style="width:100%;height:100%;object-fit:contain">`; if (sv) sv.href = window.SO_PAY_QR; return; }
+  const go = () => { try{ const qr = qrcode(0, 'M'); qr.addData(link); qr.make(); el.innerHTML = qr.createSvgTag({cellSize:6, margin:0, scalable:true}); if (sv) sv.href = qr.createDataURL(10, 4); }catch(e){ el.innerHTML = '<span class="tiny">QR not available — use the UPI ID below</span>'; } };
   if (window.qrcode) go(); else { let n = 0; const t = setInterval(() => { if (window.qrcode || ++n > 30){ clearInterval(t); go(); } }, 200); } }
 function waLink(){ const L = lines(), s = subT(); const msg = `*Order for Secret Ovens*\n${mode === 'rider' ? 'My rider will pick up' : 'I will pick up'}\n\n` + L.map(l => `• ${l.q} × ${l.it.n}${l.vl ? ' (' + vlNice(l.vl) + ')' : ''} = ${rs(l.amt)}${l.note ? ' [' + l.note + ']' : ''}`).join('\n') + `\n\n*Total: ${rs(s)}*` + (cust.n ? `\nName: ${cust.n}` : '');
   return 'https://wa.me/91' + REST.phone + '?text=' + encodeURIComponent(msg); }
@@ -570,10 +575,9 @@ function openCO(){ step = 1; coErr = ''; renderCO(); $('coSheet').classList.add(
 function closeSheet(id){ $(id).classList.remove('on'); if (!document.querySelector('.sheet.on')) document.body.style.overflow = ''; if (id === 'optSheet') opt = null; refresh(); }
 async function place(){
   if (placing) return; const L = lines(); if (!L.length) return;
-  const utrIn = ($('utr') && $('utr').value.replace(/\D/g, '')) || '';
-  if (payM === 'upi' && !/^\d{12}$/.test(utrIn)){ if ($('eutr')) $('eutr').textContent = 'Pay first, then enter the 12-digit UPI reference number (UTR) from your UPI app.'; if ($('utr')) $('utr').focus(); return; }
+  const utrIn = '';
   placing = true; coErr = ''; renderCO();
-  const pay = payM === 'cash' ? 'cash' : payM === 'upi' ? 'upi' : 'rzp';
+  const pay = payM === 'cash' ? 'cash' : (payM === 'upi' || payM === 'qr') ? 'upi' : 'rzp';
 
   const body = {a:'order', pay, id:payId, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:subT(),
     items:L.map(l => ({id:l.it.id, n:l.it.n, vl:l.vl, q:l.q, note:l.note}))};
@@ -582,7 +586,6 @@ async function place(){
     if (DEMO){ await new Promise(ok => setTimeout(ok, 900)); r = {ok:true, id:payId, t:'demo', prep:cartPrep(), total:body.total}; demoStart(body, r); }
     else r = await postJSON(API, body);
     if (r.ok && r.rzp){ const res = await rzpPay(r, body); if (!res.ok){ coErr = res.msg; placing = false; payId = null; renderCO(); return; } }
-    if (!r.ok && r.error === 'utr'){ placing = false; renderCO(); if ($('utr')) $('utr').value = utrIn; if ($('eutr')) $('eutr').textContent = r.msg; return; }
     if (!r.ok){
       coErr = r.msg || ({details:'Please check your name and mobile number.', empty:'Your cart is empty.', busy:'Please try again in a minute.', closed:'We are not taking orders right now.'})[r.error] || 'Could not place the order. Please try again.';
       if (r.error === 'price' || r.error === 'menu'){ await loadMenu(); step = 1; }
