@@ -144,6 +144,18 @@ button.b{cursor:pointer}
 .modalbg{position:fixed;inset:0;background:rgba(10,25,18,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal{background:var(--card);border-radius:16px;padding:22px;width:100%;max-width:470px;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .modal.wide{max-width:960px}
+/* v2.19 app orders */
+#webpill{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:80;border:0;border-radius:40px;padding:14px 26px;font:800 18px/1.2 inherit;background:var(--ok);color:#fff;box-shadow:0 10px 30px rgba(30,125,58,.45);animation:wpulse 1.4s ease-in-out infinite;cursor:pointer;white-space:nowrap}
+#webpill b{font-size:22px}
+@keyframes wpulse{0%,100%{box-shadow:0 10px 30px rgba(30,125,58,.45),0 0 0 0 rgba(30,125,58,.5)}50%{box-shadow:0 10px 30px rgba(30,125,58,.45),0 0 0 14px rgba(30,125,58,0)}}
+.wo{border:2px solid var(--ok);border-radius:14px;padding:14px 16px;margin:12px 0;background:#fff}
+.wo .wh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}.wo .wh b{font-size:18px}
+.wo ul{margin:8px 0;padding-left:18px}.wo li{margin:3px 0;font-size:16px}.wo li i{display:block;font-style:normal;font-weight:800;color:var(--red);font-size:14px}
+.wpay{background:#fff7e0;border:1.5px dashed var(--wait);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}.wpay b.amt{font-size:22px}
+.wready{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.wready button{padding:9px 14px;border-radius:20px;border:1.5px solid var(--line);background:#fff;font-weight:800}.wready button.on{border-color:var(--ok);background:#e6f4ea;color:var(--ok)}
+.wacts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}.wacts .btn{min-height:50px}
+.wstat{font-size:14px;margin:0 0 6px}.wstat.ok{color:var(--ok)}.wstat.bad{color:var(--red)}
+.wrec{font-size:14px;border-top:1px solid var(--line);padding:7px 0;display:flex;justify-content:space-between;gap:10px}
 .modal label{display:block;margin:10px 0;font-weight:700;font-size:14px}.modal label input,.modal label select,.modal label textarea{margin-top:5px;font-weight:400}
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.pad button{font-size:26px;font-weight:700;padding:14px;background:#efe7d4}
@@ -706,7 +718,7 @@ async function afterLogin(){
   render();
 }
 async function logout(){ try{ await API.call('/api/logout', {}); }catch(e){} localLogout(); }
-function localLogout(){ API.setToken(null); S.role = null; closeModal(); closeDrawer(); viewLogin(); }
+function localLogout(){ API.setToken(null); S.role = null; closeModal(); closeDrawer(); viewLogin(); const wp = $('#webpill'); if (wp) wp.remove(); }
 function forceLogout(msg){ if (!S.role) return; localLogout(); toast(msg || 'Please log in again', 'err'); }
 
 /* ================= header + routing ================= */
@@ -1409,7 +1421,7 @@ async function stMark(id, v){
 }
 
 /* ================= ALERTS drawer ================= */
-const ACT_NAMES = {login:'Login', logout:'Logout', login_failed:'Wrong code', item_removed:'Item removed after KOT', order_cancelled:'Order cancelled', bill_cancelled:'Bill cancelled', discount:'Discount', discount_denied:'Discount refused', reprint:'Bill reprinted', kot_reprint:'KOT reprinted', stock:'Stock', day_closing:'Cash closing', price_change:'Price change', menu_add:'Menu item added', menu_remove:'Menu item removed', pin_change:'Code changed', settings:'Settings', backup:'Backup', restore:'Restore', print_failed:'Printer problem', blocked:'Blocked change', opening_cash:'Opening cash', opening_adjust:'Opening cash changed', cash_in:'Cash put in', cash_out:'Cash taken out', cloud_failed:'Google Drive backup problem', staff_add:'Staff added', staff_edit:'Staff changed', advance:'Salary advance', advance_del:'Advance removed', salary_paid:'Salary paid', attendance_fix:'Attendance corrected', closed_day:'Restaurant closed day', update:'App updated', update_failed:'Update problem'};
+const ACT_NAMES = {login:'Login', logout:'Logout', login_failed:'Wrong code', item_removed:'Item removed after KOT', order_cancelled:'Order cancelled', bill_cancelled:'Bill cancelled', discount:'Discount', discount_denied:'Discount refused', reprint:'Bill reprinted', kot_reprint:'KOT reprinted', stock:'Stock', day_closing:'Cash closing', price_change:'Price change', menu_add:'Menu item added', menu_remove:'Menu item removed', pin_change:'Code changed', settings:'Settings', backup:'Backup', restore:'Restore', print_failed:'Printer problem', blocked:'Blocked change', opening_cash:'Opening cash', opening_adjust:'Opening cash changed', cash_in:'Cash put in', cash_out:'Cash taken out', cloud_failed:'Google Drive backup problem', staff_add:'Staff added', staff_edit:'Staff changed', advance:'Salary advance', advance_del:'Advance removed', salary_paid:'Salary paid', attendance_fix:'Attendance corrected', closed_day:'Restaurant closed day', update:'App updated', update_failed:'Update problem', app_order:'App order', app_accept:'App order accepted', app_reject:'App order rejected', app_pause:'App orders paused/resumed', app_offline:'Online orders offline'};
 function openAlerts(){
   closeDrawer(); const d = Store.data, seen = d.settings.alertsSeenAt;
   const list = (d.audit || []).filter(a => !S.alertsOnly || a.alert).slice().reverse().slice(0, 300);
@@ -1462,12 +1474,13 @@ function delItem(id){
 
 /* ================= SETTINGS (owner) ================= */
 const PMODES = {preview:'Not connected (show on screen)', network:'LAN / Wi-Fi printer (IP address)', windows:'USB printer on this Windows laptop', cups:'USB printer on Mac/Linux'};
-const SET_TABS = [['restaurant','Restaurant & logo'],['bill','Customer bill'],['printers','Printers'],['codes','Login codes'],['devices','Devices & backup'],['update','App updates']];
+const SET_TABS = [['restaurant','Restaurant & logo'],['online','📱 Online orders'],['bill','Customer bill'],['printers','Printers'],['codes','Login codes'],['devices','Devices & backup'],['update','App updates']];
 async function viewSettings(){
   const s = set(); let info = {urls:[]};
   try{ info = await API.call('/api/info'); S.printers = (await API.call('/api/printers')).printers; }catch(e){}
   let cl = {cloud:{}, candidates:[]}; if (S.setTab === 'devices') try{ cl = await API.call('/api/cloud'); }catch(e){}
   let up = null; if (S.setTab === 'update') try{ up = await API.call('/api/update'); }catch(e){}
+  let wc = null; if (S.setTab === 'online') try{ wc = await API.call('/api/web/config'); }catch(e){}
   const T = S.setTab, lab = (k, l, v, ph) => `<label style="display:block;margin:10px 0;font-weight:700;font-size:14px">${l}<input id="s-${k}" value="${esc(v)}" placeholder="${esc(ph || '')}" style="margin-top:5px"></label>`;
   const chk = (k, l, v) => `<label style="display:flex;gap:10px;align-items:center;margin:10px 0;font-weight:600"><input id="s-${k}" type="checkbox" ${v ? 'checked' : ''} style="width:22px;height:22px"> ${l}</label>`;
   let body = '';
@@ -1517,6 +1530,7 @@ async function viewSettings(){
       <label style="display:flex;gap:10px;align-items:center;font-size:17px;font-weight:800"><input type="checkbox" id="updauto" ${u.auto !== false ? 'checked' : ''} style="width:22px;height:22px"> Install new versions by itself</label>
       <p class="mut">The app checks for a new version every 30 minutes. It installs it by itself only at night (11:30 PM – 10:30 AM) and only when no order is running, so billing is never disturbed. Bills, menu, settings and login codes are never touched, and the old version is kept as a backup.</p>
       <p class="mut">To install during the day, press <b>Install update now</b> when no customer is waiting. The screen reloads in about 10 seconds.</p></div></div>`; }
+  if (T === 'online') body = webSettingsHTML(wc);
   $('#body').innerHTML = `<div class="wrap"><h2>Settings</h2><div class="setnav">${SET_TABS.map(([k, l]) => `<button class="chip ${T === k ? 'on' : ''}" data-act="settab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div>`;
   if (T === 'printers'){ const sync = c => { const m = c.querySelector('.pm').value; c.querySelectorAll('.pip').forEach(x => x.classList.toggle('hide', m !== 'network')); c.querySelector('.psh').classList.toggle('hide', !(m === 'windows' || m === 'cups')); }; document.querySelectorAll('.prcard').forEach(c => { sync(c); c.querySelector('.pm').onchange = () => sync(c); }); }
   if (T === 'restaurant') $('#logofile').onchange = e => e.target.files[0] && uploadLogo(e.target.files[0]);
@@ -1658,6 +1672,139 @@ document.addEventListener('change', guard(async e => { const el = e.target.close
   if (el.dataset.chg === 'date'){ S.date = el.value || today(); await ensureHist(S.date); render(); }
   if (el.dataset.chg === 'alertsonly'){ S.alertsOnly = el.checked; openAlerts(); } }));
 
+/* ================= v2.19 APP ORDERS — orders from our own website (docs/order) =================
+   New order → sound + popup on every counter screen. Counter checks the UPI payment, then
+   Accept: the order becomes a normal "Own App" order (paid by UPI), the KOT prints, and the
+   customer's phone shows the ready time. Tap items ready → customer sees "Ready" → Handed over. */
+const WEB = {n:0, prev:0, lastDing:0, data:null, sel:{}};
+let audioCtx = null;
+function ding(){
+  try{ audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); const t = audioCtx.currentTime;
+    [[880, 0], [1175, .2], [1568, .4], [1175, .75], [1568, .95]].forEach(([f, d]) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.6, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.35); o.connect(g).connect(audioCtx.destination); o.start(t + d); o.stop(t + d + 0.4); });
+  }catch(e){}
+}
+function webPill(){
+  let p = $('#webpill');
+  if (!S.role || S.role === 'staff' || !WEB.n){ if (p) p.remove(); return; }
+  if (!p){ p = document.createElement('button'); p.id = 'webpill'; p.setAttribute('data-act', 'webopen'); document.body.appendChild(p); }
+  p.innerHTML = `🔔 <b>${WEB.n}</b> new app order${WEB.n > 1 ? 's' : ''} · tap to accept`;
+}
+function webTick(n){
+  WEB.n = n || 0; webPill();
+  if (WEB.n > WEB.prev){ ding(); WEB.lastDing = Date.now(); if (!isOpenModal() && !typing() && !working) openWebOrders(); }
+  else if (WEB.n && Date.now() - WEB.lastDing > 20000){ ding(); WEB.lastDing = Date.now(); } /* keeps ringing every 20 s until someone accepts or rejects */
+  WEB.prev = WEB.n;
+}
+const webAgo = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? 'just now' : m + ' min ago'; };
+const WEB_REASONS = ['Payment not received', 'Item not available', 'Kitchen is closing / too busy', 'Customer asked to cancel', 'Other'];
+async function openWebOrders(){
+  let r; try{ r = await API.call('/api/web'); }catch(e){ return toast(e.message, 'err'); }
+  WEB.data = r; WEB.n = r.pending.length; WEB.prev = WEB.n; webPill();
+  const conn = !r.url ? '<p class="wstat bad">Online orders are not set up yet (Owner → Settings → 📱 Online orders).</p>'
+    : r.error ? `<p class="wstat bad">⚠ Not connected: ${esc(r.error)} — customers see "closed" until this works.</p>`
+    : `<p class="wstat ok">● Connected${r.lastOk ? ' · checked ' + esc(webAgo(r.lastOk)) : ''}${r.paused ? ' · <b style="color:var(--red)">PAUSED — customers cannot order</b>' : ''}</p>`;
+  const card = w => { const pr = w.prep || 30, sel = WEB.sel[w.id] || pr, opts = [...new Set([pr, pr + 10, pr + 20])];
+    return `<div class="wo"><div class="wh"><b>#${esc(w.id)}</b><span class="mut">${hm(w.at)} · ${esc(webAgo(w.at))}</span></div>
+      <div style="font-size:17px;margin-top:4px"><b>👤 ${esc(w.name)}</b> · <a href="tel:${esc(w.phone)}">${esc(w.phone)}</a> · ${esc(w.mode || '')}</div>
+      <ul>${(w.items || []).map(i => `<li><b>${i.q} ×</b> ${esc(i.n)}${i.vl ? ' (' + esc(i.vl) + ')' : ''} <span class="mut">· ${rs(i.p * i.q)}</span>${i.note ? `<i>📝 ${esc(i.note)}</i>` : ''}</li>`).join('')}</ul>
+      ${w.note ? `<p style="margin:4px 0"><b>Note:</b> ${esc(w.note)}</p>` : ''}
+      ${w.pay === 'online' ? `<div class="wpay" style="background:#e6f4ea;border-color:var(--ok)">✅ <b class="amt">${rs(w.total)}</b> <b>paid online — verified by Razorpay</b> (${esc(w.payTxt.replace(/^paid online ✓\s*/i, '') || 'online')}). No need to check.${w.utr ? `<br><span class="mut">Payment id: ${esc(w.utr)}</span>` : ''}</div>`
+        : w.pay === 'cash' ? `<div class="wpay">💵 <b>Takeaway — customer pays <b class="amt">${rs(w.total)}</b> at the counter</b> when collecting (cash or UPI). Not paid yet. If unsure, call the customer before accepting.</div>`
+        : `<div class="wpay">Check your UPI app / bank SMS: <b class="amt">${rs(w.total)}</b> received from <b>${esc(w.name)}</b>?${w.utr ? `<br>UPI ref given by customer: <b>${esc(w.utr)}</b>` : ''}<br><span class="mut">Payment note: ${esc(w.id)}</span></div>`}
+      <div class="wready"><b>Ready in</b>${opts.map(m => `<button class="${m === sel ? 'on' : ''}" data-act="webmin" data-id="${esc(w.id)}" data-m="${m}">${m} min</button>`).join('')}</div>
+      <div class="wacts"><button class="btn ghost" style="color:var(--red)" data-act="webrej" data-id="${esc(w.id)}">✖ Reject</button><button class="btn gold" data-act="webacc" data-id="${esc(w.id)}">${w.pay === 'upi' ? '✔ Payment received · Accept &amp; print KOT' : '✔ Accept &amp; print KOT'}</button></div></div>`; };
+  const rec = r.recent.length ? `<details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Earlier app orders (${r.recent.length})</summary>${r.recent.map(w => `<div class="wrec"><span>#${esc(w.id)} · ${esc(w.name)} · ${rs(w.total)}</span><b style="color:${w.st === 'rejected' ? 'var(--red)' : 'var(--ok)'}">${w.st === 'rejected' ? 'Rejected · ' + esc(w.reason || '') : 'Accepted · token ' + esc(w.kot || '')}</b></div>`).join('')}</details>` : '';
+  modal(`<h2 style="margin-top:0">📱 App orders</h2>${conn}
+    ${r.pending.length ? r.pending.map(card).join('') : '<div class="empty">No new app orders right now.</div>'}${rec}
+    <div class="actions">${r.url ? `<button class="btn light" data-act="webpause" data-v="${r.paused ? 0 : 1}">${r.paused ? '▶ Start taking app orders' : '⏸ Pause app orders'}</button>` : ''}<button class="btn light" data-act="close">Close</button></div>`, null, true);
+}
+async function webAccept(id){
+  const w = WEB.data && WEB.data.pending.find(x => x.id === id); if (!w) return openWebOrders();
+  const mins = WEB.sel[id] || w.prep || 30;
+  try{ await API.call('/api/web/act', {id, act:'claim'}); }catch(e){ toast(e.message, 'err'); return openWebOrders(); }
+  let x = null, fired = null;
+  try{
+    await Store.tx(d => {
+      x = null; fired = null;
+      if (d.orders.some(o => o.web && o.web.id === id)) return;
+      const now = Date.now();
+      const lines = (w.items || []).map(it => { const m = d.menu.find(z => z.id === it.id) || d.menu.find(z => !z.deleted && z.name === it.n), vl = it.vl || '';
+        const l = {lid:uid(), itemId:m ? m.id : '', vlabel:vl, name:it.n + (vl ? ' (' + vl + ')' : ''), price:Number(it.p) || 0, qty:Number(it.q) || 1, station:m ? m.station : 'NI', extras:m ? (m.extras || []) : [], sentAt:null, servedAt:null};
+        if (it.note) l.note = String(it.note).slice(0, 80); return l; });
+      x = {id:uid(), kot:d.seq.kot++, kotCount:0, kots:[], parent:null, type:'own', table:null, lines, voids:[], status:'open', createdAt:now, createdBy:S.role, discountPct:0, payments:[], billNo:null,
+        custName:('App ' + w.id + ' · ' + w.name).slice(0, 40), phone:String(w.phone || ''), web:{id:w.id, mode:w.mode || '', utr:w.utr || ''}};
+      d.orders.push(x);
+      fired = fireKOT(d, x);
+      if (w.pay === 'cash'){ logIn(d, 'app_order', `App order ${w.id} accepted: ${w.name}, ${rs(total(x).net)} — pays at counter on pickup → token ${x.kot}`, false); return; } /* stays open: "Take payment" when the customer comes */
+      const pm = w.pay === 'online' && /card/i.test(w.payTxt || '') ? 'Card' : 'UPI';
+      x.payments = [{mode:pm, amount:total(x).net}]; x.status = 'paid'; x.paidAt = now; x.billNo = d.seq.bill++; x.paidBy = S.role;
+      logIn(d, 'app_order', `App order ${w.id} accepted: ${w.name}, ${rs(total(x).net)} paid ${w.pay === 'online' ? 'online (' + pm + ', verified)' : 'by UPI'}${w.utr ? ' (ref ' + w.utr + ')' : ''} → token ${x.kot}, bill #${x.billNo}`, false);
+    });
+  }catch(e){ await API.call('/api/web/act', {id, act:'release'}).catch(() => {}); return; }
+  if (!x) x = Store.data.orders.find(o => o.web && o.web.id === id);
+  try{ await API.call('/api/web/act', {id, act:'accept', orderId:x.id, kot:x.kot, ready:Date.now() + mins * 60000}); }
+  catch(e){ toast('Accepted, but the customer may not see it yet: ' + e.message, 'err'); }
+  closeModal(); delete WEB.sel[id]; WEB.n = Math.max(0, WEB.n - 1); WEB.prev = WEB.n; webPill(); render();
+  if (fired && S.kotPrint !== false) await printSlips(`App order · Token ${x.kot} · KOT sent`, kotSlips(x, fired.lines, fired.n));
+  else toast('✔ App order accepted · token ' + x.kot);
+  if (WEB.n) setTimeout(() => { if (!isOpenModal()) openWebOrders(); }, 800);
+}
+function webReject(id){
+  modal(`<h2>Reject order #${esc(id)}?</h2><p class="mut">The customer sees the reason on their phone. If they already paid, return the money in your UPI app.</p>
+    <label>Reason<select id="wrs">${WEB_REASONS.map(r => `<option>${esc(r)}</option>`).join('')}</select></label><label>Details (optional)<input id="wrt" maxlength="80"></label>
+    <div class="actions"><button class="btn light" data-act="webopen">Back</button><button class="btn red" id="wrok">Reject order</button></div>`, m => {
+    m.querySelector('#wrok').onclick = guard(async () => { const reason = m.querySelector('#wrs').value + (m.querySelector('#wrt').value.trim() ? ' — ' + m.querySelector('#wrt').value.trim() : '');
+      try{ await API.call('/api/web/act', {id, act:'reject', reason}); toast('Order rejected'); }catch(e){ toast(e.message, 'err'); }
+      WEB.n = Math.max(0, WEB.n - 1); WEB.prev = WEB.n; webPill(); openWebOrders(); });
+  });
+}
+const WEB_SITE = 'https://secretovens.github.io/secret-ovens-app/order/';
+function webSettingsHTML(wc){
+  if (!wc) return '<div class="card"><p class="err">Could not load the online-order settings. Is the app up to date?</p></div>';
+  const c = wc.cfg || {}, p = c.prep || {def:30, rules:[]}, f = (k, l, v, ph, extra) => `<label style="display:block;margin:10px 0;font-weight:700;font-size:14px">${l}<input id="w-${k}" value="${esc(v == null ? '' : v)}" placeholder="${esc(ph || '')}" style="margin-top:5px" ${extra || ''}></label>`;
+  const st = !c.url ? '<p style="color:var(--wait);font-weight:800;font-size:16px">⚠ Not set up — paste the order inbox link below</p>'
+    : wc.error ? `<p class="err" style="font-size:15px">⚠ Not connected: ${esc(wc.error)}</p>` : wc.lastOk ? `<p style="color:var(--ok);font-weight:800;font-size:16px">✔ Connected — last contact ${esc(ago(wc.lastOk))} · ${wc.menuItems} dishes on the website</p>` : '<p class="mut">Connecting…</p>';
+  return `<div class="two"><div class="card" style="border:2px solid ${!c.url ? 'var(--wait)' : wc.error ? 'var(--red)' : 'var(--ok)'}"><h3 style="margin-top:0">📱 Customer ordering app</h3>${st}
+      <p class="mut">Customers order on <b>${esc(WEB_SITE)}</b>. Takeaway (they collect) can pay cash at the counter; rider orders (Rapido / Uber / Ola / Porter, booked by the customer) are prepaid by UPI or card. Orders pop up here with a sound. Menu prices and "out of stock" go to the website by themselves from this POS. The website shows <b>Open</b> only while this laptop is on and connected.</p>
+      ${f('url', 'Order inbox link (Google Apps Script web app)', c.url, 'https://script.google.com/macros/s/…/exec')}
+      <label style="display:flex;gap:10px;align-items:center;margin:10px 0;font-weight:700"><input id="w-on" type="checkbox" ${c.on !== false ? 'checked' : ''} style="width:22px;height:22px"> Take orders from the app</label>
+      ${f('upi', 'UPI ID that receives the money (business UPI is best)', c.upi, 'e.g. secretovens@ybl')}
+      <p class="mut" style="font-size:13px">Credit / debit cards (and auto-checked UPI) work through Razorpay: put your Razorpay Key ID and Key Secret in the order inbox Google Sheet → Setup tab. Razorpay charges about 2% + GST per payment.</p>${f('payee', 'Name shown in the customer\'s UPI app', c.payee, 'Secret Ovens')}
+      <div class="two">${f('open', 'App orders from', c.open, '13:00', 'type="time"')}${f('close', 'App orders until', c.close, '22:45', 'type="time"')}</div>
+      <button class="btn gold" data-act="websave">Save &amp; test connection</button></div>
+    <div class="card"><h3 style="margin-top:0">⏱ Ready time shown to the customer</h3>
+      <p class="mut" style="margin-top:0">The order's ready time is the longest dish in it. A dish matches a line below if its name or section contains the word.</p>
+      <label style="display:block;margin:10px 0;font-weight:700;font-size:14px">Special times <span class="mut" style="font-weight:400">· one per line: word = minutes</span><textarea id="w-rules" rows="4" style="margin-top:5px">${esc((p.rules || []).map(r => r.m + ' = ' + r.min).join('\n'))}</textarea></label>
+      ${f('def', 'Everything else (minutes)', p.def || 30, '30', 'type="number" min="5" max="180"')}
+      <div class="two">${f('extra', 'Extra minutes for each additional portion', p.extra == null ? 2 : p.extra, '2', 'type="number" min="0" max="10" step="0.5"')}${f('extraMax', '…but at most (minutes)', p.extraMax == null ? 15 : p.extraMax, '15', 'type="number" min="0" max="60"')}</div>
+      <div class="two">${f('busy', 'Kitchen rush: extra minutes per 3 orders cooking', p.busy == null ? 5 : p.busy, '5', 'type="number" min="0" max="20"')}${f('busyMax', '…but at most (minutes)', p.busyMax == null ? 20 : p.busyMax, '20', 'type="number" min="0" max="60"')}</div>
+      <p class="mut" style="font-size:13px">Example: 1 Masala Chaap = 30 min. 2 Steam Momos + 1 Butter Naan = 30 min (naan is longest) + 2 × 2 = 34 min. With 6 orders already cooking: +10 = 44 min. Counter can still pick +10 / +20 when accepting.</p>
+      ${f('cashMax', 'Cash at counter allowed up to ₹ (takeaway only · 0 = no limit)', c.cashMax == null ? 1000 : c.cashMax, '1000', 'type="number" min="0"')}
+      <h3>📍 Pickup location for riders</h3>${f('maps', 'Google Maps link of the restaurant', c.maps, 'https://maps.app.goo.gl/…')}
+      <div class="two">${f('lat', 'Latitude (optional)', c.lat, '28.67…')}${f('lng', 'Longitude (optional)', c.lng, '77.44…')}</div>
+      <p class="mut" style="font-size:13px">Latitude/longitude let the Uber button open with the pickup already filled. Google Maps → long-press the restaurant → the numbers at the top.</p>
+      ${f('minOrder', 'Minimum order ₹ (0 = none)', c.minOrder || 0, '0', 'type="number" min="0"')}${f('notice', 'Message on the website (optional)', c.notice, 'e.g. Free raita on orders above ₹500 today')}
+      <button class="btn gold" data-act="websave">Save</button></div></div>`;
+}
+async function webSave(){
+  const v = k => { const el = $('#w-' + k); return el ? el.value.trim() : ''; };
+  const rules = v('rules').split('\n').map(l => { const m = l.match(/^(.+?)\s*[=:\-]\s*(\d+)/); return m ? {m:m[1].trim(), min:+m[2]} : null; }).filter(Boolean);
+  const cfg = {url:v('url'), on:$('#w-on').checked, upi:v('upi'), payee:v('payee'), open:v('open'), close:v('close'), rules, def:+v('def') || 30, extra:+v('extra'), extraMax:+v('extraMax'), busy:+v('busy'), busyMax:+v('busyMax'), cashMax:+v('cashMax'), maps:v('maps'), lat:v('lat'), lng:v('lng'), minOrder:+v('minOrder') || 0, notice:v('notice')};
+  if (cfg.url && cfg.on && !/^[\w.\-]{2,}@[a-zA-Z][\w.]{1,}$/.test(cfg.upi)) return toast('Enter the UPI ID that receives the money (like name@ybl)', 'err');
+  toast('Saving…');
+  try{ const r = await API.call('/api/web/config', {cfg}); toast(!cfg.url ? 'Saved ✔' : r.error ? 'Saved, but not connected: ' + r.error : 'Saved ✔ Connected to the order inbox', r.error && cfg.url ? 'err' : ''); }catch(e){ toast(e.message, 'err'); }
+  viewSettings();
+}
+Object.assign(ACT, {
+  webopen: () => openWebOrders(),
+  webmin: e => { WEB.sel[e.dataset.id] = +e.dataset.m; document.querySelectorAll(`.wready button[data-id="${CSS.escape(e.dataset.id)}"]`).forEach(b => b.classList.toggle('on', b === e)); },
+  webacc: e => webAccept(e.dataset.id),
+  webrej: e => webReject(e.dataset.id),
+  webpause: async e => { const on = e.dataset.v === '1'; if (on && !confirm('Pause app orders? Customers will see "not taking orders right now" until you start again.')) return; try{ await API.call('/api/web/pause', {paused:on}); toast(on ? '⏸ App orders paused' : '▶ Taking app orders again'); }catch(err){ toast(err.message, 'err'); } openWebOrders(); },
+  websave: webSave
+});
+
 /* ================= live sync ================= */
 function tick(){ const c = $('#clock'); if (c) c.textContent = new Date().toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'}); }
 const typing = () => { const a = document.activeElement; return a && ['INPUT','TEXTAREA','SELECT'].includes(a.tagName) && a.id !== 'q'; };
@@ -1669,6 +1816,7 @@ setInterval(async () => {
   polling = true;
   try{
     const vr = await API.call('/api/version'), v = vr.version;
+    if (vr.web !== undefined) webTick(vr.web);
     if (vr.app){ if (!S.appVer) S.appVer = vr.app; else if (vr.app !== S.appVer && (S.reloadSoon || (!isOpenModal() && !typing() && S.view !== 'order'))){ location.reload(); return; } }
     if (v !== Store.ver && !working){
       await Store.load();

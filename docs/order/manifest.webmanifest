@@ -1,0 +1,15 @@
+{
+ "name": "Secret Ovens — Order Online",
+ "short_name": "Secret Ovens",
+ "description": "Order pure-veg tandoor, momos, Indo-Chinese and North Indian food directly from Secret Ovens, Shastri Nagar, Ghaziabad.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0E3B2C",
+ "theme_color": "#0E3B2C",
+ "lang": "en-IN",
+ "icons": [
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+ ]
+}

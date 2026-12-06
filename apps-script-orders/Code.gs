@@ -1,0 +1,267 @@
+// ============================================================
+//  Secret Ovens – ONLINE ORDERS inbox (customer app ⇄ POS)   v1
+//  Paste this into a NEW Google Sheet → Extensions → Apps Script.
+//  Deploy → New deployment → Web app →
+//     Execute as: Me   ·   Who has access: Anyone   → Deploy
+//  Copy the Web app link (…/exec) and paste it in:
+//     POS → Owner → Settings → Online orders → "Order inbox link"
+//  and send the same link to Claude (or put it in docs/order/config.js).
+// ============================================================
+//  Tabs (created automatically):
+//    Orders  – every app order (one row per order)
+//    Setup   – POS key, menu snapshot, settings sent by the POS
+//  Nothing here needs editing by hand. To connect a NEW laptop / POS,
+//  clear the "POS key" cell in the Setup tab.
+// ============================================================
+
+const ORD_SHEET = "Orders";
+const ORD_HEADERS = ["Order no", "Placed at", "Name", "Mobile", "Type", "Items", "Total ₹", "UPI / payment ref", "Note", "Status", "Status time", "Ready by", "Reason", "Token", "Prep min", "Secret", "Items JSON", "Payment", "Razorpay order"];
+const C = { id: 0, at: 1, name: 2, phone: 3, mode: 4, items: 5, total: 6, utr: 7, note: 8, st: 9, stAt: 10, ready: 11, reason: 12, kot: 13, prep: 14, tok: 15, json: 16, pay: 17, rzp: 18 };
+const SETUP_SHEET = "Setup";
+const LIVE_MS = 3 * 60 * 1000;               // POS counts as "online" if it called in the last 3 minutes
+const STATUSES = ["new", "accepted", "ready", "done", "rejected", "cancelled"];  // "unpaid" = card/UPI payment started but not finished (never shown to the POS)
+
+function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function ordSheet_() {
+  let sh = ss_().getSheetByName(ORD_SHEET);
+  if (!sh) {
+    sh = ss_().insertSheet(ORD_SHEET);
+    sh.getRange(1, 1, 1, ORD_HEADERS.length).setValues([ORD_HEADERS]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A");
+    sh.setFrozenRows(1);
+    sh.getRange("A:A").setNumberFormat("@"); sh.getRange("D:D").setNumberFormat("@"); sh.getRange("H:H").setNumberFormat("@");
+    sh.hideColumns(C.tok + 1, 2);
+  }
+  return sh;
+}
+// Setup tab: column A = key, column B = value (long values are split over several cells)
+function setupSheet_() {
+  let sh = ss_().getSheetByName(SETUP_SHEET);
+  if (!sh) {
+    sh = ss_().insertSheet(SETUP_SHEET);
+    sh.getRange(1, 1, 7, 2).setValues([["POS key", ""], ["Last POS contact", ""], ["Menu", ""], ["Settings", ""], ["Menu version", ""], ["Razorpay Key ID", ""], ["Razorpay Key Secret", ""]]);
+    sh.getRange("A:A").setFontWeight("bold"); sh.setColumnWidth(1, 160); sh.setColumnWidth(2, 420);
+  }
+  if (!sh.getRange(6, 1).getValue()) sh.getRange(6, 1, 2, 1).setValues([["Razorpay Key ID"], ["Razorpay Key Secret"]]);
+  return sh;
+}
+const ROW = { key: 1, hb: 2, menu: 3, cfg: 4, mv: 5, rzpId: 6, rzpSecret: 7 };
+const CHUNK = 45000;
+function getVal_(r) {
+  const cache = CacheService.getScriptCache(), c = cache.get("v" + r);
+  if (c !== null) return c;
+  const sh = setupSheet_(), last = Math.max(2, sh.getLastColumn());
+  const v = sh.getRange(r, 2, 1, last - 1).getValues()[0].map(String).join("");
+  if (v.length < 90000) cache.put("v" + r, v, 300);
+  return v;
+}
+function setVal_(r, v) {
+  v = String(v); const sh = setupSheet_(), parts = [];
+  for (let i = 0; i < v.length; i += CHUNK) parts.push(v.slice(i, i + CHUNK));
+  if (!parts.length) parts.push("");
+  const old = Math.max(1, sh.getLastColumn() - 1);
+  sh.getRange(r, 2, 1, Math.max(old, parts.length)).clearContent();
+  sh.getRange(r, 2, 1, parts.length).setValues([parts]);
+  const cache = CacheService.getScriptCache();
+  if (v.length < 90000) cache.put("v" + r, v, 300); else cache.remove("v" + r);
+}
+function menu_() { try { return JSON.parse(getVal_(ROW.menu) || "null"); } catch (e) { return null; } }
+function cfg_() { try { return JSON.parse(getVal_(ROW.cfg) || "{}"); } catch (e) { return {}; } }
+function hb_() { return Number(getVal_(ROW.hb)) || 0; }
+
+function istNow_() { return Utilities.formatDate(new Date(), "Asia/Kolkata", "HH:mm"); }
+function openNow_(cfg) {
+  if (cfg.paused) return false;
+  const o = cfg.open || "13:00", c = cfg.close || "22:45", n = istNow_();
+  return o <= c ? (n >= o && n <= c) : (n >= o || n <= c);
+}
+// Ready time = longest dish + a little for every extra portion + extra when the kitchen is busy
+// (same formula as the website and the POS; the POS sends the live kitchen load every 20 seconds)
+function prepFor_(cfg, lines) {
+  const p = cfg.prep || {}, def = Number(p.def) || 30, rules = p.rules || [];
+  let m = 0, qty = 0;
+  lines.forEach(function (l) {
+    const hay = (l.n + " " + (l.s || "")).toLowerCase();  // dish name + section (not the big group: "Breads, Rice & Thali" must not make naan a thali)
+    let t = def;
+    for (let i = 0; i < rules.length; i++) if (rules[i].m && hay.indexOf(String(rules[i].m).toLowerCase()) >= 0) { t = Number(rules[i].min) || def; break; }
+    m = Math.max(m, t); qty += Number(l.q) || 1;
+  });
+  const extra = Math.min(Number(p.extraMax == null ? 15 : p.extraMax), Math.max(0, qty - 1) * Number(p.extra == null ? 2 : p.extra));
+  const load = Number(cfg.load) || 0, rush = Math.min(Number(p.busyMax == null ? 20 : p.busyMax), Math.floor(load / 3) * Number(p.busy == null ? 5 : p.busy));
+  return Math.round((m || def) + extra + rush);
+}
+function rowObj_(r, full) {
+  const o = { id: String(r[C.id]), st: String(r[C.st]), stAt: Number(r[C.stAt]) || 0, ready: Number(r[C.ready]) || 0, reason: String(r[C.reason] || ""), kot: String(r[C.kot] || ""), prep: Number(r[C.prep]) || 0, total: Number(r[C.total]) || 0, at: r[C.at] instanceof Date ? r[C.at].getTime() : Number(r[C.at]) || 0 };
+  o.pay = String(r[C.pay] || "upi");
+  if (full) { o.name = String(r[C.name]); o.phone = String(r[C.phone]).replace(/^'/, ""); o.mode = String(r[C.mode]); o.utr = String(r[C.utr] || "").replace(/^'/, ""); o.note = String(r[C.note] || ""); try { o.items = JSON.parse(r[C.json] || "[]"); } catch (e) { o.items = []; } }
+  return o;
+}
+function findRow_(sh, id) {
+  const n = sh.getLastRow(); if (n < 2) return 0;
+  const from = Math.max(2, n - 1500);                    // only recent orders are searched
+  const ids = sh.getRange(from, 1, n - from + 1, 1).getValues();
+  for (let i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === id) return from + i;
+  return 0;
+}
+
+// ---------------- GET: customer app reads the menu and its order status ----------------
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  try {
+    if (p.a === "menu") {
+      const cfg = cfg_(), hb = hb_(), live = Date.now() - hb < LIVE_MS;
+      return json_({ ok: true, menu: menu_(), cfg: publicCfg_(cfg), live: live, open: live && openNow_(cfg), paused: !!cfg.paused, now: Date.now() });
+    }
+    if (p.a === "st") {
+      const sh = ordSheet_(), r = findRow_(sh, String(p.id || ""));
+      if (!r) return json_({ ok: false, error: "notfound" });
+      let row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0];
+      if (String(row[C.tok]) !== String(p.t || "")) return json_({ ok: false, error: "notfound" });
+      if (String(row[C.st]) === "unpaid" && row[C.rzp]) { const lock = LockService.getScriptLock(); if (lock.tryLock(10000)) { try { rzpCheck_(sh, r); row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0]; } finally { lock.releaseLock(); } } }
+      const o = rowObj_(row, true); o.live = Date.now() - hb_() < LIVE_MS; o.now = Date.now();
+      return json_({ ok: true, order: o });
+    }
+    return json_({ ok: true, app: "secret-ovens-orders", v: 1, now: Date.now() });
+  } catch (err) { return json_({ ok: false, error: String(err) }); }
+}
+function publicCfg_(c) {
+  return { rzp: !!getVal_(ROW.rzpId) && !!getVal_(ROW.rzpSecret), cashMax: Number(c.cashMax) || 0, load: Number(c.load) || 0, upi: c.upi || "", payee: c.payee || "Secret Ovens", prep: c.prep || { def: 30, rules: [] }, open: c.open || "13:00", close: c.close || "22:45", phone: c.phone || "", address: c.address || "", maps: c.maps || "", lat: c.lat || "", lng: c.lng || "", review: c.review || "", insta: c.insta || "", minOrder: Number(c.minOrder) || 0, notice: c.notice || "" };
+}
+
+// ---------------- POST ----------------
+function doPost(e) {
+  let b;
+  try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: "bad" }); }
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); } catch (err) { return json_({ ok: false, error: "busy" }); }
+  try {
+    if (b.a === "order") return json_(placeOrder_(b));
+    if (b.a === "pos") return json_(pos_(b));
+    if (b.a === "rzp_verify") return json_(rzpVerify_(b));
+    return json_({ ok: false, error: "unknown" });
+  } catch (err) {
+    return json_({ ok: false, error: String(err) });
+  } finally { lock.releaseLock(); }
+}
+
+// Customer places an order (after paying by UPI). Prices are taken from the POS menu, never from the phone.
+function placeOrder_(b) {
+  const cfg = cfg_(), menu = menu_(), live = Date.now() - hb_() < LIVE_MS;
+  if (!menu || !menu.items) return { ok: false, error: "closed", msg: "Online ordering is not open yet." };
+  if (!live || !openNow_(cfg)) return { ok: false, error: "closed", msg: cfg.paused ? "We are not taking app orders right now." : "We are closed right now." };
+  const name = String(b.name || "").trim().slice(0, 40), phone = String(b.phone || "").replace(/\D/g, "").slice(-10);
+  if (name.length < 2 || !/^[6-9]\d{9}$/.test(phone)) return { ok: false, error: "details" };
+  const byId = {}; menu.items.forEach(function (it) { byId[it.id] = it; });
+  const lines = [], gone = [];
+  (b.items || []).slice(0, 40).forEach(function (x) {
+    const it = byId[x.id], q = Math.min(20, Math.max(1, Math.floor(Number(x.q) || 0)));
+    if (!it) { gone.push(String(x.n || "an item")); return; }
+    const v = (it.v || []).filter(function (vv) { return String(vv[0]) === String(x.vl || ""); })[0];
+    if (!v || it.a === false) { gone.push(it.n); return; }
+    lines.push({ id: it.id, n: it.n, vl: String(v[0]), p: Number(v[1]), q: q, note: String(x.note || "").trim().slice(0, 80), s: it.s, g: it.g });
+  });
+  if (gone.length) return { ok: false, error: "menu", msg: "Not available right now: " + gone.join(", ") };
+  if (!lines.length) return { ok: false, error: "empty" };
+  const total = lines.reduce(function (a, l) { return a + l.p * l.q; }, 0);
+  const pay = b.pay === "cash" ? "cash" : b.pay === "rzp" ? "rzp" : "upi", self = b.mode === "self";
+  if (pay === "cash" && !self) return { ok: false, error: "pay", msg: "Cash is only for orders you collect yourself. Rider orders are paid online." };
+  if (pay === "cash" && Number(cfg.cashMax) && total > Number(cfg.cashMax)) return { ok: false, error: "pay", msg: "For orders above ₹" + cfg.cashMax + " please pay online." };
+  if (pay === "upi" && !cfg.upi) return { ok: false, error: "pay", msg: "UPI is not available right now." };
+  if (pay === "rzp" && !(getVal_(ROW.rzpId) && getVal_(ROW.rzpSecret))) return { ok: false, error: "pay", msg: "Card payment is not available right now." };
+  if (Number(b.total) !== total) return { ok: false, error: "price", total: total, msg: "Prices were updated. Please check your cart." };
+  if (total < (Number(cfg.minOrder) || 0)) return { ok: false, error: "min", msg: "Minimum order is ₹" + cfg.minOrder };
+
+  const sh = ordSheet_(), n = sh.getLastRow();
+  // simple spam guard: at most 3 waiting orders per mobile, 25 waiting in total
+  if (n >= 2) {
+    const from = Math.max(2, n - 300), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues();
+    let mine = 0, all = 0;
+    rows.forEach(function (r) { if (String(r[C.st]) === "new") { all++; if (String(r[C.phone]).replace(/^'/, "") === phone) mine++; } });
+    if (mine >= 3 || all >= 25) return { ok: false, error: "busy", msg: "You already have orders waiting. Please call us." };
+  }
+  let id = String(b.id || "").replace(/[^A-Z0-9]/g, "").slice(0, 14);
+  if (!/^SO\d{8}$/.test(id) || findRow_(sh, id)) id = "SO" + Utilities.formatDate(new Date(), "Asia/Kolkata", "ddMM") + String(Math.floor(1000 + Math.random() * 9000));
+  const tok = Utilities.getUuid().replace(/-/g, "").slice(0, 16), prep = prepFor_(cfg, lines), now = Date.now();
+  const txt = lines.map(function (l) { return l.q + " × " + l.n + (l.vl ? " (" + l.vl + ")" : "") + (l.note ? " [" + l.note + "]" : ""); }).join("\n");
+  const mode = self ? "Takeaway (customer collects)" : "Customer's rider";
+  let rz = null;
+  if (pay === "rzp") {
+    rz = rzpApi_("post", "/orders", { amount: total * 100, currency: "INR", receipt: id, payment_capture: 1, notes: { order: id, name: name, phone: phone } });
+    if (!rz || !rz.id) return { ok: false, error: "pay", msg: "Card payment could not start. Please try UPI." };
+  }
+  const payTxt = pay === "cash" ? "Cash at counter" : pay === "rzp" ? "Online (not paid yet)" : "UPI (check app)";
+  sh.appendRow([id, new Date(now), name, "'" + phone, mode, txt, total, "'" + String(b.utr || "").replace(/[^\w]/g, "").slice(0, 22), String(b.note || "").trim().slice(0, 120), pay === "rzp" ? "unpaid" : "new", now, "", "", "", prep, tok,
+    JSON.stringify(lines.map(function (l) { return { id: l.id, n: l.n, vl: l.vl, p: l.p, q: l.q, note: l.note }; })), payTxt, rz ? rz.id : ""]);
+  const out = { ok: true, id: id, t: tok, prep: prep, total: total };
+  if (rz) out.rzp = { key: getVal_(ROW.rzpId), order_id: rz.id, amount: total * 100 };
+  return out;
+}
+
+// The restaurant POS calls this every ~20 seconds: heartbeat, menu/settings, status updates; gets new orders back.
+function pos_(b) {
+  const key = String(b.key || "");
+  if (key.length < 16) return { ok: false, error: "key" };
+  const saved = getVal_(ROW.key);
+  if (!saved) setVal_(ROW.key, key);                  // first POS to connect is remembered
+  else if (saved !== key) return { ok: false, error: "key", msg: "This inbox is connected to another POS. Clear the POS key in the Setup tab to reconnect." };
+  setVal_(ROW.hb, Date.now());
+  if (b.menu && b.menu.items) { setVal_(ROW.menu, JSON.stringify(b.menu)); setVal_(ROW.mv, b.menu.v || ""); }
+  if (b.cfg) setVal_(ROW.cfg, JSON.stringify(b.cfg));
+  const sh = ordSheet_(), n = sh.getLastRow(), done = [];
+  if (n >= 2) {
+    const from = Math.max(2, n - 600), rng = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length), rows = rng.getValues();
+    const idx = {}; rows.forEach(function (r, i) { idx[String(r[C.id])] = i; });
+    (b.ups || []).forEach(function (u) {
+      const i = idx[String(u.id)]; if (i === undefined || STATUSES.indexOf(u.st) < 0) return;
+      const r = from + i;
+      sh.getRange(r, C.st + 1, 1, 5).setValues([[u.st, Date.now(), u.ready ? new Date(Number(u.ready)) : "", String(u.reason || "").slice(0, 120), String(u.kot || "")]]);
+      rows[i][C.st] = u.st; done.push(String(u.id));
+    });
+    let checks = 0;
+    rows.forEach(function (r, i) { if (checks < 3 && String(r[C.st]) === "unpaid" && r[C.rzp] && Date.now() - (Number(r[C.stAt]) || 0) > 60000 && Date.now() - (Number(r[C.stAt]) || 0) < 3600000) { checks++; if (rzpCheck_(sh, from + i)) rows[i] = sh.getRange(from + i, 1, 1, ORD_HEADERS.length).getValues()[0]; } });
+    const out = rows.filter(function (r) { return String(r[C.st]) === "new" && Date.now() - (Number(r[C.stAt]) || 0) < 6 * 3600000; }).map(function (r) { return rowObj_(r, true); });
+    return { ok: true, orders: out, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
+  }
+  return { ok: true, orders: [], done: done, menuV: getVal_(ROW.mv), now: Date.now() };
+}
+
+// ---------------- Razorpay (cards + UPI, checked automatically) ----------------
+// Put your Razorpay Key ID and Key Secret in the Setup tab (Razorpay Dashboard → Account & Settings → API Keys).
+function rzpApi_(method, path, payload) {
+  const id = getVal_(ROW.rzpId), sec = getVal_(ROW.rzpSecret);
+  if (!id || !sec) return null;
+  const opt = { method: method, muteHttpExceptions: true, headers: { Authorization: "Basic " + Utilities.base64Encode(id + ":" + sec) }, contentType: "application/json" };
+  if (payload) opt.payload = JSON.stringify(payload);
+  const res = UrlFetchApp.fetch("https://api.razorpay.com/v1" + path, opt);
+  try { return JSON.parse(res.getContentText()); } catch (e) { return null; }
+}
+function hex_(bytes) { return bytes.map(function (b) { return ("0" + (b & 255).toString(16)).slice(-2); }).join(""); }
+function markPaid_(sh, r, payId, method) {
+  sh.getRange(r, C.st + 1, 1, 2).setValues([["new", Date.now()]]);
+  sh.getRange(r, C.utr + 1).setValue("'" + payId);
+  sh.getRange(r, C.pay + 1).setValue("Paid online ✓ " + (method === "card" ? "Card" : method === "upi" ? "UPI" : (method || "")));
+}
+// customer's phone sends the Razorpay result; the signature proves it is real
+function rzpVerify_(b) {
+  const sh = ordSheet_(), r = findRow_(sh, String(b.id || ""));
+  if (!r) return { ok: false, error: "notfound" };
+  const row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0];
+  if (String(row[C.tok]) !== String(b.t || "")) return { ok: false, error: "notfound" };
+  if (String(row[C.st]) !== "unpaid") return { ok: true, already: true };
+  const sec = getVal_(ROW.rzpSecret), oid = String(row[C.rzp]);
+  if (String(b.order_id) !== oid) return { ok: false, error: "verify" };
+  const sig = hex_(Utilities.computeHmacSha256Signature(oid + "|" + String(b.payment_id || ""), sec));
+  if (sig !== String(b.signature || "")) return { ok: false, error: "verify", msg: "Payment could not be verified." };
+  const p = rzpApi_("get", "/payments/" + encodeURIComponent(b.payment_id)) || {};
+  markPaid_(sh, r, String(b.payment_id), p.method);
+  return { ok: true };
+}
+// if the customer closed the page after paying, ask Razorpay directly
+function rzpCheck_(sh, r) {
+  const oid = String(sh.getRange(r, C.rzp + 1).getValue() || ""); if (!oid) return false;
+  const res = rzpApi_("get", "/orders/" + encodeURIComponent(oid) + "/payments");
+  const paid = res && res.items ? res.items.filter(function (p) { return p.status === "captured" || p.status === "authorized"; })[0] : null;
+  if (!paid) return false;
+  markPaid_(sh, r, paid.id, paid.method);
+  return true;
+}
