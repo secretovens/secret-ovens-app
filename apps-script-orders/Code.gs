@@ -137,6 +137,7 @@ function handlePost_(e) {
     if (b.a === "order") return json_(placeOrder_(b));
     if (b.a === "pos") return json_(pos_(b));
     if (b.a === "rzp_verify") return json_(rzpVerify_(b));
+    if (b.a === "cancel") return json_(cancel_(b));
     return json_({ ok: false, error: "unknown" });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -215,16 +216,20 @@ function pos_(b) {
   if (n >= 2) {
     const from = Math.max(2, n - 600), rng = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length), rows = rng.getValues();
     const idx = {}; rows.forEach(function (r, i) { idx[String(r[C.id])] = i; });
+    const conflicts = [];
     (b.ups || []).forEach(function (u) {
       const i = idx[String(u.id)]; if (i === undefined || STATUSES.indexOf(u.st) < 0) return;
       const r = from + i;
+      // the customer cancelled before the restaurant's "accepted" arrived: keep the cancel, tell the POS
+      if (String(rows[i][C.st]) === "cancelled" && isCustCancel_(rows[i][C.reason]) && u.st !== "cancelled") { conflicts.push(String(u.id)); done.push(String(u.id)); return; }
       sh.getRange(r, C.st + 1, 1, 5).setValues([[u.st, Date.now(), u.ready ? new Date(Number(u.ready)) : "", String(u.reason || "").slice(0, 120), String(u.kot || "")]]);
       rows[i][C.st] = u.st; done.push(String(u.id));
     });
     let checks = 0;
     rows.forEach(function (r, i) { if (checks < 3 && String(r[C.st]) === "unpaid" && r[C.rzp] && Date.now() - (Number(r[C.stAt]) || 0) > 60000 && Date.now() - (Number(r[C.stAt]) || 0) < 3600000) { checks++; if (rzpCheck_(sh, from + i)) rows[i] = sh.getRange(from + i, 1, 1, ORD_HEADERS.length).getValues()[0]; } });
     const out = rows.filter(function (r) { return String(r[C.st]) === "new" && Date.now() - (Number(r[C.stAt]) || 0) < 6 * 3600000; }).map(function (r) { return rowObj_(r, true); });
-    return { ok: true, orders: out, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
+    const cancels = rows.filter(function (r) { return String(r[C.st]) === "cancelled" && isCustCancel_(r[C.reason]) && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return rowObj_(r, true); });
+    return { ok: true, orders: out, cancels: cancels, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
   }
   return { ok: true, orders: [], done: done, menuV: getVal_(ROW.mv), now: Date.now() };
 }
@@ -268,4 +273,19 @@ function rzpCheck_(sh, r) {
   if (!paid) return false;
   markPaid_(sh, r, paid.id, paid.method);
   return true;
+}
+
+// ---------------- customer cancels (only before the restaurant accepts) ----------------
+function isCustCancel_(reason) { return String(reason || "").indexOf("Cancelled by customer") === 0; }
+function cancel_(b) {
+  const sh = ordSheet_(), r = findRow_(sh, String(b.id || ""));
+  if (!r) return { ok: false, error: "notfound" };
+  const row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0];
+  if (String(row[C.tok]) !== String(b.t || "")) return { ok: false, error: "notfound" };
+  const st = String(row[C.st]);
+  if (st === "cancelled") return { ok: true, already: true };
+  if (st !== "new" && st !== "unpaid") return { ok: false, error: "late", msg: "The kitchen has already started your order, so it can't be cancelled here. Please call us." };
+  const paid = st === "new" && String(row[C.pay] || "").indexOf("Cash") < 0;
+  sh.getRange(r, C.st + 1, 1, 4).setValues([["cancelled", Date.now(), "", paid ? "Cancelled by customer — refund due" : "Cancelled by customer"]]);
+  return { ok: true, refund: paid };
 }

@@ -384,7 +384,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.22';
+const APP_VERSION = '2.23';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -501,6 +501,7 @@ function webCfg() {
 /* what the customer should see for each accepted order, worked out from the POS order itself */
 function webStatusOf(w) {
   if (w.st === 'rejected') return { st: 'rejected', reason: w.reason || '' };
+  if (w.st === 'custcancel') return w.refund ? { st: 'cancelled', reason: 'Cancelled by customer · ' + (w.refunded ? '₹' + w.total + ' refunded to your UPI' : 'your ₹' + w.total + ' will be refunded to the same UPI soon') } : null;
   if (w.st !== 'accepted') return null;
   const o = db && (db.data.orders || []).find(x => x.id === w.orderId);
   if (!o) return { st: 'accepted', ready: w.ready, kot: w.kot };
@@ -536,6 +537,19 @@ async function webSync() {
     if (body.menu) { webSt.menuSent = m.v; webSt.menuAt = Date.now(); }
     if (body.cfg) webSt.cfgSent = ck;
     for (const u of ups) if ((r.done || []).includes(u.id)) webo.pushed[u.id] = keyOf[u.id];
+    /* customer cancelled before we accepted (or just as we accepted) → refund reminder on the counter */
+    let cancelled = 0;
+    for (const c of r.cancels || []) {
+      let w = webo.list.find(x => x.id === c.id);
+      if (!w) { w = { id: c.id, at: c.at || Date.now(), got: Date.now(), name: c.name, phone: c.phone, mode: c.mode, items: c.items || [], total: c.total, utr: c.utr, note: c.note, prep: c.prep || 30, pay: 'upi', payTxt: c.pay || '' }; webo.list.push(w); }
+      if (w.st === 'custcancel') continue;
+      const late = w.st === 'accepted';
+      Object.assign(w, { st: 'custcancel', refund: !/cash/i.test(c.pay || '') && !/not paid/i.test(c.pay || ''), refunded: false, cancAt: Date.now(), late });
+      if (webo.pushed[w.id]) delete webo.pushed[w.id];
+      cancelled++;
+      audit('system', 'app_cancel', 'App order ' + w.id + ' (' + w.name + ', ₹' + w.total + ') CANCELLED by the customer' + (late ? ' after it was accepted — stop cooking and cancel the bill' : '') + (w.refund ? ' — refund ₹' + w.total + ' to ' + w.phone : ''), true);
+    }
+    if (cancelled) flushAudit();
     let fresh = 0;
     for (const o of r.orders || []) {
       if (webo.list.some(x => x.id === o.id)) continue;
@@ -544,9 +558,9 @@ async function webSync() {
     }
     /* keep 3 days of app orders here (the full record stays in the Google Sheet) */
     const cut = Date.now() - 3 * 86400000, before = webo.list.length;
-    webo.list = webo.list.filter(x => (x.got || x.at) > cut || x.st === 'new');
+    webo.list = webo.list.filter(x => (x.got || x.at) > cut || x.st === 'new' || (x.st === 'custcancel' && x.refund && !x.refunded));
     for (const id of Object.keys(webo.pushed)) if (!webo.list.some(x => x.id === id)) delete webo.pushed[id];
-    if (fresh || ups.length || before !== webo.list.length) saveWebo();
+    if (fresh || cancelled || ups.length || before !== webo.list.length) saveWebo();
     if (fresh) { audit('system', 'app_order', fresh + ' new order(s) from the Secret Ovens app', false); flushAudit(); }
     webSt.lastOk = Date.now(); webSt.lastErr = '';
     return { ok: true, fresh };
@@ -595,7 +609,7 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/logout') { sessions.delete(req.headers['x-token']); audit(s.role, 'logout', s.role + ' logged out', false); flushAudit(); return send(res, 200, { ok: true }); }
     if (p === '/api/me') return send(res, 200, { role: s.role, pinsDefault: auth.pinsDefault });
-    if (p === '/api/version') return send(res, 200, { version: db ? db.version : 0, app: APP_VERSION, web: s.role === 'staff' ? 0 : webPending().length });
+    if (p === '/api/version') return send(res, 200, { version: db ? db.version : 0, app: APP_VERSION, web: s.role === 'staff' ? 0 : webPending().length, webr: s.role === 'staff' ? 0 : webo.list.filter(w => w.st === 'custcancel' && w.refund && !w.refunded).length });
     if (p === '/api/data' && req.method === 'GET') return send(res, 200, { version: db ? db.version : 0, data: db ? db.data : null });
     if (p === '/api/data' && req.method === 'POST') {
       const b = await body(req);
@@ -634,12 +648,14 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/web' && req.method === 'GET') {
       const now = Date.now();
       for (const w of webo.list) if (w.st === 'accepting' && now - (w.claimAt || 0) > 120000) w.st = 'new'; /* a device that claimed and then failed */
-      return send(res, 200, { on: !!(web.url && web.on), url: !!web.url, paused: !!web.paused, lastOk: webSt.lastOk, error: webSt.lastErr, pending: webPending(), recent: webo.list.filter(w => w.st !== 'new').slice(-15).reverse() });
+      return send(res, 200, { on: !!(web.url && web.on), url: !!web.url, paused: !!web.paused, lastOk: webSt.lastOk, error: webSt.lastErr, pending: webPending(), refunds: webo.list.filter(w => w.st === 'custcancel' && w.refund && !w.refunded), recent: webo.list.filter(w => w.st !== 'new').slice(-15).reverse() });
     }
     if (p === '/api/web/act' && req.method === 'POST') {
       const b = await body(req), w = webo.list.find(x => x.id === String(b.id || ''));
       if (!w) return send(res, 404, { error: 'Order not found' });
       if (b.act === 'claim') { if (w.st !== 'new') return send(res, 409, { error: w.st === 'accepting' ? 'Another device is accepting this order' : 'This order was already ' + w.st }); w.st = 'accepting'; w.claimAt = Date.now(); saveWebo(); return send(res, 200, { ok: true }); }
+      if (b.act === 'refunded') { if (w.st !== 'custcancel') return send(res, 409, { error: 'This order was not cancelled by the customer' }); w.refunded = true; w.refAt = Date.now(); w.refBy = s.role; saveWebo();
+        audit(s.role, 'app_refund', 'Refund of ₹' + w.total + ' for cancelled app order ' + w.id + ' (' + w.name + ') marked as done', false); flushAudit(); setTimeout(() => webSync().catch(() => {}), 300); return send(res, 200, { ok: true }); }
       if (b.act === 'release') { if (w.st === 'accepting') { w.st = 'new'; saveWebo(); } return send(res, 200, { ok: true }); }
       if (b.act === 'accept') { if (w.st !== 'accepting' && w.st !== 'new') return send(res, 409, { error: 'This order was already ' + w.st });
         Object.assign(w, { st: 'accepted', orderId: String(b.orderId || ''), kot: String(b.kot || ''), ready: Number(b.ready) || Date.now() + (w.prep || 30) * 60000, accAt: Date.now(), accBy: s.role }); saveWebo();
