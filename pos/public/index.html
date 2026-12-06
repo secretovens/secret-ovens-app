@@ -155,6 +155,10 @@ button.b{cursor:pointer}
 .wready{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.wready button{padding:9px 14px;border-radius:20px;border:1.5px solid var(--line);background:#fff;font-weight:800}.wready button.on{border-color:var(--ok);background:#e6f4ea;color:var(--ok)}
 .wacts{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}.wacts .btn{min-height:50px}
 .wstat{font-size:14px;margin:0 0 6px}.wstat.ok{color:var(--ok)}.wstat.bad{color:var(--red)}
+.acard .ah,.ncard .ah{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.acard .ah b,.ncard .ah b{font-size:16px}
+.atag{font-size:11.5px;font-weight:900;padding:3px 8px;border-radius:6px;letter-spacing:.3px;white-space:nowrap}.atag.pd{background:#e6f4ea;color:var(--ok)}.atag.due{background:#fff1d6;color:#8a5a00}.atag.chk{background:#fdecea;color:var(--red)}
+.ncard{border:2.5px solid var(--red)!important;background:#fff8f6!important;animation:wpulse 1.4s ease-in-out infinite}.rcard[data-act=odetail]{cursor:pointer}
+.odl{width:100%;border-collapse:collapse;margin:8px 0}.odl td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}.odl td.r{text-align:right;white-space:nowrap}.odl i{display:block;font-style:normal;color:var(--red);font-weight:800;font-size:13px}.odl tr.done td{color:var(--mut)}
 .wrec{font-size:14px;border-top:1px solid var(--line);padding:7px 0;display:flex;justify-content:space-between;gap:10px}
 .modal label{display:block;margin:10px 0;font-weight:700;font-size:14px}.modal label input,.modal label select,.modal label textarea{margin-top:5px;font-weight:400}
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
@@ -750,9 +754,12 @@ function render(){
 function viewFloor(){
   const d = Store.data, open = d.orders.filter(o => o.status === 'open'), busy = {};
   open.forEach(o => { if (o.type === 'dine') busy[o.table] = o; });
-  const others = open.filter(o => o.type !== 'dine').sort((a, b) => a.createdAt - b.createdAt);
+  const others = open.filter(o => o.type !== 'dine' && !o.web).sort((a, b) => a.createdAt - b.createdAt);
+  /* v2.20: orders from the customer app get their own section under the tables */
+  const appRun = d.orders.filter(o => o.web && !o.handedAt && (o.status === 'open' || (o.status === 'paid' && Date.now() - o.paidAt < 6 * 3600000))).sort((a, b) => a.createdAt - b.createdAt);
+  const appNew = (WEB.data && WEB.data.pending) || [];
   // paid parcels stay on the list until they are handed to the customer / rider (hidden after 4 hours)
-  const parcels = d.orders.filter(o => o.status === 'paid' && PAY_FIRST(o.type) && !o.handedAt && Date.now() - o.paidAt < 4 * 3600000).sort((a, b) => a.paidAt - b.paidAt);
+  const parcels = d.orders.filter(o => o.status === 'paid' && PAY_FIRST(o.type) && !o.handedAt && !o.web && Date.now() - o.paidAt < 4 * 3600000).sort((a, b) => a.paidAt - b.paidAt);
   const lnm = l => { const v = l.vlabel ? String(l.vlabel).trim() : '', base = v && l.name.endsWith(' (' + v + ')') ? l.name.slice(0, -(v.length + 3)) : l.name;
     /* v2.7: portion first, then filling, then dish — e.g. "Half Veg Steam Momos", "Full Dal Makhani" */
     const w = v ? v.split(/\s+/) : [], pi = w.findIndex(x => /^(half|full|qtr|quarter)$/i.test(x)), por = pi >= 0 ? w[pi] : '', rest = w.filter((x, i) => i !== pi).join(' ');
@@ -762,22 +769,31 @@ function viewFloor(){
       if (!sent.length) return `<li class="ns"><i class="dot d-${l.station}"></i><b>${q} ×</b><span title="${esc(l.name)}">${lnm(l)}${nt}</span><em>not sent</em></li>`;
       const done = sent.every(x => x.servedAt), wait = sent.filter(x => !x.servedAt), since = wait.length ? Math.min(...wait.map(x => x.sentAt)) : 0;
       return `<li class="tap ${done && !unQ ? 'done' : ''}" data-act="fserveg" data-o="${o.id}" data-ls="${sent.map(x => x.lid).join(',')}" title="Tap to mark ${word}"><i class="dot d-${l.station}"></i><b>${q} ×</b><span title="${esc(l.name)}">${lnm(l)}${nt}</span><em>${unQ ? '+' + unQ + ' not sent' : done ? (o.type === 'dine' ? '✔' : '✔ ' + word) : '⏳' + (o.type === 'dine' ? '' : ' ' + mins(since) + 'm')}</em></li>`; }).join('')}</ul>`; };
-  const pcard = o => { const m = mins(o.paidAt), late = m >= 20; return `<div class="rcard pcard ${late ? 'late' : ''} ${o.lines.every(l => l.servedAt) ? 'allready' : ''}" style="--c:${TYPE_COLOR[o.type]}"><div><b>${esc(TYPES[o.type])} · Token ${o.kot}</b> <i class="b paidtag">PAID</i>${o.custName ? `<div class="cn">👤 ${esc(o.custName)}</div>` : ''}${o.parent ? ' <i class="b gold">add-on</i>' : ''}
+  const pcard = o => { const m = mins(o.paidAt), late = m >= 20; return `<div class="rcard pcard ${late ? 'late' : ''} ${o.lines.every(l => l.servedAt) ? 'allready' : ''}" role="button" tabindex="0" data-act="odetail" data-id="${o.id}" title="Tap to see the full order" style="--c:${TYPE_COLOR[o.type]}"><div><b>${esc(TYPES[o.type])} · Token ${o.kot}</b> <i class="b paidtag">PAID</i>${o.custName ? `<div class="cn">👤 ${esc(o.custName)}</div>` : ''}${o.parent ? ' <i class="b gold">add-on</i>' : ''}
       <div class="meta">${rs(total(o).net)} · ${itemsTxt(o)} · <span class="pm ${late ? 'lt' : ''}">⏳ ${m} min</span>${o.phone ? ' · ' + esc(o.phone) : ''}</div></div>
       ${ilist(o)}<div class="pbtns"><button class="btn sm light" data-act="parcel" data-id="${o.id}">Items / add</button>${o.lines.every(l => l.servedAt) ? `<button class="btn sm handbtn" data-act="handed" data-id="${o.id}">Handed over ✔</button>` : `<button class="btn sm light" disabled title="Tap each item when it is ready">Mark all ready first</button>`}</div></div>`; };
-  const nb = (t, sub) => `<button class="newbtn" style="--c:${TYPE_COLOR[t]}" data-act="newtype" data-t="${t}"><span class="plus">+</span><span><b>${TYPES[t]}</b><small>${sub}</small></span></button>`;
+  const nb = (t, sub, lbl) => `<button class="newbtn" style="--c:${TYPE_COLOR[t]}" data-act="newtype" data-t="${t}"><span class="plus">+</span><span><b>${lbl || TYPES[t]}</b><small>${sub}</small></span></button>`;
+  const acard = o => { const w = o.web || {}, allR = o.lines.length && o.lines.every(l => l.sentAt && l.servedAt), cash = o.status === 'open', left = w.ready ? Math.round((w.ready - Date.now()) / 60000) : null;
+    return `<div class="rcard acard ${allR ? 'allready' : ''} ${left != null && left < 0 && !allR ? 'late' : ''}" role="button" tabindex="0" data-act="odetail" data-id="${o.id}" title="Tap to see the full order" style="--c:var(--own)">
+      <div class="ah"><b>📱 Token ${o.kot}</b><span class="atag ${cash ? 'due' : 'pd'}">${cash ? 'CASH ' + rs(total(o).net) + ' DUE' : 'PAID ' + rs(total(o).net)}</span></div>
+      <div class="cn">👤 ${esc(o.custName ? o.custName.replace(/^App \S+ · /, '') : '')}${o.phone ? ' · ' + esc(o.phone) : ''}</div>
+      <div class="meta">${/rider/i.test(w.mode || '') ? '🛵 Customer\'s rider' : '🛍 Takeaway'} · #${esc(w.id || '')}${w.ready ? ' · ready by <b>' + hm(w.ready) + '</b>' + (allR ? '' : left >= 0 ? ' (' + left + ' min)' : ' <b style="color:var(--red)">(' + (-left) + ' min late)</b>') : ''}</div>
+      ${ilist(o)}<div class="pbtns"><button class="btn sm light" data-act="odetail" data-id="${o.id}">Full order</button>${cash ? `<button class="btn sm gold" data-act="openorder" data-id="${o.id}">Take payment</button>` : allR ? `<button class="btn sm handbtn" data-act="handed" data-id="${o.id}">Handed over ✔</button>` : `<button class="btn sm light" data-act="oready" data-id="${o.id}">Mark all ready</button>`}</div></div>`; };
+  const ncard = w => `<div class="rcard ncard" role="button" tabindex="0" data-act="webopen"><div class="ah"><b>🔔 NEW · #${esc(w.id)}</b><span class="atag ${w.pay === 'cash' ? 'due' : w.pay === 'online' ? 'pd' : 'chk'}">${w.pay === 'cash' ? 'CASH AT PICKUP' : w.pay === 'online' ? 'PAID ONLINE' : 'CHECK UPI ' + rs(w.total)}</span></div><div class="cn">👤 ${esc(w.name)} · ${esc(w.phone)}</div><div class="meta">${rs(w.total)} · ${(w.items || []).reduce((a, i) => a + i.q, 0)} items · ${esc(webAgo(w.at))}</div><ul class="ilist">${(w.items || []).map(i => `<li class="ns"><b>${i.q} ×</b><span>${esc(i.n)}${i.vl ? ' (' + esc(i.vl) + ')' : ''}${i.note ? `<i class="lnt">📝 ${esc(i.note)}</i>` : ''}</span></li>`).join('')}</ul><div class="pbtns" style="grid-template-columns:1fr"><button class="btn sm gold" data-act="webopen">Tap to accept →</button></div></div>`;
   const busyN = open.filter(o => o.type === 'dine').length, hr = new Date().getHours();
   const locked = !dayGet(today()).opening;
   $('#body').innerHTML = `<div class="floor ${locked ? 'locked' : ''}">
     <div class="hello"><div><h2>${hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'} 👋</h2><span class="mut">${busyN} of ${d.settings.tables} tables busy · ${others.length + parcels.length} takeaway / online running</span></div></div>
     ${cashStrip()}
-    <div class="newrow">${nb('take', 'Pay first · token')}${nb('zomato', 'Online order')}<button class="newbtn" style="--c:var(--car)" data-act="cartype"><span class="plus">+</span><span><b>Car order</b><small>Pack or eat in car</small></span></button>${nb('swiggy', 'Online order')}${nb('own', 'Our app / phone')}</div>
+    <div class="newrow">${nb('take', 'Pay first · token')}${nb('zomato', 'Online order')}<button class="newbtn" style="--c:var(--car)" data-act="cartype"><span class="plus">+</span><span><b>Car order</b><small>Pack or eat in car</small></span></button>${nb('swiggy', 'Online order')}${nb('own', 'Customer called · enter by hand', 'Phone order')}</div>
     <div class="sechead"><h2>Tables</h2><span class="mut">Dine-in · pay after eating</span><span class="sp"></span>
       <div class="legend"><span><i class="dot" style="background:#d9ccb0"></i>Free</span><span><i class="dot" style="background:var(--wait)"></i>Cooking</span><span><i class="dot" style="background:var(--red)"></i>20+ min</span><span><i class="dot" style="background:var(--ok)"></i>Ready to bill</span></div></div>
     <div class="tablesgrid">${Array.from({length:d.settings.tables}, (_, i) => { const t = 'T' + (i + 1), o = busy[t];
       if (!o) return `<button class="tcard" data-act="table" data-t="${t}"><span class="tn">${i + 1}</span><span class="ts">Free · tap to start</span></button>`;
       const st = orderState(o);
       return `<div class="tcard busy ${st.k}" role="button" tabindex="0" data-act="table" data-t="${t}"><span class="st">${esc(st.t)}</span><span class="tn">${i + 1}</span><span><span class="amt">${rs(total(o).net)}</span><span class="ts"> · ${itemsTxt(o)} · ${mins(o.createdAt)} min</span></span>${ilist(o)}</div>`; }).join('')}</div>
+    ${appNew.length || appRun.length || (WEB.data && WEB.data.url) ? `<div class="sechead"><h2>📱 App orders</h2><span class="mut">${appNew.length ? '<b style="color:var(--red)">' + appNew.length + ' new — accept now</b>' : ''}${appNew.length && appRun.length ? ' · ' : ''}${appRun.length ? appRun.length + ' cooking / waiting for pickup' : ''}${!appNew.length && !appRun.length ? 'Orders from the Secret Ovens website show here' : ''}</span><span class="sp"></span><button class="btn sm light" data-act="webopen">App orders window</button></div>
+    ${appNew.length || appRun.length ? `<div class="runlist">${appNew.map(ncard).join('')}${appRun.map(acard).join('')}</div>` : '<div class="card empty">No app orders right now.</div>'}` : ''}
     <div class="sechead"><h2>Takeaway &amp; online</h2><span class="mut">${parcels.length ? parcels.length + ' paid · waiting to hand over' : ''}${parcels.length && others.length ? ' · ' : ''}${others.length ? others.length + ' in progress' : ''}</span></div>
     ${parcels.length || others.length ? `<div class="runlist">${parcels.map(pcard).join('')}${others.map(o => { const st = orderState(o); return `<div class="rcard ${o.lines.length && o.lines.every(l => l.servedAt) ? 'allready' : ''}" role="button" tabindex="0" style="--c:${TYPE_COLOR[o.type]}" data-act="openorder" data-id="${o.id}"><b>${esc(TYPES[o.type])} · Token ${o.kot}</b>${o.parent ? ' <i class="b gold">add-on</i>' : ''}${o.custName ? `<div class="cn">👤 ${esc(o.custName)}</div>` : ''}<div class="meta">${rs(total(o).net)} · ${itemsTxt(o)} · ${o.lines.length && o.lines.every(l => l.servedAt) ? '<b class="okc">✔ All ready</b>' : esc(st.t)}</div>${ilist(o)}${(o.type === 'zomato' || o.type === 'swiggy') && o.lines.length ? (o.lines.every(l => l.servedAt) ? `<div class="pbtns" style="grid-template-columns:1fr;margin-top:8px"><button class="btn sm handbtn" data-act="aggdone" data-id="${o.id}">✔ Handed to rider</button></div>` : o.lines.every(l => l.sentAt) ? `<div class="pbtns" style="grid-template-columns:1fr;margin-top:8px"><button class="btn sm light" disabled>Tap each item when ready</button></div>` : `<div class="pbtns" style="grid-template-columns:1fr;margin-top:8px"><button class="btn sm light" data-act="openorder" data-id="${o.id}">Send to kitchen first →</button></div>`) : ''}</div>`; }).join('')}</div>`
       : '<div class="card empty">No takeaway or online orders running.</div>'}
@@ -1614,7 +1630,7 @@ const ACT = {
       <p class="mut" style="font-size:13px">Paid bills cannot be changed. Customer wants more? "Add more items" makes an ADD-ON KOT and a small extra bill with the same token. To remove an item, the owner cancels the bill from Bills.</p>
       <div class="actions"><button class="btn light" data-act="close">Close</button><button class="btn" data-act="parceladd" data-id="${o.id}">+ Add more items</button></div>`); },
   parceladd: e => { closeModal(); startAddon(e.dataset.id); },
-  handed: async e => { const id = e.dataset.id, po = Store.data.orders.find(x => x.id === id); if (po && po.lines.some(l => !l.servedAt)) return toast('Tap each item to mark it ready first', 'err'); await Store.tx(d => { const o = d.orders.find(x => x.id === id); if (o && !o.handedAt){ o.handedAt = Date.now(); o.handedBy = S.role; } }); toast('Handed over ✔'); render(); },
+  handed: async e => { closeModal(); const id = e.dataset.id, po = Store.data.orders.find(x => x.id === id); if (po && po.lines.some(l => !l.servedAt)) return toast('Tap each item to mark it ready first', 'err'); await Store.tx(d => { const o = d.orders.find(x => x.id === id); if (o && !o.handedAt){ o.handedAt = Date.now(); o.handedBy = S.role; } }); toast('Handed over ✔'); render(); },
   tofloor: () => { S.view = 'floor'; S.cur = null; S.draft = null; S.slipOpen = false; render(); },
   openslip: () => { S.slipOpen = true; renderSlip(); }, closeslip: () => { S.slipOpen = false; renderSlip(); },
   sec: e => { S.sec = e.dataset.s; S.q = ''; renderRail(); renderItems(); const it = $('#items'); if (it) it.scrollTop = 0; },
@@ -1690,8 +1706,10 @@ function webPill(){
   if (!p){ p = document.createElement('button'); p.id = 'webpill'; p.setAttribute('data-act', 'webopen'); document.body.appendChild(p); }
   p.innerHTML = `🔔 <b>${WEB.n}</b> new app order${WEB.n > 1 ? 's' : ''} · tap to accept`;
 }
+async function webRefresh(){ try{ WEB.data = await API.call('/api/web'); }catch(e){ return; } if (S.view === 'floor' && !isOpenModal() && !typing() && !working) viewFloor(); }
 function webTick(n){
   WEB.n = n || 0; webPill();
+  if (WEB.n !== WEB.fetchedN || !WEB.data){ WEB.fetchedN = WEB.n; webRefresh(); }
   if (WEB.n > WEB.prev){ ding(); WEB.lastDing = Date.now(); if (!isOpenModal() && !typing() && !working) openWebOrders(); }
   else if (WEB.n && Date.now() - WEB.lastDing > 20000){ ding(); WEB.lastDing = Date.now(); } /* keeps ringing every 20 s until someone accepts or rejects */
   WEB.prev = WEB.n;
@@ -1721,7 +1739,7 @@ async function openWebOrders(){
 }
 async function webAccept(id){
   const w = WEB.data && WEB.data.pending.find(x => x.id === id); if (!w) return openWebOrders();
-  const mins = WEB.sel[id] || w.prep || 30;
+  const mins = WEB.sel[id] || w.prep || 30, readyAt = Date.now() + mins * 60000;
   try{ await API.call('/api/web/act', {id, act:'claim'}); }catch(e){ toast(e.message, 'err'); return openWebOrders(); }
   let x = null, fired = null;
   try{
@@ -1733,7 +1751,7 @@ async function webAccept(id){
         const l = {lid:uid(), itemId:m ? m.id : '', vlabel:vl, name:it.n + (vl ? ' (' + vl + ')' : ''), price:Number(it.p) || 0, qty:Number(it.q) || 1, station:m ? m.station : 'NI', extras:m ? (m.extras || []) : [], sentAt:null, servedAt:null};
         if (it.note) l.note = String(it.note).slice(0, 80); return l; });
       x = {id:uid(), kot:d.seq.kot++, kotCount:0, kots:[], parent:null, type:'own', table:null, lines, voids:[], status:'open', createdAt:now, createdBy:S.role, discountPct:0, payments:[], billNo:null,
-        custName:('App ' + w.id + ' · ' + w.name).slice(0, 40), phone:String(w.phone || ''), web:{id:w.id, mode:w.mode || '', utr:w.utr || ''}};
+        custName:('App ' + w.id + ' · ' + w.name).slice(0, 40), phone:String(w.phone || ''), web:{id:w.id, mode:w.mode || '', utr:w.utr || '', pay:w.pay || 'upi', ready:readyAt}};
       d.orders.push(x);
       fired = fireKOT(d, x);
       if (w.pay === 'cash'){ logIn(d, 'app_order', `App order ${w.id} accepted: ${w.name}, ${rs(total(x).net)} — pays at counter on pickup → token ${x.kot}`, false); return; } /* stays open: "Take payment" when the customer comes */
@@ -1743,8 +1761,9 @@ async function webAccept(id){
     });
   }catch(e){ await API.call('/api/web/act', {id, act:'release'}).catch(() => {}); return; }
   if (!x) x = Store.data.orders.find(o => o.web && o.web.id === id);
-  try{ await API.call('/api/web/act', {id, act:'accept', orderId:x.id, kot:x.kot, ready:Date.now() + mins * 60000}); }
+  try{ await API.call('/api/web/act', {id, act:'accept', orderId:x.id, kot:x.kot, ready:(x.web && x.web.ready) || readyAt}); }
   catch(e){ toast('Accepted, but the customer may not see it yet: ' + e.message, 'err'); }
+  if (WEB.data) WEB.data.pending = WEB.data.pending.filter(z => z.id !== id);
   closeModal(); delete WEB.sel[id]; WEB.n = Math.max(0, WEB.n - 1); WEB.prev = WEB.n; webPill(); render();
   if (fired && S.kotPrint !== false) await printSlips(`App order · Token ${x.kot} · KOT sent`, kotSlips(x, fired.lines, fired.n));
   else toast('✔ App order accepted · token ' + x.kot);
@@ -1755,7 +1774,7 @@ function webReject(id){
     <label>Reason<select id="wrs">${WEB_REASONS.map(r => `<option>${esc(r)}</option>`).join('')}</select></label><label>Details (optional)<input id="wrt" maxlength="80"></label>
     <div class="actions"><button class="btn light" data-act="webopen">Back</button><button class="btn red" id="wrok">Reject order</button></div>`, m => {
     m.querySelector('#wrok').onclick = guard(async () => { const reason = m.querySelector('#wrs').value + (m.querySelector('#wrt').value.trim() ? ' — ' + m.querySelector('#wrt').value.trim() : '');
-      try{ await API.call('/api/web/act', {id, act:'reject', reason}); toast('Order rejected'); }catch(e){ toast(e.message, 'err'); }
+      try{ await API.call('/api/web/act', {id, act:'reject', reason}); toast('Order rejected'); if (WEB.data) WEB.data.pending = WEB.data.pending.filter(z => z.id !== id); }catch(e){ toast(e.message, 'err'); }
       WEB.n = Math.max(0, WEB.n - 1); WEB.prev = WEB.n; webPill(); openWebOrders(); });
   });
 }
@@ -1766,7 +1785,7 @@ function webSettingsHTML(wc){
   const st = !c.url ? '<p style="color:var(--wait);font-weight:800;font-size:16px">⚠ Not set up — paste the order inbox link below</p>'
     : wc.error ? `<p class="err" style="font-size:15px">⚠ Not connected: ${esc(wc.error)}</p>` : wc.lastOk ? `<p style="color:var(--ok);font-weight:800;font-size:16px">✔ Connected — last contact ${esc(ago(wc.lastOk))} · ${wc.menuItems} dishes on the website</p>` : '<p class="mut">Connecting…</p>';
   return `<div class="two"><div class="card" style="border:2px solid ${!c.url ? 'var(--wait)' : wc.error ? 'var(--red)' : 'var(--ok)'}"><h3 style="margin-top:0">📱 Customer ordering app</h3>${st}
-      <p class="mut">Customers order on <b>${esc(WEB_SITE)}</b>. Takeaway (they collect) can pay cash at the counter; rider orders (Rapido / Uber / Ola / Porter, booked by the customer) are prepaid by UPI or card. Orders pop up here with a sound. Menu prices and "out of stock" go to the website by themselves from this POS. The website shows <b>Open</b> only while this laptop is on and connected.</p>
+      <p class="mut">Customers order on <b>${esc(WEB_SITE)}</b>. Every app order is <b>paid first</b> (UPI or card) — takeaway or the customer's own Rapido / Uber / Ola / Porter rider. No pay-at-counter, so no food is wasted on no-shows. Orders pop up here with a sound. Menu prices and "out of stock" go to the website by themselves from this POS. The website shows <b>Open</b> only while this laptop is on and connected.</p>
       ${f('url', 'Order inbox link (Google Apps Script web app)', c.url, 'https://script.google.com/macros/s/…/exec')}
       <label style="display:flex;gap:10px;align-items:center;margin:10px 0;font-weight:700"><input id="w-on" type="checkbox" ${c.on !== false ? 'checked' : ''} style="width:22px;height:22px"> Take orders from the app</label>
       ${f('upi', 'UPI ID that receives the money (business UPI is best)', c.upi, 'e.g. secretovens@ybl')}
@@ -1780,7 +1799,7 @@ function webSettingsHTML(wc){
       <div class="two">${f('extra', 'Extra minutes for each additional portion', p.extra == null ? 2 : p.extra, '2', 'type="number" min="0" max="10" step="0.5"')}${f('extraMax', '…but at most (minutes)', p.extraMax == null ? 15 : p.extraMax, '15', 'type="number" min="0" max="60"')}</div>
       <div class="two">${f('busy', 'Kitchen rush: extra minutes per 3 orders cooking', p.busy == null ? 5 : p.busy, '5', 'type="number" min="0" max="20"')}${f('busyMax', '…but at most (minutes)', p.busyMax == null ? 20 : p.busyMax, '20', 'type="number" min="0" max="60"')}</div>
       <p class="mut" style="font-size:13px">Example: 1 Masala Chaap = 30 min. 2 Steam Momos + 1 Butter Naan = 30 min (naan is longest) + 2 × 2 = 34 min. With 6 orders already cooking: +10 = 44 min. Counter can still pick +10 / +20 when accepting.</p>
-      ${f('cashMax', 'Cash at counter allowed up to ₹ (takeaway only · 0 = no limit)', c.cashMax == null ? 1000 : c.cashMax, '1000', 'type="number" min="0"')}
+
       <h3>📍 Pickup location for riders</h3>${f('maps', 'Google Maps link of the restaurant', c.maps, 'https://maps.app.goo.gl/…')}
       <div class="two">${f('lat', 'Latitude (optional)', c.lat, '28.67…')}${f('lng', 'Longitude (optional)', c.lng, '77.44…')}</div>
       <p class="mut" style="font-size:13px">Latitude/longitude let the Uber button open with the pickup already filled. Google Maps → long-press the restaurant → the numbers at the top.</p>
@@ -1790,13 +1809,29 @@ function webSettingsHTML(wc){
 async function webSave(){
   const v = k => { const el = $('#w-' + k); return el ? el.value.trim() : ''; };
   const rules = v('rules').split('\n').map(l => { const m = l.match(/^(.+?)\s*[=:\-]\s*(\d+)/); return m ? {m:m[1].trim(), min:+m[2]} : null; }).filter(Boolean);
-  const cfg = {url:v('url'), on:$('#w-on').checked, upi:v('upi'), payee:v('payee'), open:v('open'), close:v('close'), rules, def:+v('def') || 30, extra:+v('extra'), extraMax:+v('extraMax'), busy:+v('busy'), busyMax:+v('busyMax'), cashMax:+v('cashMax'), maps:v('maps'), lat:v('lat'), lng:v('lng'), minOrder:+v('minOrder') || 0, notice:v('notice')};
+  const cfg = {url:v('url'), on:$('#w-on').checked, upi:v('upi'), payee:v('payee'), open:v('open'), close:v('close'), rules, def:+v('def') || 30, extra:+v('extra'), extraMax:+v('extraMax'), busy:+v('busy'), busyMax:+v('busyMax'),  maps:v('maps'), lat:v('lat'), lng:v('lng'), minOrder:+v('minOrder') || 0, notice:v('notice')};
   if (cfg.url && cfg.on && !/^[\w.\-]{2,}@[a-zA-Z][\w.]{1,}$/.test(cfg.upi)) return toast('Enter the UPI ID that receives the money (like name@ybl)', 'err');
   toast('Saving…');
   try{ const r = await API.call('/api/web/config', {cfg}); toast(!cfg.url ? 'Saved ✔' : r.error ? 'Saved, but not connected: ' + r.error : 'Saved ✔ Connected to the order inbox', r.error && cfg.url ? 'err' : ''); }catch(e){ toast(e.message, 'err'); }
   viewSettings();
 }
+/* v2.20: full order details for any running order (tap the card on the main screen) */
+function orderDetail(id){
+  const o = Store.data.orders.find(z => z.id === id); if (!o) return;
+  const w = o.web, t = total(o), allR = o.lines.length && o.lines.every(l => l.sentAt && l.servedAt), pays = (o.payments || []).map(p => p.mode + ' ' + rs(p.amount)).join(' + ');
+  const rows = mergeLines(o.lines).map(g => { const l = g.main, q = g.lines.reduce((a, x) => a + x.qty, 0), done = g.lines.every(x => x.servedAt); return `<tr class="${done ? 'done' : ''}"><td><b>${q} ×</b></td><td>${esc(l.name)}${l.note ? `<i>📝 ${esc(l.note)}</i>` : ''}</td><td class="r">${rs(q * l.price)}</td><td class="r">${!l.sentAt ? 'not sent' : done ? '✔ ready' : '⏳ cooking'}</td></tr>`; }).join('');
+  modal(`<h2 style="margin-top:0">${w ? '📱 App order' : esc(TYPES[o.type])} · Token ${o.kot}</h2>
+    ${w ? `<p style="margin:4px 0;font-size:16px"><b>👤 ${esc((o.custName || '').replace(/^App \S+ · /, ''))}</b>${o.phone ? ` · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>` : ''}</p><p class="mut" style="margin:2px 0">#${esc(w.id)} · ${/rider/i.test(w.mode || '') ? '🛵 Customer\'s rider will collect' : '🛍 Takeaway — customer collects'} · placed ${hm(o.createdAt)}${w.ready ? ' · <b>ready by ' + hm(w.ready) + '</b>' : ''}</p>`
+      : `${o.custName ? `<p style="margin:4px 0;font-size:16px"><b>👤 ${esc(o.custName)}</b>${o.phone ? ' · ' + esc(o.phone) : ''}</p>` : ''}<p class="mut" style="margin:2px 0">Started ${hm(o.createdAt)}</p>`}
+    <table class="odl">${rows}<tr><td></td><td><b>Total</b></td><td class="r"><b>${rs(t.net)}</b></td><td></td></tr></table>
+    <p style="margin:6px 0">${o.status === 'paid' ? `✅ <b>Paid</b> · ${esc(pays)}${o.billNo ? ' · Bill #' + o.billNo : ''}` : `💵 <b>Not paid yet</b> — collect ${rs(t.net)} at pickup`}${w && w.utr ? ` <span class="mut">· ref ${esc(w.utr)}</span>` : ''}</p>
+    <div class="actions">${(o.kots || []).length ? `<button class="btn light" data-act="oreprint" data-id="${o.id}">🖨 Reprint KOT</button>` : ''}${o.status === 'open' ? `<button class="btn light" data-act="openorder" data-id="${o.id}">Edit / items</button><button class="btn gold" data-act="openorder" data-id="${o.id}">Take payment</button>` : ''}
+      ${!allR ? `<button class="btn light" data-act="oready" data-id="${o.id}">✔ Mark all ready</button>` : o.status === 'paid' && !o.handedAt ? `<button class="btn" style="background:var(--ok)" data-act="handed" data-id="${o.id}">Handed over ✔</button>` : ''}<button class="btn light" data-act="close">Close</button></div>`, null, true);
+}
 Object.assign(ACT, {
+  odetail: e => orderDetail(e.dataset.id),
+  oready: async e => { const id = e.dataset.id; await Store.tx(d => { const x = d.orders.find(z => z.id === id); if (x) x.lines.forEach(l => { if (l.sentAt && !l.servedAt) l.servedAt = Date.now(); }); }); toast('✔ All items ready'); const was = isOpenModal(); render(); if (was) orderDetail(id); },
+  oreprint: async e => { const o = Store.data.orders.find(z => z.id === e.dataset.id); if (!o || !(o.kots || []).length) return; closeModal(); const k = o.kots[o.kots.length - 1]; await log('kot_reprint', `KOT ${kotNo(o, k.n)} reprinted (${label(o)})`, false); await printSlips('Reprint KOT ' + kotNo(o, k.n), kotSlips(o, k.lines, k.n, 'reprint')); },
   webopen: () => openWebOrders(),
   webmin: e => { WEB.sel[e.dataset.id] = +e.dataset.m; document.querySelectorAll(`.wready button[data-id="${CSS.escape(e.dataset.id)}"]`).forEach(b => b.classList.toggle('on', b === e)); },
   webacc: e => webAccept(e.dataset.id),

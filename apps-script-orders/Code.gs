@@ -164,8 +164,8 @@ function placeOrder_(b) {
   if (!lines.length) return { ok: false, error: "empty" };
   const total = lines.reduce(function (a, l) { return a + l.p * l.q; }, 0);
   const pay = b.pay === "cash" ? "cash" : b.pay === "rzp" ? "rzp" : "upi", self = b.mode === "self";
-  if (pay === "cash" && !self) return { ok: false, error: "pay", msg: "Cash is only for orders you collect yourself. Rider orders are paid online." };
-  if (pay === "cash" && Number(cfg.cashMax) && total > Number(cfg.cashMax)) return { ok: false, error: "pay", msg: "For orders above ₹" + cfg.cashMax + " please pay online." };
+  // owner's rule (6 Dec 2026): every order is paid first — no "pay at counter", so no food is wasted on no-shows
+  if (pay === "cash") return { ok: false, error: "pay", msg: "Please pay online (UPI or card) to place the order." };
   if (pay === "upi" && !cfg.upi) return { ok: false, error: "pay", msg: "UPI is not available right now." };
   if (pay === "rzp" && !(getVal_(ROW.rzpId) && getVal_(ROW.rzpSecret))) return { ok: false, error: "pay", msg: "Card payment is not available right now." };
   if (Number(b.total) !== total) return { ok: false, error: "price", total: total, msg: "Prices were updated. Please check your cart." };

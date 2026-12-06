@@ -238,6 +238,12 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;font-weight:700
 .kv span{flex:1;line-height:1.4}.kv span small{display:block;color:var(--mute);font-weight:600;font-size:12px}
 .ghost{width:100%;min-height:50px;border:1.5px solid var(--line);background:var(--card);border-radius:15px;font-weight:800;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:inherit}
 .demo{margin:12px 16px 0;font-size:12.5px;line-height:1.45;padding:10px 12px;border-radius:12px;background:#FFF5E8;color:#7A4A14;border:1px solid #F3D9B5}
+.installBar{margin:14px 16px 0;width:calc(100% - 32px);display:flex;align-items:center;gap:12px;border:1.5px solid #E7D7A8;background:linear-gradient(100deg,#FFF9E8,#FFF3D2);border-radius:16px;padding:10px 12px;text-align:left;box-shadow:var(--sh)}
+.installBar img{width:44px;height:44px;border-radius:12px;flex:none}.installBar span{flex:1;font-size:13px;color:#6B5A2A;line-height:1.35}.installBar span b{display:block;font-size:15px;color:var(--em)}
+.installBar em{font-style:normal;font-weight:800;font-size:13.5px;background:var(--em);color:var(--goldl);padding:9px 14px;border-radius:11px;white-space:nowrap}
+.ist{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line);font-size:15px;font-weight:600;line-height:1.4}.ist:first-of-type{border-top:0}
+.ist i{width:28px;height:28px;border-radius:50%;background:var(--em);color:var(--goldl);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;flex:none}
+.ist kbd{font:inherit;font-weight:800;background:var(--card2);border:1px solid var(--line);border-radius:7px;padding:1px 7px;white-space:nowrap}
 footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:center;line-height:1.7}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:50;background:#121A16;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.3)}
 @media(prefers-reduced-motion:reduce){.spin,.tick,.trackBar .dot,.rider.go{animation:none}.bar button{transition:none}}
@@ -258,6 +264,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 </header>
 <div id="demoNote" class="demo hide"><b>Preview mode:</b> this is a demo. No payment is taken and no order reaches the kitchen.</div>
 <button type="button" class="trackBar hide" id="trackBar"><i class="dot"></i><span><b id="tbT">Your order</b><span id="tbS"></span></span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+<button type="button" class="installBar hide" id="installBar"><img src="icon-192.png" alt=""><span><b>Get the Secret Ovens app</b>Order in 2 taps · track your food live</span><em>Install</em></button>
 <div id="notice"></div>
 <div class="mode" role="tablist" aria-label="How you get your food">
 <button type="button" data-mode="self"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Takeaway<small>I'll come &amp; collect</small></span></button>
@@ -276,6 +283,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 <div class="bar" id="bar"><button id="openCart" type="button"><span class="l"><span id="barCount">0 items</span><b id="barTotal">₹0</b></span><span class="r">View cart <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span></button></div>
 <div class="sheet" id="optSheet" role="dialog" aria-modal="true" aria-label="Choose options"><div class="panel" id="optPanel"></div></div>
 <div class="sheet" id="coSheet" role="dialog" aria-modal="true" aria-label="Checkout"><div class="panel full" id="coPanel"></div></div>
+<div class="sheet" id="inSheet" role="dialog" aria-modal="true" aria-label="Install the app"><div class="panel" id="inPanel"></div></div>
 <div class="sheet" id="trSheet" role="dialog" aria-modal="true" aria-label="Your order"><div class="panel full" id="trPanel"></div></div>
 
 <script>
@@ -365,11 +373,10 @@ function prepParts(){ const P = Object.assign({}, DEF_CFG.prep, cfg.prep || {}),
 const cartPrep = () => prepParts().total;
 const fillOf = vl => { const w = String(vl || '').split(/\s+/); return w.length === 2 ? w[0] : ''; };
 const vlNice = vl => String(vl || '').split(/\s+/).map(w => SHORT[w] || w).join(' · ');
-const canOrder = () => (DEMO || (API && isOpen)) && (DEMO || !!cfg.upi || !!cfg.rzp || mode === 'self');
+const canOrder = () => (DEMO || (API && isOpen)) && (DEMO || !!cfg.upi || !!cfg.rzp); /* every order is paid first (owner's rule) */
 function payMethods(){ const s = subT(), out = [];
   if (DEMO || cfg.rzp){ out.push(['rzp_upi', 'UPI', 'Google Pay, PhonePe, Paytm, BHIM', 'upi']); out.push(['rzp_card', 'Credit / Debit card', 'Visa, Mastercard, RuPay', 'card']); }
   else if (cfg.upi) out.push(['upi', 'UPI', 'Google Pay, PhonePe, Paytm, BHIM · scan or tap', 'upi']);
-  if (mode === 'self' && (!Number(cfg.cashMax) || s <= Number(cfg.cashMax))) out.push(['cash', 'Pay at the counter', 'Cash or UPI when you collect', 'cash']);
   return out; }
 
 /* ================= shop status ================= */
@@ -488,7 +495,7 @@ function renderCO(){
       <div class="card"><h5>${L.length} ${L.length === 1 ? 'item' : 'items'}</h5>${L.map(l => { const pic = photo(l.it.n, fillOf(l.vl)); return `<div class="li">${pic ? `<img src="${pic}" alt="">` : vm}<div class="x">${esc(l.it.n)}<small>${l.vl ? esc(vlNice(l.vl)) + ' · ' : ''}${rs(l.p)} each${l.out ? ' · <b style="color:var(--err)">sold out — please remove</b>' : ''}</small>${l.note ? `<span class="ntv">📝 ${esc(l.note)}</span>` : ''}<button class="nt" data-note="${esc(l.k)}">${l.note ? 'Edit note' : '+ Add cooking note'}</button></div><div class="step"><button data-k="${esc(l.k)}" data-d="-1" aria-label="Remove one">−</button><b>${l.q}</b><button data-k="${esc(l.k)}" data-d="1" aria-label="Add one">+</button></div><span class="am">${rs(l.amt)}</span></div>`; }).join('')}</div>
       ${etaCard()}
       <div class="card"><h5>Bill summary</h5><div class="bill"><span>Item total</span><span>${rs(s)}</span></div><div class="bill fr"><span>Platform fee</span><span>₹0</span></div><div class="bill fr"><span>Packaging</span><span>₹0</span></div><div class="bill fr"><span>${mode === 'rider' ? 'Delivery' : 'Takeaway'}</span><span>${mode === 'rider' ? 'Your rider' : 'FREE'}</span></div><div class="bill t"><span>To pay</span><span>${rs(s)}</span></div>
-      ${mode === 'rider' ? '<div class="tiny" style="margin-top:8px">You book and pay your own rider (Rapido / Uber / Ola / Porter parcel) — usually cheaper than delivery-app fees. Rider orders are paid online in advance.</div>' : ''}</div>
+      ${mode === 'rider' ? '<div class="tiny" style="margin-top:8px">You book and pay your own rider (Rapido / Uber / Ola / Porter parcel) — usually cheaper than delivery-app fees.</div>' : ''}</div>
       ${!canOrder() ? `<div class="errbox">${!API && !DEMO ? 'Online ordering is opening soon. You can send this order on WhatsApp instead.' : paused ? 'Our kitchen is full — app orders are paused for a little while.' : 'We are not taking app orders right now.'}</div>` : ''}
       ${outs.length ? '<div class="errbox">Some items are sold out today. Please remove them to continue.</div>' : ''}
       ${min && s < min ? `<div class="errbox">Minimum order is ${rs(min)}. Add ${rs(min - s)} more.</div>` : ''}
@@ -497,7 +504,7 @@ function renderCO(){
   }
   if (step === 2){
     p.innerHTML = head('Your details', 'So we can confirm your order') + `<div class="pb">
-      <div class="card"><h5>How will you get it?</h5><div class="chips"><button type="button" data-mode="self" class="${mode === 'self' ? 'on' : ''}">🛍 Takeaway<small>I'll come &amp; collect · cash OK</small></button><button type="button" data-mode="rider" class="${mode === 'rider' ? 'on' : ''}">🛵 Send my rider<small>Rapido · Uber · Ola · Porter · prepaid</small></button></div></div>
+      <div class="card"><h5>How will you get it?</h5><div class="chips"><button type="button" data-mode="self" class="${mode === 'self' ? 'on' : ''}">🛍 Takeaway<small>I'll come &amp; collect</small></button><button type="button" data-mode="rider" class="${mode === 'rider' ? 'on' : ''}">🛵 Send my rider<small>Rapido · Uber · Ola · Porter</small></button></div></div>
       <div class="card"><h5>Contact</h5><label class="f" for="cn" style="margin-top:0">Your name</label><input class="in" id="cn" autocomplete="name" maxlength="40" value="${esc(cust.n || '')}" placeholder="Full name"><div class="err" id="en"></div>
       <label class="f" for="cp">Mobile number</label><input class="in" id="cp" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number" value="${esc(cust.p || '')}"><div class="err" id="ep"></div>
       <label class="f" for="cnote">Note for the kitchen <span class="tiny">(optional)</span></label><input class="in" id="cnote" maxlength="120" placeholder="e.g. less spicy, extra onion on the side" value="${esc(cust.note || '')}"></div>
@@ -523,9 +530,9 @@ function renderCO(){
   else if (payM) detail = `<div class="card"><h5>🔒 Secure payment by Razorpay</h5><p class="tiny" style="margin:0;font-size:14px">${payM === 'rzp_card' ? 'Pay with any Visa, Mastercard or RuPay credit or debit card.' : 'Pay with any UPI app.'} Your payment is confirmed instantly — the kitchen starts as soon as we accept.</p></div>`;
   const btn = payM === 'upi' ? `<span>I've paid · Place order</span><span class="amt2">${rs(amt)}</span>` : payM === 'cash' ? `<span>Place order · pay at counter</span><span class="amt2">${rs(amt)}</span>` : `<span>Pay ${rs(amt)} securely</span>`;
   p.innerHTML = head('Payment', 'Order ' + payId) + `<div class="pb">
-    <div class="payHead"><div><span>Amount</span><b>${rs(amt)}</b><span>${lines().reduce((a, l) => a + l.q, 0)} items · ${mode === 'rider' ? 'your rider picks up · prepaid' : 'takeaway — you collect'}</span></div><span class="lock"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Direct to restaurant</span></div>
+    <div class="payHead"><div><span>Amount</span><b>${rs(amt)}</b><span>${lines().reduce((a, l) => a + l.q, 0)} items · ${mode === 'rider' ? 'your rider picks up' : 'takeaway — you collect'}</span></div><span class="lock"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Direct to restaurant</span></div>
     ${M.length ? `<div class="card"><h5>How would you like to pay?</h5>${M.map(m => `<label class="radio"><input type="radio" name="pay" value="${m[0]}"${m[0] === payM ? ' checked' : ''}><span style="display:flex;gap:10px;align-items:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--em);flex:none">${ico[m[3]]}</svg><span>${m[1]}<small class="tiny" style="display:block;font-weight:600">${m[2]}</small></span></span></label>`).join('')}
-      ${mode === 'rider' ? '<p class="tiny" style="margin:6px 0 10px">Rider orders are paid in advance. Choose <b>Takeaway</b> to pay cash at the counter.</p>' : ''}</div>` : '<div class="errbox">Online payment is not available right now. Please choose Takeaway to pay at the counter, or call us.</div>'}
+      <p class="tiny" style="margin:6px 0 10px">All orders are paid in advance — the kitchen starts only after payment, so your food is fresh and ready on time.</p></div>` : '<div class="errbox">Online payment is not available right now. Please call us.</div>'}
     ${detail}${coErr ? `<div class="errbox">${esc(coErr)}</div>` : ''}
     </div><div class="foot"><button class="cta" id="place" ${placing || !payM ? 'disabled' : ''}>${placing ? '<span>Please wait…</span>' : btn}</button></div>`;
   if (payM === 'upi') drawQR(upiLink(amt, payId));
@@ -615,7 +622,9 @@ function notifyChange(o){
 function riderLinks(){
   const lat = cfg.lat, lng = cfg.lng, web = {rapido:'https://www.rapido.bike/', porter:'https://porter.in/', uber:'https://m.uber.com/ul/?action=setPickup' + (lat && lng ? '&pickup[latitude]=' + lat + '&pickup[longitude]=' + lng + '&pickup[nickname]=Secret%20Ovens&pickup[formatted_address]=' + encodeURIComponent(cfg.address || REST.address) : '')};
   const intent = (pkg, fb) => isAndroid ? 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=' + pkg + ';S.browser_fallback_url=' + encodeURIComponent(fb) + ';end' : fb;
-  return {rapido:intent('com.rapido.passenger', web.rapido), uber:web.uber, ola:intent('com.olacabs.customer', 'https://book.olacabs.com/'), porter:intent('com.theporter.android.customerapp', web.porter)};
+  /* Uber and Ola accept the pickup point in the link (needs lat/lng in POS settings); Rapido and Porter don't, so their buttons copy the address first */
+  const ola = lat && lng ? 'https://book.olacabs.com/?lat=' + lat + '&lng=' + lng + '&pickup_name=' + encodeURIComponent('Secret Ovens, ' + (cfg.address || REST.address)) : intent('com.olacabs.customer', 'https://book.olacabs.com/');
+  return {rapido:intent('com.rapido.passenger', web.rapido), uber:web.uber, ola, porter:intent('com.theporter.android.customerapp', web.porter), pre:!!(lat && lng)};
 }
 function mapsLink(){ return cfg.maps || (cfg.lat && cfg.lng ? 'https://www.google.com/maps/search/?api=1&query=' + cfg.lat + ',' + cfg.lng : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Secret Ovens SC-43 Shastri Nagar Ghaziabad')); }
 function riderText(){ return `Pickup from: Secret Ovens, ${cfg.address || REST.address}\nOrder no: ${active.id} (name: ${active.name || ''})\nRestaurant phone: ${cfg.phone || REST.phone}\nMap: ${mapsLink()}`; }
@@ -635,7 +644,8 @@ function drawTrack(){
   const RL = riderLinks();
   const rider = bad || o.st === 'done' ? '' : R ? `<div class="card rider ${goTime ? 'go' : ''}"><h5>🛵 Your rider${goTime ? '<span class="pill">BOOK NOW</span>' : ''}</h5>
       <p class="tiny" style="margin:0;font-size:13.5px">${o.st === 'new' ? 'Wait until we confirm your order. Then book a parcel / bike delivery (Rapido, Uber, Ola or Porter) with <b>pickup at Secret Ovens</b> and <b>drop at your home</b>.' : goTime ? '<b style="color:#8A4B0E">Book your rider now</b> — set pickup at Secret Ovens and drop at your home. Share the pickup details below with the rider.' : 'Book your rider when <b>10 minutes</b> are left' + (left != null && o.ready ? ' — around <b>' + clock(o.ready - 10 * 60000) + '</b>' : '') + '. We\'ll remind you.'}</p>
-      <div class="rapps"><a href="${RL.rapido}" target="_blank" rel="noopener"><i style="background:#F9C929;color:#111">R</i>Rapido</a><a href="${RL.uber}" target="_blank" rel="noopener"><i style="background:#000">U</i>Uber</a><a href="${RL.ola}" target="_blank" rel="noopener"><i style="background:#2F7D32">O</i>Ola</a><a href="${RL.porter}" target="_blank" rel="noopener"><i style="background:#2B58F0">P</i>Porter</a></div>
+      <div class="rapps"><a href="${RL.rapido}" target="_blank" rel="noopener" data-pick="Rapido"><i style="background:#F9C929;color:#111">R</i>Rapido</a><a href="${RL.uber}" target="_blank" rel="noopener"${RL.pre ? '' : ' data-pick="Uber"'}><i style="background:#000">U</i>Uber</a><a href="${RL.ola}" target="_blank" rel="noopener"${RL.pre ? '' : ' data-pick="Ola"'}><i style="background:#2F7D32">O</i>Ola</a><a href="${RL.porter}" target="_blank" rel="noopener" data-pick="Porter"><i style="background:#2B58F0">P</i>Porter</a></div>
+      <p class="tiny" style="margin:8px 0 0">${RL.pre ? '<b>Uber &amp; Ola</b> open with pickup already set to Secret Ovens. ' : ''}${RL.pre ? 'For <b>Rapido &amp; Porter</b>' : 'Tap any app'} — our pickup address is copied for you: just <b>paste</b> it in the pickup box.</p>
       <button class="ghost" data-copy-rider="1">📋 Copy pickup details for rider</button></div>`
     : `<div class="card rider ${goTime ? 'go' : ''}"><h5>🛍 Pickup${goTime ? '<span class="pill">LEAVE NOW</span>' : ''}</h5><p class="tiny" style="margin:0;font-size:13.5px">${o.st === 'new' ? 'Wait until we confirm your order.' : goTime ? '<b style="color:#8A4B0E">Time to leave</b> — your food will be hot and ready.' : 'Leave when about 10 minutes are left. We\'ll remind you.'}</p><a class="ghost" href="${mapsLink()}" target="_blank" rel="noopener">🗺 Directions to Secret Ovens</a></div>`;
   const tl = bad ? '' : `<div class="card"><div class="tl">${STEPS.map((s, i) => `<div class="${i <= stI ? 'on' : ''} ${i === stI ? 'now' : ''}"><i>${i < stI || o.st === 'done' ? '✓' : i + 1}</i>${s[1]}</div>`).join('')}</div></div>`;
@@ -669,6 +679,7 @@ function setMode(m){ mode = m === 'self' ? 'self' : 'rider'; store.set('so_mode'
 document.addEventListener('input', e => { if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
 document.addEventListener('change', e => { if (e.target.name === 'pay'){ payM = e.target.value; coErr = ''; renderCO(); return; } if (opt && e.target.matches('.radio input')){ opt[e.target.name] = +e.target.value; drawOpt(); } });
 document.addEventListener('click', e => {
+  const pk = e.target.closest('a[data-pick]'); if (pk){ copy('Secret Ovens, ' + (cfg.address || REST.address)); toast('Pickup address copied — paste it in ' + pk.dataset.pick); }
   const b = e.target.closest('button,a[data-copy]'); if (!b) return; const d = b.dataset;
   if (d.tab){ const s = $(d.tab); if (s) s.scrollIntoView({behavior:'smooth'}); return; }
   if (d.add){ const it = I.find(i => i.id === d.add); if (!it || it.a === false) return; if (it.v.length === 1) bump(it.id + '|' + it.v[0][0], 1); else openOpt(it.id); return; }
@@ -687,6 +698,8 @@ document.addEventListener('click', e => {
   if (b.id === 'toPay'){ if (validDetails()){ step = 3; coErr = ''; renderCO(); $('coPanel').scrollTop = 0; } return; }
   if (b.id === 'place'){ place(); return; }
   if (b.id === 'trackBar'){ openTrack(); return; }
+  if (b.id === 'installBar'){ openInstall(); return; }
+  if (b.id === 'doInstall'){ doInstall(); return; }
   if (b.id === 'askNotif'){ try{ Notification.requestPermission().then(() => drawTrack()); }catch(err){} return; }
   if (b.id === 'newOrder'){ finishTrack(); window.scrollTo({top:0}); return; }
 });
@@ -696,11 +709,31 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden){ if 
 const tabObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; document.querySelectorAll('.rail button').forEach(x => { const on = x.dataset.tab === en.target.id; x.classList.toggle('on', on); if (on) x.parentNode.scrollTo({left:x.offsetLeft - x.parentNode.offsetLeft - 16, behavior:'smooth'}); }); }), {rootMargin:'-140px 0px -65% 0px'}) : null;
 function observe(){ if (!tabObs) return; tabObs.disconnect(); document.querySelectorAll('section.cat').forEach(s => tabObs.observe(s)); }
 
+/* ================= install as an app (icon on the home screen) ================= */
+let deferredPrompt = null;
+const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; installUI(); if ($('inSheet').classList.contains('on')) drawInstall(); });
+window.addEventListener('appinstalled', () => { deferredPrompt = null; store.set('so_installed', 1); installUI(); closeSheet('inSheet'); toast('Installed! Open Secret Ovens from your home screen 🎉'); });
+function installUI(){ $('installBar').classList.toggle('hide', DEMO || standalone() || (!!store.get('so_installed') && !deferredPrompt)); }
+function drawInstall(){
+  const ios = isIOS, inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp/i.test(navigator.userAgent), safari = ios && /Safari/i.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/i.test(navigator.userAgent);
+  let body;
+  if (deferredPrompt) body = `<p style="margin:0 0 14px;font-size:15px">Adds the Secret Ovens icon to your home screen. Opens like an app, no Play Store needed, takes no space.</p><button class="cta em" id="doInstall"><span>📲 Install app</span></button>`;
+  else if (inApp) body = `<div class="ist"><i>1</i><span>Tap <kbd>⋮</kbd> or <kbd>•••</kbd> at the top and choose <kbd>Open in browser</kbd> (${ios ? 'Safari' : 'Chrome'}).</span></div><div class="ist"><i>2</i><span>Then tap <b>Install</b> on the yellow bar.</span></div>`;
+  else if (ios) body = (safari ? '' : '<p class="tiny" style="margin:0 0 6px;font-size:13.5px"><b>Open this page in Safari first</b> — iPhone can add apps to the home screen only from Safari.</p>') + `<div class="ist"><i>1</i><span>Tap the <kbd>Share</kbd> button <svg width="18" height="18" viewBox="0 0 24 24" style="vertical-align:-3px"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> at the bottom of Safari.</span></div><div class="ist"><i>2</i><span>Scroll down and tap <kbd>Add to Home Screen</kbd>.</span></div><div class="ist"><i>3</i><span>Tap <kbd>Add</kbd>. The Secret Ovens icon appears on your home screen.</span></div>`;
+  else body = `<div class="ist"><i>1</i><span>Tap <kbd>⋮</kbd> at the top right of Chrome.</span></div><div class="ist"><i>2</i><span>Tap <kbd>Install app</kbd> or <kbd>Add to Home screen</kbd>.</span></div><div class="ist"><i>3</i><span>Tap <kbd>Install</kbd>. The Secret Ovens icon appears on your home screen.</span></div>`;
+  $('inPanel').innerHTML = `<div class="ph2"><h4>Install Secret Ovens<small>Free · order in 2 taps next time</small></h4><button class="ic" data-close="inSheet" aria-label="Close">${icX}</button></div><div class="optHead"><img src="icon-192.png" alt=""><div><b>Secret Ovens</b><span class="tiny">Pure veg · Shastri Nagar, Ghaziabad</span></div></div><div class="pb"><div class="card">${body}</div><button class="ghost" data-close="inSheet">Maybe later</button></div>`;
+}
+function openInstall(){ drawInstall(); $('inSheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
+async function doInstall(){ if (!deferredPrompt) return; deferredPrompt.prompt(); try{ const c = await deferredPrompt.userChoice; if (c.outcome === 'accepted') store.set('so_installed', 1); }catch(e){} deferredPrompt = null; installUI(); closeSheet('inSheet'); }
+
 /* ================= start ================= */
 if (DEMO) $('demoNote').classList.remove('hide');
 index(); setMode(mode); renderAll(); statusUI(); trackBar();
 loadMenu(); setInterval(loadMenu, 60000);
 if (active){ poll(); }
+installUI();
+if (/[?&]install=1/.test(location.search) && !standalone() && !DEMO) setTimeout(openInstall, 900); /* QR code on the table / poster opens this */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
