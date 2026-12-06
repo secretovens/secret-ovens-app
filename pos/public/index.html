@@ -1726,7 +1726,7 @@ async function openWebOrders(){
   const conn = !r.url ? '<p class="wstat bad">Online orders are not set up yet (Owner → Settings → 📱 Online orders).</p>'
     : r.error ? `<p class="wstat bad">⚠ Not connected: ${esc(r.error)} — customers see "closed" until this works.</p>`
     : `<p class="wstat ok">● Connected${r.lastOk ? ' · checked ' + esc(webAgo(r.lastOk)) : ''}${r.paused ? ' · <b style="color:var(--red)">PAUSED — customers cannot order</b>' : ''}</p>`;
-  const card = w => { const pr = w.prep || 30, sel = WEB.sel[w.id] || pr, opts = [...new Set([pr, pr + 10, pr + 20])];
+  const card = w => { const pr = w.prep || 30, sel = WEB.sel[w.id] || pr, opts = [...new Set([pr, pr + 5, pr + 10])];
     return `<div class="wo"><div class="wh"><b>#${esc(w.id)}</b><span class="mut">${hm(w.at)} · ${esc(webAgo(w.at))}</span></div>
       <div style="font-size:17px;margin-top:4px"><b>👤 ${esc(w.name)}</b> · <a href="tel:${esc(w.phone)}">${esc(w.phone)}</a> · ${esc(w.mode || '')}</div>
       <ul>${(w.items || []).map(i => `<li><b>${i.q} ×</b> ${esc(i.n)}${i.vl ? ' (' + esc(i.vl) + ')' : ''} <span class="mut">· ${rs(i.p * i.q)}</span>${i.note ? `<i>📝 ${esc(i.note)}</i>` : ''}</li>`).join('')}</ul>
@@ -1803,10 +1803,10 @@ function webSettingsHTML(wc){
     <div class="card"><h3 style="margin-top:0">⏱ Ready time shown to the customer</h3>
       <p class="mut" style="margin-top:0">The order's ready time is the longest dish in it. A dish matches a line below if its name or section contains the word.</p>
       <label style="display:block;margin:10px 0;font-weight:700;font-size:14px">Special times <span class="mut" style="font-weight:400">· one per line: word = minutes</span><textarea id="w-rules" rows="4" style="margin-top:5px">${esc((p.rules || []).map(r => r.m + ' = ' + r.min).join('\n'))}</textarea></label>
-      ${f('def', 'Everything else (minutes)', p.def || 30, '30', 'type="number" min="5" max="180"')}
-      <div class="two">${f('extra', 'Extra minutes for each additional portion', p.extra == null ? 2 : p.extra, '2', 'type="number" min="0" max="10" step="0.5"')}${f('extraMax', '…but at most (minutes)', p.extraMax == null ? 15 : p.extraMax, '15', 'type="number" min="0" max="60"')}</div>
-      <div class="two">${f('busy', 'Kitchen rush: extra minutes per 3 orders cooking', p.busy == null ? 5 : p.busy, '5', 'type="number" min="0" max="20"')}${f('busyMax', '…but at most (minutes)', p.busyMax == null ? 20 : p.busyMax, '20', 'type="number" min="0" max="60"')}</div>
-      <p class="mut" style="font-size:13px">Example: 1 Masala Chaap = 30 min. 2 Steam Momos + 1 Butter Naan = 30 min (naan is longest) + 2 × 2 = 34 min. With 6 orders already cooking: +10 = 44 min. Counter can still pick +10 / +20 when accepting.</p>
+      ${f('def', 'Everything else (minutes)', p.def || 20, '20', 'type="number" min="5" max="180"')}
+      <div class="two">${f('extra', 'Extra minutes for each additional portion', p.extra == null ? 1 : p.extra, '1', 'type="number" min="0" max="10" step="0.5"')}${f('extraMax', '…but at most (minutes)', p.extraMax == null ? 5 : p.extraMax, '5', 'type="number" min="0" max="60"')}</div>
+      <div class="two">${f('busy', 'Kitchen rush: extra minutes per 3 orders cooking', p.busy == null ? 5 : p.busy, '5', 'type="number" min="0" max="20"')}${f('busyMax', '…but at most (minutes)', p.busyMax == null ? 10 : p.busyMax, '10', 'type="number" min="0" max="60"')}</div>
+      <p class="mut" style="font-size:13px">Example: 1 Steam Momos = 15 min. 1 Masala Chaap = 20 min. 2 Momos + 2 Naan + 1 Paneer = 20 min (longest) + 4 × 1 = 24 min. With 6 orders already cooking: +10 = 34 min max. Counter can still pick +5 / +10 when accepting.</p>
 
       <h3>📍 Pickup location for riders</h3>${f('maps', 'Google Maps link of the restaurant', c.maps, 'https://maps.app.goo.gl/…')}
       <div class="two">${f('lat', 'Latitude (optional)', c.lat, '28.67…')}${f('lng', 'Longitude (optional)', c.lng, '77.44…')}</div>

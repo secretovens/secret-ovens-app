@@ -1,8 +1,8 @@
 {
- "version": "2.23",
- "notes": "Customer can cancel an app order before you accept; refund reminder card with \"I have refunded\" button",
+ "version": "2.24",
+ "notes": "Ready time: momos 15 min, everything else 20 min (small extras for big orders / busy kitchen)",
  "files": {
-  "server.js": "3bd92a08b4cc6c03e613299baf49be9a83a8e4f252bb41b7044d185b796f38bd",
+  "server.js": "fba64dc4a1ae59f3313a4fe50413d9b304af46f4ab06fba4376a21440418fb8f",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "223e6718e38fdf7df92f1629179be7f3afe4c7961c493e9f994e9308a1d57b96",
+  "public/index.html": "3d2fed77ccca331e0c047022fe0714418e8090a5981561644424068b3e175cc0",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }

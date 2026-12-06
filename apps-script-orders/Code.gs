@@ -75,7 +75,7 @@ function openNow_(cfg) {
 // Ready time = longest dish + a little for every extra portion + extra when the kitchen is busy
 // (same formula as the website and the POS; the POS sends the live kitchen load every 20 seconds)
 function prepFor_(cfg, lines) {
-  const p = cfg.prep || {}, def = Number(p.def) || 30, rules = p.rules || [];
+  const p = cfg.prep || {}, def = Number(p.def) || 20, rules = p.rules || [];
   let m = 0, qty = 0;
   lines.forEach(function (l) {
     const hay = (l.n + " " + (l.s || "")).toLowerCase();  // dish name + section (not the big group: "Breads, Rice & Thali" must not make naan a thali)
@@ -83,8 +83,8 @@ function prepFor_(cfg, lines) {
     for (let i = 0; i < rules.length; i++) if (rules[i].m && hay.indexOf(String(rules[i].m).toLowerCase()) >= 0) { t = Number(rules[i].min) || def; break; }
     m = Math.max(m, t); qty += Number(l.q) || 1;
   });
-  const extra = Math.min(Number(p.extraMax == null ? 15 : p.extraMax), Math.max(0, qty - 1) * Number(p.extra == null ? 2 : p.extra));
-  const load = Number(cfg.load) || 0, rush = Math.min(Number(p.busyMax == null ? 20 : p.busyMax), Math.floor(load / 3) * Number(p.busy == null ? 5 : p.busy));
+  const extra = Math.min(Number(p.extraMax == null ? 5 : p.extraMax), Math.max(0, qty - 1) * Number(p.extra == null ? 1 : p.extra));
+  const load = Number(cfg.load) || 0, rush = Math.min(Number(p.busyMax == null ? 10 : p.busyMax), Math.floor(load / 3) * Number(p.busy == null ? 5 : p.busy));
   return Math.round((m || def) + extra + rush);
 }
 function rowObj_(r, full) {

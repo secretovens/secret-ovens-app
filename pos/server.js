@@ -384,7 +384,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.23';
+const APP_VERSION = '2.24';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -479,9 +479,11 @@ setInterval(() => autoUpdateTick().catch(() => {}), 10 * 60 * 1000);
      ← gets new orders, which pop up on the counter screen with a sound.
    Only the counter decides: it checks the UPI payment, then Accept → KOT prints like any other order. */
 const F_WEB = path.join(DATA, 'ownapp.json'), F_WEBO = path.join(DATA, 'weborders.json');
-const WEB_DEF = { url: '', on: true, key: '', upi: '', payee: 'Secret Ovens', prep: { def: 30, rules: [{ m: 'Momos', min: 15 }, { m: 'Thali', min: 25 }], extra: 2, extraMax: 15, busy: 5, busyMax: 20 }, cashMax: 1000, open: '13:00', close: '22:45', paused: false, maps: '', lat: '', lng: '', minOrder: 0, notice: '' };
+const WEB_DEF = { url: '', on: true, key: '', upi: '', payee: 'Secret Ovens', prep: { def: 20, rules: [{ m: 'Momos', min: 15 }], extra: 1, extraMax: 5, busy: 5, busyMax: 10 }, cashMax: 1000, open: '13:00', close: '22:45', paused: false, maps: '', lat: '', lng: '', minOrder: 0, notice: '' };
 let web = Object.assign({}, WEB_DEF, readJSON(F_WEB, {}));
 if (!web.key) { web.key = crypto.randomBytes(18).toString('hex'); writeJSON(F_WEB, web); }
+/* v2.24 (owner, 6 Dec): ready time momos 15 min, everything else 20 min; small extras only (one-time change of saved settings) */
+if (!web.migPrep20) { web.prep = { def: 20, rules: [{ m: 'Momos', min: 15 }], extra: 1, extraMax: 5, busy: 5, busyMax: 10 }; web.migPrep20 = true; writeJSON(F_WEB, web); }
 let webo = Object.assign({ list: [], pushed: {} }, readJSON(F_WEBO, {}));
 const webSt = { lastOk: 0, lastErr: '', lastErrAt: 0, busy: false, menuSent: '', cfgSent: '', menuAt: 0, alertAt: 0 };
 const saveWeb = () => writeJSON(F_WEB, web), saveWebo = () => writeJSON(F_WEBO, webo);

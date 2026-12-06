@@ -348,7 +348,7 @@ async function getJSON(u){ const r = await fetch(u, {cache:'no-store'}); if (!r.
 async function postJSON(u, body){ const r = await fetch(u, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 
 /* ================= state ================= */
-const DEF_CFG = {rzp:false, cashMax:1000, load:0, upi:'', payee:'Secret Ovens', prep:{def:30, rules:[{m:'Momos', min:15}, {m:'Thali', min:25}], extra:2, extraMax:15, busy:5, busyMax:20}, open:'13:00', close:'22:45', phone:REST.phone, address:REST.address, maps:'', lat:'', lng:'', review:'', minOrder:0, notice:''};
+const DEF_CFG = {rzp:false, cashMax:1000, load:0, upi:'', payee:'Secret Ovens', prep:{def:20, rules:[{m:'Momos', min:15}], extra:1, extraMax:5, busy:5, busyMax:10}, open:'13:00', close:'22:45', phone:REST.phone, address:REST.address, maps:'', lat:'', lng:'', review:'', minOrder:0, notice:''};
 let menu = null, cfg = Object.assign({}, DEF_CFG), live = false, isOpen = false, paused = false, loaded = false, netErr = false;
 let cart = store.get('so_cart2') || {}, mode = store.get('so_mode') || 'self', payM = null, rzpBusy = false, cust = store.get('so_cust') || {}, step = 1, q = '', opt = null, payId = null, placing = false, coErr = '';
 let active = store.get('so_active'), trackT = null, last = null, alerted = store.get('so_alerted') || {};
