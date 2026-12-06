@@ -4,7 +4,8 @@ Customer website: **https://secretovens.github.io/secret-ovens-app/order/**
 
 ## 1. Order inbox (Google Sheet)
 1. Open sheets.google.com with the restaurant Gmail and make a **new blank sheet**. Name it "Secret Ovens – Online Orders".
-2. Go to **Extensions → Apps Script**. Delete everything there, paste all of `Code.gs` from this folder, and press Save.
+2. Go to **Extensions → Apps Script**. Delete everything there, paste all of **`Loader.gs`** from this folder, and press Save.
+   Loader.gs downloads the real code (`Code.gs`) from GitHub by itself, so future updates go live automatically (within 5 minutes). You never paste code again.
 3. Click **Deploy → New deployment → ⚙ → Web app**.
    - Execute as: **Me** · Who has access: **Anyone** → **Deploy** → allow access (Advanced → Go to project → Allow).
 4. Copy the **Web app link** (it ends with `/exec`).

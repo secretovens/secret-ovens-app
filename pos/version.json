@@ -1,8 +1,8 @@
 {
- "version": "2.21",
- "notes": "App orders: tap anywhere on the card to see the full order (view only, no adding items); Accept needs the UPI payment tick",
+ "version": "2.22",
+ "notes": "Updates now also install in the day when the counter is idle (no running order, 10 minutes unused)",
  "files": {
-  "server.js": "443cf92b7dc65e4100a86b7ec4a8dec01b5ded2e2c8c4b1b9f7f9a6281a2eee1",
+  "server.js": "0404ceeaf67474bef00d8fd58299c8e45e742d4cb01e104cf72b30e753d0a65c",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",

@@ -378,12 +378,13 @@ function body(req) {
 
 /* ---------------- AUTO-UPDATE (v2.5) ----------------
    New versions are published to GitHub (secretovens/secret-ovens-app, folder pos/).
-   The app checks every 30 minutes. It installs by itself only at night (11:30 PM – 10:30 AM)
-   when no order is running, or right away when the owner presses "Install update now".
+   The app checks every 10 minutes. It installs by itself at night (11:30 PM – 10:30 AM) when no order
+   is running, and (v2.22) also in the day when the counter is idle: no running / waiting order, no new
+   app order and nobody has used the app for 10 minutes. Or right away with "Install update now".
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.21';
+const APP_VERSION = '2.22';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -459,14 +460,16 @@ function restartSelf() {
 /* logins survive an update restart (only if the restart happened in the last 2 minutes) */
 try { const sr = readJSON(F_SESS, null); if (sr && Date.now() - sr.at < 120000) for (const [t, x] of sr.list) sessions.set(t, x); fs.rmSync(F_SESS, { force: true }); } catch (e) {}
 const quietHours = () => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= 23 * 60 + 30 || m < 10 * 60 + 30; };
-const orderRunning = () => !!(db && (db.data.orders || []).some(o => o.status === 'open'));
+const orderRunning = () => !!(db && (db.data.orders || []).some(o => o.status === 'open' || (o.status === 'paid' && !o.handedAt && o.type !== 'dine' && o.type !== 'careat' && Date.now() - (o.paidAt || 0) < 3 * 3600000)));
+let lastUse = Date.now();                       /* last time anyone changed something (any POST) */
+const idleNow = () => Date.now() - lastUse > 10 * 60000 && !orderRunning() && !(typeof webPending === 'function' && webPending().length);
 async function autoUpdateTick() {
   if (updating) return;
   const r = await checkUpdate(false);
-  if (r.available && upd.auto && quietHours() && !orderRunning()) await checkUpdate(true);
+  if (r.available && upd.auto && (quietHours() ? !orderRunning() : idleNow())) await checkUpdate(true);
 }
 setTimeout(() => autoUpdateTick().catch(() => {}), 60000);
-setInterval(() => autoUpdateTick().catch(() => {}), 30 * 60 * 1000);
+setInterval(() => autoUpdateTick().catch(() => {}), 10 * 60 * 1000);
 
 /* ---------------- ONLINE ORDERS (v2.19): Secret Ovens' own customer app ----------------
    Customers order + pay by UPI on the website (docs/order). Orders wait in a Google Sheet "inbox"
@@ -561,6 +564,7 @@ const STATIC = { '/': 'index.html', '/index.html': 'index.html', '/manifest.json
 const MIME = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
 const server = http.createServer(async (req, res) => {
+  if (req.method === 'POST') lastUse = Date.now();
   const url = new URL(req.url, 'http://x');
   const p = url.pathname, ci = clientInfo(req), ip = ci.ip;
   try {

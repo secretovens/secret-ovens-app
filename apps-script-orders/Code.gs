@@ -1,17 +1,14 @@
 // ============================================================
-//  Secret Ovens – ONLINE ORDERS inbox (customer app ⇄ POS)   v1
-//  Paste this into a NEW Google Sheet → Extensions → Apps Script.
-//  Deploy → New deployment → Web app →
-//     Execute as: Me   ·   Who has access: Anyone   → Deploy
-//  Copy the Web app link (…/exec) and paste it in:
-//     POS → Owner → Settings → Online orders → "Order inbox link"
-//  and send the same link to Claude (or put it in docs/order/config.js).
+//  Secret Ovens – ONLINE ORDERS inbox (customer app ⇄ POS)
+//  You do NOT paste this file any more. The Google Script runs Loader.gs,
+//  which downloads THIS file from GitHub by itself (every 5 minutes at most),
+//  so every update here goes live automatically.
+//  (Pasting this file directly also still works.)
 // ============================================================
 //  Tabs (created automatically):
 //    Orders  – every app order (one row per order)
-//    Setup   – POS key, menu snapshot, settings sent by the POS
-//  Nothing here needs editing by hand. To connect a NEW laptop / POS,
-//  clear the "POS key" cell in the Setup tab.
+//    Setup   – POS key, menu snapshot, settings, Razorpay keys
+//  To connect a NEW laptop / POS, clear the "POS key" cell in the Setup tab.
 // ============================================================
 
 const ORD_SHEET = "Orders";
@@ -105,7 +102,8 @@ function findRow_(sh, id) {
 }
 
 // ---------------- GET: customer app reads the menu and its order status ----------------
-function doGet(e) {
+function doGet(e) { return handleGet_(e); }
+function handleGet_(e) {
   const p = (e && e.parameter) || {};
   try {
     if (p.a === "menu") {
@@ -129,7 +127,8 @@ function publicCfg_(c) {
 }
 
 // ---------------- POST ----------------
-function doPost(e) {
+function doPost(e) { return handlePost_(e); }
+function handlePost_(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: "bad" }); }
   const lock = LockService.getScriptLock();
