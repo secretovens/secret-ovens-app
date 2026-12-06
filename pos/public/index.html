@@ -193,6 +193,7 @@ button.b{cursor:pointer}
 .kpick{display:grid;gap:10px}.kpk{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;background:#fff}
 .kpick label.kpk{display:flex;flex-direction:row}.kpk input{width:24px!important;height:24px;margin:2px 0 0;flex:none}.kpk span{display:block}.kpk b{font-size:17px}.kpk small{margin-left:8px;color:var(--mut);font-weight:600}.kpk em{display:block;font-style:normal;color:#444;font-size:14px;margin-top:4px;line-height:1.45}
 .kpk:has(input:not(:checked)){opacity:.55;background:transparent}
+.packtag{display:block;margin-top:3px;font-size:13px;font-weight:800;color:#fff;background:#6a4c93;border-radius:7px;padding:2px 8px;width:fit-content}.packbtn.on{background:#efe8f7;border-color:#6a4c93;color:#6a4c93}
 .lnote{display:block;margin-top:3px;font-size:13.5px;font-weight:700;color:#8a3b12;background:#fdecd9;border-radius:7px;padding:2px 8px;width:fit-content}
 .notebtn{display:inline-block;margin-top:4px;border:1px dashed #c9b88f;background:transparent;border-radius:7px;padding:2px 9px;font-size:12.5px;font-weight:700;color:var(--g);cursor:pointer}
 .qchips{display:flex;flex-wrap:wrap;gap:8px}.lnt{display:block;font-style:normal;font-size:11.5px;color:#8a3b12;font-weight:700}
@@ -605,12 +606,12 @@ function orderState(o){
 /* ================= slips ================= */
 function kotPayload(o, st, items, n, kind){
   return {title:'KOT - ' + (st ? STATIONS[st].name : 'All items'), banner: kind === 'cancel' ? 'CANCEL - DO NOT MAKE' : kind === 'reprint' ? 'REPRINT' : (n > 1 || o.parent) ? '** ADD-ON **' : '',
-    kot:kotNo(o, n), where:where(o) + (o.custName ? ' - ' + o.custName : ''), time:dmy(Date.now()) + ' ' + hm(Date.now()), items:items.map(l => ({qty:l.qty, name:l.name, note:l.note || ''}))};
+    kot:kotNo(o, n), where:where(o) + (o.custName ? ' - ' + o.custName : ''), time:dmy(Date.now()) + ' ' + hm(Date.now()), items:items.map(l => ({qty:l.qty, name:l.name, note:l.note || '', pack:!!l.pack}))};
 }
 function kotHTML(p){
   return `<div class="receipt"><div class="c">${esc(p.title)}</div>${p.banner ? `<div class="c inv">${esc(p.banner)}</div>` : ''}
     <div class="c kbig">KOT ${esc(p.kot)}</div><div class="c kbig" style="font-size:18px">${esc(p.where)}</div><div class="c">${esc(p.time)}</div><hr>
-    ${p.items.map(l => `<div class="kitem">${l.qty} x ${esc(l.name)}</div>${l.note ? `<div class="knote">&gt;&gt; ${esc(l.note)}</div>` : ''}`).join('')}<hr></div>`;
+    ${p.items.map(l => `<div class="kitem">${l.qty} x ${esc(l.name)}</div>${l.pack ? '<div class="knote">** PACK / PARCEL **</div>' : ''}${l.note ? `<div class="knote">&gt;&gt; ${esc(l.note)}</div>` : ''}`).join('')}<hr></div>`;
 }
 function kotSlips(o, lines, n, kind, only){
   const by = {}; const put = (st, x) => (by[st] = by[st] || []).push(x);
@@ -623,7 +624,7 @@ function billPayload(o, tag, fancy){
   const s = set(), t = total(o), th = (s.thanks || []).filter(Boolean);
   return {shop:{name:s.name, tag:s.tag, address:s.address, phone:s.phone, gstin:s.gstin, insta:s.insta, fssai:s.fssai || ''}, tag, fancy:!!fancy, billNo:o.billNo, date:dmy(o.paidAt) + ' ' + hm(o.paidAt),
     label:(o.table ? 'Table ' + o.table + ' · Dine-in' : TYPES[o.type] + ' · Token ' + o.kot) + (o.parent ? ' (add-on)' : '') + (o.custName ? ' · ' + o.custName : ''),
-    lines:o.lines.reduce((a, l) => { const f = a.find(z => z.name === l.name && z.price === l.price); if (f) f.qty += l.qty; else a.push({name:l.name, qty:l.qty, price:l.price}); return a; }, []), items:itemCount(o), sub:t.sub, disc:t.disc, discPct:o.discountPct || 0, net:t.net, paid:payText(o).replace(/₹/g, 'Rs.'),
+    lines:o.lines.reduce((a, l) => { const nm = l.name + (l.pack && SERVED_TYPE(o.type) ? ' (Parcel)' : ''); const f = a.find(z => z.name === nm && z.price === l.price); if (f) f.qty += l.qty; else a.push({name:nm, qty:l.qty, price:l.price}); return a; }, []), items:itemCount(o), sub:t.sub, disc:t.disc, discPct:o.discountPct || 0, net:t.net, paid:payText(o).replace(/₹/g, 'Rs.'),
     fun: fancy && th.length ? th[(o.billNo - 1) % th.length] : '', mood: fancy && s.mood !== false, comeback: fancy ? (s.comeback || '') : '', reviewUrl: fancy ? (s.reviewUrl || '') : '',
     logo: s.logoRaster || null};
 }
@@ -765,7 +766,7 @@ function viewFloor(){
     const w = v ? v.split(/\s+/) : [], pi = w.findIndex(x => /^(half|full|qtr|quarter)$/i.test(x)), por = pi >= 0 ? w[pi] : '', rest = w.filter((x, i) => i !== pi).join(' ');
     return (por ? `<b class="szt">${esc(por)}</b> ` : '') + esc((rest ? rest + ' ' : '') + base); };
   /* v2.18: same dish shows as one row on the main screen too (e.g. 1 sent + 1 new = 2 Butter Roti) */
-  const ilist = o => { const word = SERVED_TYPE(o.type) ? 'served' : 'ready'; return `<ul class="ilist">${mergeLines(o.lines).map(g => { const l = g.main, q = g.lines.reduce((a, x) => a + x.qty, 0), sent = g.lines.filter(x => x.sentAt), unQ = g.lines.filter(x => !x.sentAt).reduce((a, x) => a + x.qty, 0), nt = l.note ? `<i class="lnt">📝 ${esc(l.note)}</i>` : '';
+  const ilist = o => { const word = SERVED_TYPE(o.type) ? 'served' : 'ready'; return `<ul class="ilist">${mergeLines(o.lines).map(g => { const l = g.main, q = g.lines.reduce((a, x) => a + x.qty, 0), sent = g.lines.filter(x => x.sentAt), unQ = g.lines.filter(x => !x.sentAt).reduce((a, x) => a + x.qty, 0), nt = (l.pack ? '<i class="lnt" style="color:#6a4c93">🛍 Pack</i>' : '') + (l.note ? `<i class="lnt">📝 ${esc(l.note)}</i>` : '');
       if (!sent.length) return `<li class="ns"><i class="dot d-${l.station}"></i><b>${q} ×</b><span title="${esc(l.name)}">${lnm(l)}${nt}</span><em>not sent</em></li>`;
       const done = sent.every(x => x.servedAt), wait = sent.filter(x => !x.servedAt), since = wait.length ? Math.min(...wait.map(x => x.sentAt)) : 0;
       return `<li class="tap ${done && !unQ ? 'done' : ''}" data-act="fserveg" data-o="${o.id}" data-ls="${sent.map(x => x.lid).join(',')}" title="Tap to mark ${word}"><i class="dot d-${l.station}"></i><b>${q} ×</b><span title="${esc(l.name)}">${lnm(l)}${nt}</span><em>${unQ ? '+' + unQ + ' not sent' : done ? (o.type === 'dine' ? '✔' : '✔ ' + word) : '⏳' + (o.type === 'dine' ? '' : ' ' + mins(since) + 'm')}</em></li>`; }).join('')}</ul>`; };
@@ -872,7 +873,7 @@ function renderItems(){
   if (keep){ qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); }
 }
 /* v2.16: the same dish (same size and note) shows as ONE row: 2 sent + 1 new = 3 */
-function mergeLines(ls){ const m = new Map(); ls.forEach(l => { const k = l.itemId + '|' + (l.vlabel || '') + '|' + (l.note || '') + '|' + l.price; if (!m.has(k)) m.set(k, {main:l, lines:[]}); m.get(k).lines.push(l); }); return [...m.values()]; }
+function mergeLines(ls){ const m = new Map(); ls.forEach(l => { const k = l.itemId + '|' + (l.vlabel || '') + '|' + (l.note || '') + '|' + l.price + '|' + (l.pack ? 'P' : ''); if (!m.has(k)) m.set(k, {main:l, lines:[]}); m.get(k).lines.push(l); }); return [...m.values()]; }
 function lineBadge(l){
   if (!l.sentAt) return '<i class="b new">not sent yet</i>';
   if (l.servedAt) return `<button class="b ok" data-act="serve" data-l="${l.lid}" title="Tap to undo">✔ served</button>`;
@@ -897,7 +898,7 @@ function renderSlip(){
     + (pf || o.type === 'careat' ? `<div class="cname"><label>${agg ? 'Order ID / name' : isCar(o.type) ? 'Car number / name' : 'Customer name'}<input id="cname" maxlength="40" value="${esc(o.custName || '')}" placeholder="${agg ? 'e.g. ' + TYPES[o.type] + ' #4521 or Rahul' : isCar(o.type) ? 'e.g. White Swift DL3C 1234' : 'Who will pick it up? e.g. Rahul (sent by Amit)'}" autocomplete="off"></label></div>` : '')
     + `<div class="lines">${groups.map(([k, ls]) => mergeLines(ls).map(g => { const l = g.main, un = g.lines.find(x => !x.sentAt), sentQ = g.lines.filter(x => x.sentAt).reduce((a, x) => a + x.qty, 0), q = g.lines.reduce((a, x) => a + x.qty, 0);
       const badges = g.lines.length === 1 ? lineBadge(l) : g.lines.filter(x => x.sentAt).map(lineBadge).join(' ') + (un ? ` <i class="b new">+${un.qty} new · not sent</i>` : '');
-      return `<div class="line"><div class="nm">${esc(l.name)}${g.lines.length > 1 && sentQ ? `<span class="mut" style="font-size:12.5px;font-weight:600"> · ${sentQ} sent${un ? ' + ' + un.qty + ' new' : ''}</span>` : ''}<small>${badges}</small>${l.note ? `<span class="lnote">📝 ${esc(l.note)}</span>` : ''}${un && !sentQ ? `<button class="notebtn" data-act="lnote" data-l="${un.lid}">✎ ${l.note ? 'Edit note' : 'Add note'}</button>` : ''}</div>
+      return `<div class="line"><div class="nm">${esc(l.name)}${g.lines.length > 1 && sentQ ? `<span class="mut" style="font-size:12.5px;font-weight:600"> · ${sentQ} sent${un ? ' + ' + un.qty + ' new' : ''}</span>` : ''}<small>${badges}</small>${l.pack ? '<span class="packtag">🛍 PACK · parcel</span>' : ''}${l.note ? `<span class="lnote">📝 ${esc(l.note)}</span>` : ''}${un && !sentQ ? `<button class="notebtn" data-act="lnote" data-l="${un.lid}">✎ ${l.note ? 'Edit note' : 'Add note'}</button>${SERVED_TYPE(o.type) ? ` <button class="notebtn packbtn ${l.pack ? 'on' : ''}" data-act="lpack" data-l="${un.lid}">🛍 ${l.pack ? 'Packing ✔ (tap to undo)' : 'Pack this'}</button>` : ''}` : ''}</div>
       <div class="qty"><button data-act="minus" data-l="${(un || g.lines[g.lines.length - 1]).lid}" aria-label="less">−</button><span>${q}</span><button data-act="plus" data-l="${l.lid}" aria-label="more">+</button></div><div class="r nowrap num">${rs(g.lines.reduce((a, x) => a + x.price * x.qty, 0))}</div></div>`; }).join('')).join('') || '<div class="empty">Tap items on the menu to add them here.</div>'}</div>
     <div class="tot"><div class="row"><span>${itemsTxt(o)}</span><span class="num">${rs(t.sub)}</span></div><div class="row big"><span>Total</span><span class="num">${rs(t.net)}</span></div></div>
     ${pf ? `<div class="slipbtns"><button class="btn big ${unsent ? '' : 'light'}" data-act="sendkot" ${unsent ? '' : 'disabled'}>${anySent && unsent ? 'Send ADD-ON' : 'Send to kitchen'}</button>${agg
@@ -933,7 +934,7 @@ async function addItem(id, vi){
       }
       S.cur = o.id; S.draft = null;
     }
-    const l = o.lines.find(x => x.itemId === id && x.vlabel === vlabel && !x.sentAt && !x.note);
+    const l = o.lines.find(x => x.itemId === id && x.vlabel === vlabel && !x.sentAt && !x.note && !x.pack);
     if (l) l.qty++; else o.lines.push({lid:uid(), itemId:id, vlabel, name:it.name + (vlabel ? ' (' + vlabel + ')' : ''), price:v.price, qty:1, station:it.station, extras:it.extras || [], sentAt:null, servedAt:null});
   });
   refreshOrder(); if (isMobile()) toast('+ ' + it.name + (vlabel ? ' (' + vlabel + ')' : ''));
@@ -941,7 +942,7 @@ async function addItem(id, vi){
 async function changeQty(lid, dir){
   const o = curOrder(); if (!o) return;
   const l = o.lines.find(x => x.lid === lid); if (!l) return;
-  if (dir > 0){ await Store.tx(d => { const x = d.orders.find(z => z.id === o.id); const nl = x.lines.find(z => z.itemId === l.itemId && z.vlabel === l.vlabel && (z.note || '') === (l.note || '') && !z.sentAt); if (nl) nl.qty++; else x.lines.push({...l, lid:uid(), qty:1, sentAt:null, servedAt:null}); }); return refreshOrder(); }
+  if (dir > 0){ await Store.tx(d => { const x = d.orders.find(z => z.id === o.id); const nl = x.lines.find(z => z.itemId === l.itemId && z.vlabel === l.vlabel && (z.note || '') === (l.note || '') && !!z.pack === !!l.pack && !z.sentAt); if (nl) nl.qty++; else x.lines.push({...l, lid:uid(), qty:1, sentAt:null, servedAt:null}); }); return refreshOrder(); }
   if (!l.sentAt){ await Store.tx(d => { const x = d.orders.find(z => z.id === o.id); const y = x.lines.find(z => z.lid === lid); if (!y) return; y.qty--; if (y.qty <= 0) x.lines = x.lines.filter(z => z.lid !== lid); }); return refreshOrder(); }
   reasonModal(`Remove 1 × ${l.name}?`, `Already sent to the kitchen. A CANCEL slip will print on printer ${STATIONS[l.station].printer}. The owner will see this.`, async reason => {
     let x;
@@ -961,7 +962,7 @@ function fireKOT(d, x){
   const lines = x.lines.filter(l => !l.sentAt); if (!lines.length) return null;
   const now = Date.now(); const n = (x.kotCount || 0) + 1; x.kotCount = n;
   lines.forEach(l => l.sentAt = now);
-  const snap = lines.map(l => ({name:l.name, qty:l.qty, station:l.station, extras:l.extras || [], note:l.note || ''}));
+  const snap = lines.map(l => ({name:l.name, qty:l.qty, station:l.station, extras:l.extras || [], note:l.note || '', pack:!!l.pack}));
   x.kots = x.kots || []; x.kots.push({n, at:now, lines:snap});
   if (x.parent){ const p = d.orders.find(z => z.id === x.parent); if (p) p.kotCount = Math.max(p.kotCount || 1, n); }
   return {n, lines:snap};
@@ -1649,6 +1650,7 @@ const ACT = {
   msec: e => { S.msec = e.dataset.s; viewMenu(); },
   saveitem: e => saveItem(e.dataset.id), delitem: e => delItem(e.dataset.id), additem: addMenuItem,
   markseen: async () => { await Store.tx(d => d.settings.alertsSeenAt = Date.now()); closeDrawer(); render(); },
+  lpack: async e => { const o = curOrder(); if (!o) return; await Store.tx(d => { const x = d.orders.find(z => z.id === o.id), y = x && x.lines.find(z => z.lid === e.dataset.l); if (!y || y.sentAt) return; if (y.pack) delete y.pack; else { if (y.qty > 1){ y.qty--; x.lines.push({...y, lid:uid(), qty:1, pack:true}); } else y.pack = true; } }); renderSlip(); },
   lnote: e => { const o = curOrder(), l = o && o.lines.find(x => x.lid === e.dataset.l); if (!l) return;
     const Q = ['No onion','No garlic','No cabbage (patta gobi)','No capsicum','No cauliflower (gobhi)','No tomato','Jain (no onion-garlic)','Less spicy','Extra spicy','Less oil','Extra gravy','Dry'];
     modal(`<h2>Note for ${esc(l.name)}</h2><p class="mut" style="margin-top:0">Tap to add, or type. It prints on the kitchen KOT.</p><div class="qchips">${Q.map(q => `<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
