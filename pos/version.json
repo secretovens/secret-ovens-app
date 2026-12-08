@@ -1,8 +1,8 @@
 {
- "version": "2.28",
- "notes": "Reprint KOT: choose Pack per item before printing",
+ "version": "2.29",
+ "notes": "Pack now packs the whole item row (2 x Butter Roti = both packed, one row)",
  "files": {
-  "server.js": "8164f4de257f7b3767300f11e9ba6766621b594aaea7191515f3b70f1b815cda",
+  "server.js": "3414e70c4194036b4a64b00d2bed73c498ddf4f9197b9ba35e166cd16e60718c",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "74f8bc3847141271236fc049cc5a776c59b49fb9526ee588ede320fa50850a3b",
+  "public/index.html": "e79ac97be9e0a0fbcd52fb51697a9ce9eb1dff4410f45c5a0b76e92a7783993d",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }

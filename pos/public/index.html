@@ -1673,7 +1673,10 @@ const ACT = {
   msec: e => { S.msec = e.dataset.s; viewMenu(); },
   saveitem: e => saveItem(e.dataset.id), delitem: e => delItem(e.dataset.id), additem: addMenuItem,
   markseen: async () => { await Store.tx(d => d.settings.alertsSeenAt = Date.now()); closeDrawer(); render(); },
-  lpack: async e => { const o = curOrder(); if (!o) return; await Store.tx(d => { const x = d.orders.find(z => z.id === o.id), y = x && x.lines.find(z => z.lid === e.dataset.l); if (!y || y.sentAt) return; if (y.pack) delete y.pack; else { if (y.qty > 1){ y.qty--; x.lines.push({...y, lid:uid(), qty:1, pack:true}); } else y.pack = true; } }); renderSlip(); },
+  /* v2.29: Pack packs the whole line (2 x Butter Roti -> both packed, one row). To pack only some, add the rest again from the menu (goes to a separate row). */
+  lpack: async e => { const o = curOrder(); if (!o) return; await Store.tx(d => { const x = d.orders.find(z => z.id === o.id), y = x && x.lines.find(z => z.lid === e.dataset.l); if (!y || y.sentAt) return; const want = !y.pack;
+    const twin = x.lines.find(z => z !== y && !z.sentAt && z.itemId === y.itemId && z.vlabel === y.vlabel && (z.note || '') === (y.note || '') && z.price === y.price && !!z.pack === want);
+    if (twin){ twin.qty += y.qty; x.lines.splice(x.lines.indexOf(y), 1); } else if (want) y.pack = true; else delete y.pack; }); renderSlip(); },
   lnote: e => { const o = curOrder(), l = o && o.lines.find(x => x.lid === e.dataset.l); if (!l) return;
     const Q = ['No onion','No garlic','No cabbage (patta gobi)','No capsicum','No cauliflower (gobhi)','No tomato','Jain (no onion-garlic)','Less spicy','Extra spicy','Less oil','Extra gravy','Dry'];
     modal(`<h2>Note for ${esc(l.name)}</h2><p class="mut" style="margin-top:0">Tap to add, or type. It prints on the kitchen KOT.</p><div class="qchips">${Q.map(q => `<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
