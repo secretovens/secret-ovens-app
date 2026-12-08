@@ -1302,20 +1302,33 @@ function itemsSoldHTML(date){
   for (const dt of dates) for (const o of dayStats(dt).paid) for (const l of o.lines){
     const base = l.vlabel && l.name.endsWith(' (' + l.vlabel + ')') ? l.name.slice(0, -(String(l.vlabel).length + 3)) : l.name.replace(/ \(.*\)$/, '');
     const x = items[base] = items[base] || {q:0, a:0, sz:{}, st:l.station}; x.q += l.qty; x.a += l.qty * l.price; if (l.vlabel) x.sz[l.vlabel] = (x.sz[l.vlabel] || 0) + l.qty; }
-  const rows = Object.entries(items).sort((a, b) => srt === 'amt' ? b[1].a - a[1].a : b[1].q - a[1].q || b[1].a - a[1].a);
+  const ist = S.itemSt || '', rows = Object.entries(items).filter(([, x]) => !ist || x.st === ist).sort((a, b) => srt === 'amt' ? b[1].a - a[1].a : b[1].q - a[1].q || b[1].a - a[1].a);
   const totQ = rows.reduce((s, [, x]) => s + x.q, 0), totA = rows.reduce((s, [, x]) => s + x.a, 0), mx = Math.max(1, ...rows.map(([, x]) => srt === 'amt' ? x.a : x.q));
   const sold = new Set(rows.map(([k]) => k)), unsold = (Store.data.menu || []).filter(m => !m.deleted && !sold.has(m.name)).map(m => m.name);
   const lbl = n === 1 ? (date === today() ? 'Today' : new Date(date + 'T12:00:00').toLocaleDateString('en-IN', {day:'numeric', month:'short'})) : 'Last ' + n + ' days (' + new Date(dates[n - 1] + 'T12:00:00').toLocaleDateString('en-IN', {day:'numeric', month:'short'}) + ' – ' + new Date(date + 'T12:00:00').toLocaleDateString('en-IN', {day:'numeric', month:'short'}) + ')';
   return `<div class="card" style="margin-top:16px"><div class="toolbar" style="margin-bottom:6px"><h3 style="margin:0">All items sold · ${esc(lbl)}</h3><span class="sp"></span>
     ${[[1,'Day'],[7,'7 days'],[30,'30 days']].map(([k, t]) => `<button class="chip ${n === k ? 'on' : ''}" data-act="irange" data-n="${k}">${t}</button>`).join('')}
     <span style="width:10px"></span>${[['qty','By quantity'],['amt','By amount']].map(([k, t]) => `<button class="chip ${srt === k ? 'on' : ''}" data-act="isort" data-s="${k}">${t}</button>`).join('')}</div>
-    <p class="mut" style="margin:0 0 8px">${rows.length} items · ${totQ} plates · ${rs(totA)}${n > 1 && S.histBusy ? ' · loading older days…' : ''}</p>
+    <div class="toolbar" style="margin:4px 0 8px;gap:8px;flex-wrap:wrap"><input id="isq" type="search" placeholder="🔍 Search item… e.g. malai chaap" value="${esc(S.itemQ || '')}" oninput="itemFilter(this.value)" style="flex:1;min-width:220px;max-width:360px;padding:9px 12px;border:1px solid var(--line,#ddd);border-radius:10px;font-size:15px">
+      ${[['','All kitchens'],['NI','North Indian'],['CH','Chinese'],['TD','Tandoor']].map(([k, t]) => `<button class="chip ${ist === k ? 'on' : ''}" data-act="ist" data-s="${k}">${t}</button>`).join('')}</div>
+    <p class="mut" style="margin:0 0 8px" id="isum" data-all="${rows.length} items · ${totQ} plates · ${rs(totA)}${n > 1 && S.histBusy ? ' · loading older days…' : ''}">${rows.length} items · ${totQ} plates · ${rs(totA)}${n > 1 && S.histBusy ? ' · loading older days…' : ''}</p>
+    <p class="mut" id="inone" style="display:none;margin:6px 0">No item matches your search.</p>
     ${rows.length ? `<div class="scroll"><table class="itab"><thead><tr><th>#</th><th>Item</th><th>Sizes</th><th class="r">Qty</th>${n > 1 ? '<th class="r">Per day</th>' : ''}<th class="r">Amount</th><th class="r">Share</th><th style="width:22%"></th></tr></thead><tbody>
-      ${rows.map(([k, x], i) => `<tr><td class="mut">${i + 1}</td><td><i class="dot d-${x.st}"></i> <b>${esc(k)}</b></td><td class="mut">${Object.entries(x.sz).map(([v, q]) => `<i class="szc">${esc(v)} ${q}</i>`).join(' ')}</td><td class="r num"><b>${x.q}</b></td>${n > 1 ? `<td class="r num">${(x.q / n).toFixed(1)}</td>` : ''}<td class="r num">${rs(x.a)}</td><td class="r num">${totA ? Math.round(x.a / totA * 100) : 0}%</td><td><div class="ibar" style="width:${(srt === 'amt' ? x.a : x.q) / mx * 100}%;background:var(--${x.st})"></div></td></tr>`).join('')}
+      ${rows.map(([k, x], i) => `<tr class="isr" data-n="${esc(fz(k))}" data-q="${x.q}" data-a="${x.a}"><td class="mut">${i + 1}</td><td><i class="dot d-${x.st}"></i> <b>${esc(k)}</b></td><td class="mut">${Object.entries(x.sz).map(([v, q]) => `<i class="szc">${esc(v)} ${q}</i>`).join(' ')}</td><td class="r num"><b>${x.q}</b></td>${n > 1 ? `<td class="r num">${(x.q / n).toFixed(1)}</td>` : ''}<td class="r num">${rs(x.a)}</td><td class="r num">${totA ? Math.round(x.a / totA * 100) : 0}%</td><td><div class="ibar" style="width:${(srt === 'amt' ? x.a : x.q) / mx * 100}%;background:var(--${x.st})"></div></td></tr>`).join('')}
     </tbody></table></div>` : '<p class="mut">No sales in this period.</p>'}
     ${unsold.length && rows.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Not sold in this period · ${unsold.length} items</summary><p class="mut" style="line-height:1.8">${unsold.map(esc).join(' · ')}</p></details>` : ''}</div>`;
 }
+/* v2.31: search box + kitchen filter on "All items sold" */
+const fz = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/(.)\1+/g, '$1'); /* chap = chaap, panner = paneer-ish */
+function itemFilter(q){
+  S.itemQ = q; const words = String(q || '').toLowerCase().trim().split(/\s+/).map(fz).filter(Boolean); let c = 0, tq = 0, ta = 0;
+  document.querySelectorAll('tr.isr').forEach(r => { const ok = words.every(w => r.dataset.n.includes(w)); r.style.display = ok ? '' : 'none'; if (ok){ c++; tq += +r.dataset.q; ta += +r.dataset.a; } });
+  const sm = document.getElementById('isum'), nn = document.getElementById('inone'); if (!sm) return;
+  sm.textContent = words.length ? `Showing ${c} item${c === 1 ? '' : 's'} · ${tq} plates · ${rs(ta)}` : sm.dataset.all;
+  if (nn) nn.style.display = words.length && !c && document.querySelector('tr.isr') ? '' : 'none';
+}
 function viewReports(){
+  const hadF = document.activeElement && document.activeElement.id === 'isq';
   const date = S.date, d = Store.data, st = dayStats(date);
   const all = ordersFor(date).filter(o => dkey(o.paidAt || (o.cancel && o.cancel.at) || o.createdAt) === date);
   const cxs = all.filter(o => o.status === 'cancelled'), disc = st.paid.reduce((s, o) => s + total(o).disc, 0), voids = all.reduce((s, o) => s + (o.voids || []).length, 0);
@@ -1352,6 +1365,8 @@ function viewReports(){
     <div class="two" style="margin-top:16px"><div class="card">${cashCardHTML(date)}</div>
       <div class="card"><h3 style="margin-top:0">Last cash closings</h3>${d.closings.slice(-7).reverse().map(c => `<div class="row" style="border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(c.date)} · ${hm(c.at)}</span><span class="num">${rs(c.counted)} counted · <b style="color:${c.diff < 0 ? 'var(--red)' : c.diff > 0 ? 'var(--wait)' : 'var(--ok)'}">${c.diff === 0 ? 'matched' : (c.diff < 0 ? 'short ' : 'extra ') + rs(Math.abs(c.diff))}</b>${c.handover != null ? ' · handed ' + rs(c.handover) : ''}</span></div>`).join('') || '<p class="mut">No cash count submitted yet</p>'}
         <p class="mut" style="font-size:12px">Blind count: the counter never sees the expected cash, so they cannot adjust the number.</p></div></div></div>`;
+  if (S.itemQ) itemFilter(S.itemQ);
+  if (hadF){ const i = document.getElementById('isq'); if (i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
 }
 
 /* ================= STAFFING: attendance · advances · salary (v2.12) ================= */
@@ -1672,7 +1687,7 @@ const ACT = {
   fserveg: async e => { const oid = e.dataset.o, ids = e.dataset.ls.split(','); await Store.tx(d => { const x = d.orders.find(z => z.id === oid); if (!x) return; const ls = x.lines.filter(z => ids.includes(z.lid) && z.sentAt), on = ls.some(z => !z.servedAt), now = Date.now(); ls.forEach(z => z.servedAt = on ? (z.servedAt || now) : null); }); if (S.view === 'floor') viewFloor(); },
   sendkot: sendKOT, reprintkot: reprintKOT, bill: openBill, cancelorder: cancelOrder,
   viewbill: e => showBill(e.dataset.id), cancelbill: e => cancelBill(e.dataset.id), addon: e => startAddon(e.dataset.id),
-  irange: e => { S.itemRange = +e.dataset.n; viewReports(); }, isort: e => { S.itemSort = e.dataset.s; viewReports(); },
+  irange: e => { S.itemRange = +e.dataset.n; viewReports(); }, isort: e => { S.itemSort = e.dataset.s; viewReports(); }, ist: e => { S.itemSt = e.dataset.s; viewReports(); },
   stock: e => toggleStock(e.dataset.id), today: async () => { S.date = today(); render(); },
   msec: e => { S.msec = e.dataset.s; viewMenu(); },
   saveitem: e => saveItem(e.dataset.id), delitem: e => delItem(e.dataset.id), additem: addMenuItem,
