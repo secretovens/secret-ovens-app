@@ -267,15 +267,98 @@ const ESC = '\x1b', GS = '\x1d';
 const asc = s => String(s == null ? '' : s).replace(/₹/g, 'Rs.').replace(/[–—·]/g, '-').replace(/[^\x20-\x7e\n]/g, '');
 function wrap(text, w) { const out = []; for (const para of asc(text).split('\n')) { let line = ''; for (const word of para.split(' ')) { if ((line + ' ' + word).trim().length > w) { if (line) out.push(line); line = word.length > w ? word.slice(0, w) : word; } else line = (line + ' ' + word).trim(); } out.push(line); } return out; }
 function lr(l, r, w) { l = asc(l); r = asc(r); const space = w - r.length - 1; if (l.length > space) l = l.slice(0, space); return l + ' '.repeat(Math.max(1, w - l.length - r.length)) + r; }
+/* v2.30: small pictures on the KOT — order type (bike / car / phone) and a bag next to PACK. Drawn here (1-bit), printed as raster (GS v 0). */
+const KICONS = {
+car: [
+'......##########........',
+'.....#....#.....#.......',
+'....#.....#......#......',
+'...#......#.......#.....',
+'..#.......#........####.',
+'.######################.',
+'########################',
+'##..####################',
+'##..####################',
+'########################',
+'#####....#######....####',
+'.###.####.#####.####.##.',
+'....######.....######...',
+'....######.....######...',
+'.....####.......####....',
+],
+bike: [
+'..................###...',
+'...................#....',
+'...................#....',
+'..................##....',
+'.#######.........##.....',
+'.#######........###.....',
+'...###.........####.....',
+'...############.###.....',
+'..##################....',
+'.####################...',
+'.#####..........#####...',
+'..####..........####....',
+'.######........######...',
+'##....##......##....##..',
+'#..##..#......#..##..#..',
+'#..##..#......#..##..#..',
+'##....##......##....##..',
+'.######........######...',
+],
+bag: [
+'......######......',
+'.....##....##.....',
+'....##......##....',
+'....#........#....',
+'..##############..',
+'..##############..',
+'..###.######.###..',
+'..##############..',
+'..##############..',
+'..##############..',
+'..##############..',
+'..##############..',
+'..##############..',
+'...############...',
+],
+phone: [
+'..##########..',
+'.############.',
+'.##........##.',
+'.##........##.',
+'.##........##.',
+'.##........##.',
+'.##........##.',
+'.##........##.',
+'.##........##.',
+'.##........##.',
+'.############.',
+'.#####..#####.',
+'.############.',
+'..##########..',
+],
+};
+const KFONT = {P:['####.','#...#','#...#','####.','#....','#....','#....'],A:['.###.','#...#','#...#','#####','#...#','#...#','#...#'],C:['.####','#....','#....','#....','#....','#....','.####'],K:['#...#','#..#.','#.#..','##...','#.#..','#..#.','#...#'],' ':['.....','.....','.....','.....','.....','.....','.....']};
+function grid(rows, sc){ const h = rows.length, w = rows[0].length, out = []; for (let y = 0; y < h * sc; y++){ let r = ''; for (let x = 0; x < w * sc; x++) r += rows[Math.floor(y / sc)][Math.floor(x / sc)] === '#' ? '#' : '.'; out.push(r); } return out; }
+function hcat(parts, gap){ const h = Math.max(...parts.map(p => p.length)), out = []; for (let y = 0; y < h; y++){ out.push(parts.map(p => { const off = Math.floor((h - p.length) / 2), r = p[y - off]; return r || '.'.repeat(p[0].length); }).join('.'.repeat(gap))); } return out; }
+function textRows(t, sc){ return hcat(t.split('').map(c => grid(KFONT[c] || KFONT[' '], sc)), sc); }
+function raster(rows, align){ const w0 = rows[0].length, w = Math.ceil(w0 / 8) * 8, bpr = w / 8, h = rows.length, buf = Buffer.alloc(bpr * h);
+  rows.forEach((r, y) => { for (let x = 0; x < w0; x++) if (r[x] === '#') buf[y * bpr + (x >> 3)] |= 0x80 >> (x & 7); });
+  return ESC + 'a' + (align || '\x01') + GS + 'v0' + '\x00' + String.fromCharCode(bpr & 255, bpr >> 8, h & 255, h >> 8) + buf.toString('latin1') + '\n'; }
+const KOT_ICON = { take: 'bike', carpack: 'car', careat: 'car', own: 'phone' };
+const PACK_BADGE = (() => { const r = hcat([grid(KICONS.bag, 2), textRows('PACK', 4)], 12); return raster(r.map(x => '........' + x), '\x00'); })();
 function buildKOT(p, w) {
   let s = ESC + '@' + ESC + 'a' + '\x01';
   s += asc(p.title) + '\n';
+  if (p.icon && KOT_ICON[p.icon] && !p.noGfx) s += raster(grid(KICONS[KOT_ICON[p.icon]], 5)) + ESC + 'a' + '\x01'; /* v2.30 */
+  if (p.big) s += GS + 'B' + '\x01' + GS + '!' + '\x22' + ' ' + asc(p.big) + ' ' + GS + '!' + '\x00' + GS + 'B' + '\x00' + '\n'; /* v2.30: ZOMATO / SWIGGY in huge white-on-black */
   if (p.banner) s += GS + 'B' + '\x01' + GS + '!' + '\x11' + ' ' + asc(p.banner) + ' ' + GS + '!' + '\x00' + GS + 'B' + '\x00' + '\n';
   s += GS + '!' + '\x11' + asc('KOT ' + p.kot) + '\n' + asc(p.where) + '\n' + GS + '!' + '\x00';
   s += asc(p.time) + '\n' + ESC + 'a' + '\x00' + '-'.repeat(w) + '\n';
   s += GS + '!' + '\x11';
   for (const it of p.items) { for (const line of wrap(it.qty + ' x ' + it.name, Math.floor(w / 2))) s += line + '\n';
-    if (it.pack) { s += GS + '!' + '\x01' + ESC + 'E' + '\x01' + '  ** ' + (typeof it.pack === 'string' ? it.pack : 'PACK') + ' **\n' + ESC + 'E' + '\x00' + GS + '!' + '\x11'; } /* v2.25 */
+    if (it.pack) { if (p.noGfx) s += GS + '!' + '\x01' + ESC + 'E' + '\x01' + '  ** ' + (typeof it.pack === 'string' ? it.pack : 'PACK') + ' **\n' + ESC + 'E' + '\x00' + GS + '!' + '\x11'; else s += GS + '!' + '\x00' + PACK_BADGE + GS + '!' + '\x11'; } /* v2.25; v2.30 bag + PACK picture */
     if (it.note) { s += GS + '!' + '\x01' + ESC + 'E' + '\x01'; for (const line of wrap('  >> ' + it.note, w)) s += line + '\n'; s += ESC + 'E' + '\x00' + GS + '!' + '\x11'; } } /* v2.14: customer's note (no onion…) */
   s += GS + '!' + '\x00' + '-'.repeat(w) + '\n\n\n\n' + GS + 'V' + 'B' + '\x00';
   return s;
@@ -385,7 +468,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.29';
+const APP_VERSION = '2.30';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
