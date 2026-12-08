@@ -1,8 +1,8 @@
 {
- "version": "2.25",
- "notes": "Pack option per item in dine-in orders (prints PACK / PARCEL on KOT, (Parcel) on bill)",
+ "version": "2.26",
+ "notes": "Full pack option for takeaway/online items (prints FULL PACK - poly bag on KOT)",
  "files": {
-  "server.js": "c9d8d7c6b2e49d5760c11e25b6026c25244b3457ca4084cc8fd980f3f810f51b",
+  "server.js": "ccab60c12a36780f882b182240947ffc29fdb25fad0ab05b250a7a0876d753ad",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "b81dfc0e2973716f933e81166e60dbf100d979fafe93044a558f90e73ed987f3",
+  "public/index.html": "a3c234974b5879c8569bd63727b0aad28ebddc8c758ddc3db646552e9c5fe05c",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }

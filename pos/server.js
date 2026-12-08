@@ -275,7 +275,7 @@ function buildKOT(p, w) {
   s += asc(p.time) + '\n' + ESC + 'a' + '\x00' + '-'.repeat(w) + '\n';
   s += GS + '!' + '\x11';
   for (const it of p.items) { for (const line of wrap(it.qty + ' x ' + it.name, Math.floor(w / 2))) s += line + '\n';
-    if (it.pack) { s += GS + '!' + '\x01' + ESC + 'E' + '\x01' + '  ** PACK / PARCEL **\n' + ESC + 'E' + '\x00' + GS + '!' + '\x11'; } /* v2.25 */
+    if (it.pack) { s += GS + '!' + '\x01' + ESC + 'E' + '\x01' + '  ** ' + (typeof it.pack === 'string' ? it.pack : 'PACK / PARCEL') + ' **\n' + ESC + 'E' + '\x00' + GS + '!' + '\x11'; } /* v2.25 */
     if (it.note) { s += GS + '!' + '\x01' + ESC + 'E' + '\x01'; for (const line of wrap('  >> ' + it.note, w)) s += line + '\n'; s += ESC + 'E' + '\x00' + GS + '!' + '\x11'; } } /* v2.14: customer's note (no onion…) */
   s += GS + '!' + '\x00' + '-'.repeat(w) + '\n\n\n\n' + GS + 'V' + 'B' + '\x00';
   return s;
@@ -385,7 +385,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.25';
+const APP_VERSION = '2.26';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
