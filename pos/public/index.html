@@ -611,7 +611,7 @@ function kotPayload(o, st, items, n, kind){
 function kotHTML(p){
   return `<div class="receipt"><div class="c">${esc(p.title)}</div>${p.banner ? `<div class="c inv">${esc(p.banner)}</div>` : ''}
     <div class="c kbig">KOT ${esc(p.kot)}</div><div class="c kbig" style="font-size:18px">${esc(p.where)}</div><div class="c">${esc(p.time)}</div><hr>
-    ${p.items.map(l => `<div class="kitem">${l.qty} x ${esc(l.name)}</div>${l.pack ? `<div class="knote">** ${l.pack === true ? 'PACK / PARCEL' : esc(l.pack)} **</div>` : ''}${l.note ? `<div class="knote">&gt;&gt; ${esc(l.note)}</div>` : ''}`).join('')}<hr></div>`;
+    ${p.items.map(l => `<div class="kitem">${l.qty} x ${esc(l.name)}</div>${l.pack ? `<div class="knote">** ${l.pack === true ? 'PACK' : esc(l.pack)} **</div>` : ''}${l.note ? `<div class="knote">&gt;&gt; ${esc(l.note)}</div>` : ''}`).join('')}<hr></div>`;
 }
 function kotSlips(o, lines, n, kind, only){
   const by = {}; const put = (st, x) => (by[st] = by[st] || []).push(x);
@@ -874,7 +874,7 @@ function renderItems(){
 }
 /* v2.16: the same dish (same size and note) shows as ONE row: 2 sent + 1 new = 3 */
 /* v2.26: dine-in 'Pack this' = parcel; takeaway/online 'Full pack' = pack completely in a poly bag inside (no rotis to add outside) */
-const packLabel = o => SERVED_TYPE(o.type) ? 'PACK / PARCEL' : 'FULL PACK - poly bag';
+const packLabel = o => 'PACK';
 function mergeLines(ls){ const m = new Map(); ls.forEach(l => { const k = l.itemId + '|' + (l.vlabel || '') + '|' + (l.note || '') + '|' + l.price + '|' + (l.pack ? 'P' : ''); if (!m.has(k)) m.set(k, {main:l, lines:[]}); m.get(k).lines.push(l); }); return [...m.values()]; }
 function lineBadge(l){
   if (!l.sentAt) return '<i class="b new">not sent yet</i>';
@@ -900,7 +900,7 @@ function renderSlip(){
     + (pf || o.type === 'careat' ? `<div class="cname"><label>${agg ? 'Order ID / name' : isCar(o.type) ? 'Car number / name' : 'Customer name'}<input id="cname" maxlength="40" value="${esc(o.custName || '')}" placeholder="${agg ? 'e.g. ' + TYPES[o.type] + ' #4521 or Rahul' : isCar(o.type) ? 'e.g. White Swift DL3C 1234' : 'Who will pick it up? e.g. Rahul (sent by Amit)'}" autocomplete="off"></label></div>` : '')
     + `<div class="lines">${groups.map(([k, ls]) => mergeLines(ls).map(g => { const l = g.main, un = g.lines.find(x => !x.sentAt), sentQ = g.lines.filter(x => x.sentAt).reduce((a, x) => a + x.qty, 0), q = g.lines.reduce((a, x) => a + x.qty, 0);
       const badges = g.lines.length === 1 ? lineBadge(l) : g.lines.filter(x => x.sentAt).map(lineBadge).join(' ') + (un ? ` <i class="b new">+${un.qty} new · not sent</i>` : '');
-      return `<div class="line"><div class="nm">${esc(l.name)}${g.lines.length > 1 && sentQ ? `<span class="mut" style="font-size:12.5px;font-weight:600"> · ${sentQ} sent${un ? ' + ' + un.qty + ' new' : ''}</span>` : ''}<small>${badges}</small>${l.pack ? `<span class="packtag">🛍 ${SERVED_TYPE(o.type) ? 'PACK · parcel' : 'FULL PACK · poly bag, hand over'}</span>` : ''}${l.note ? `<span class="lnote">📝 ${esc(l.note)}</span>` : ''}${un && !sentQ ? `<button class="notebtn" data-act="lnote" data-l="${un.lid}">✎ ${l.note ? 'Edit note' : 'Add note'}</button>${` <button class="notebtn packbtn ${l.pack ? 'on' : ''}" data-act="lpack" data-l="${un.lid}">🛍 ${l.pack ? (SERVED_TYPE(o.type) ? 'Packing ✔' : 'Full pack ✔') + ' (tap to undo)' : SERVED_TYPE(o.type) ? 'Pack this' : 'Full pack (poly bag)'}</button>`}` : ''}</div>
+      return `<div class="line"><div class="nm">${esc(l.name)}${g.lines.length > 1 && sentQ ? `<span class="mut" style="font-size:12.5px;font-weight:600"> · ${sentQ} sent${un ? ' + ' + un.qty + ' new' : ''}</span>` : ''}<small>${badges}</small>${l.pack ? `<span class="packtag">🛍 PACK</span>` : ''}${l.note ? `<span class="lnote">📝 ${esc(l.note)}</span>` : ''}${un && !sentQ ? `<button class="notebtn" data-act="lnote" data-l="${un.lid}">✎ ${l.note ? 'Edit note' : 'Add note'}</button>${` <button class="notebtn packbtn ${l.pack ? 'on' : ''}" data-act="lpack" data-l="${un.lid}">🛍 ${l.pack ? 'Pack ✔' : 'Pack'}</button>`}` : ''}</div>
       <div class="qty"><button data-act="minus" data-l="${(un || g.lines[g.lines.length - 1]).lid}" aria-label="less">−</button><span>${q}</span><button data-act="plus" data-l="${l.lid}" aria-label="more">+</button></div><div class="r nowrap num">${rs(g.lines.reduce((a, x) => a + x.price * x.qty, 0))}</div></div>`; }).join('')).join('') || '<div class="empty">Tap items on the menu to add them here.</div>'}</div>
     <div class="tot"><div class="row"><span>${itemsTxt(o)}</span><span class="num">${rs(t.sub)}</span></div><div class="row big"><span>Total</span><span class="num">${rs(t.net)}</span></div></div>
     ${pf ? `<div class="slipbtns"><button class="btn big ${unsent ? '' : 'light'}" data-act="sendkot" ${unsent ? '' : 'disabled'}>${anySent && unsent ? 'Send ADD-ON' : 'Send to kitchen'}</button>${agg
