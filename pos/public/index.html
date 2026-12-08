@@ -167,6 +167,14 @@ button.b{cursor:pointer}
 .note{background:#fff6dc;border:1px solid #efd78c;padding:10px 12px;border-radius:10px;font-size:13px}
 .err{color:var(--red);font-weight:700;min-height:20px}
 .itab{width:100%;border-collapse:collapse;font-size:14.5px}.itab th{text-align:left;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;padding:6px 8px;border-bottom:1.5px solid var(--line)}.itab td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}.itab .r{text-align:right;white-space:nowrap}.itab tr:hover td{background:#faf5ea}
+.pbar{display:flex;gap:2px;height:30px;border-radius:8px;overflow:hidden;background:#eee}.pseg{color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;white-space:nowrap;min-width:4px}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:900px){.pgrid{grid-template-columns:1fr}}
+.pcol{border-radius:12px;padding:12px;border-top:4px solid var(--c)}.pcol .ph{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.pcol .ph span{font-size:13px;font-weight:700}
+.pcol ol{list-style:none;margin:8px 0 0;padding:0}.pcol li{position:relative;padding:5px 0 7px;border-bottom:1px solid rgba(0,0,0,.06);font-size:14px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.pcol .pn{font-weight:700}.pcol .pq{color:var(--mut);font-size:13px;white-space:nowrap}.pcol .pb{position:absolute;left:0;bottom:1px;height:3px;border-radius:2px;background:var(--c);opacity:.7}
+.pchg{font-style:normal;font-weight:800;font-size:12px;margin-left:4px;color:var(--mut)}.pchg.up{color:var(--ok)}.pchg.dn{color:var(--red)}.pchg.new{color:#3a6ea5}
+.ptip{margin:10px 0 0;font-size:13px;line-height:1.4}.mvrow{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.mv{background:#f3efe4;border-radius:16px;padding:4px 10px;font-weight:700}.mv.up{color:var(--ok)}.mv.dn{color:var(--red)}.mv small{color:var(--mut);font-weight:600}
 .szc{font-style:normal;display:inline-block;font-size:12px;font-weight:700;background:#efe7d4;color:#4a3f2a;border-radius:6px;padding:1px 7px;margin:1px 2px 1px 0;white-space:nowrap}.ibar{height:10px;border-radius:5px;min-width:3px}
 /* v2.12 staffing */
 .stbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 14px}.stbar b{font-size:17px}
@@ -1318,6 +1326,51 @@ function itemsSoldHTML(date){
     </tbody></table></div>` : '<p class="mut">No sales in this period.</p>'}
     ${unsold.length && rows.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Not sold in this period · ${unsold.length} items</summary><p class="mut" style="line-height:1.8">${unsold.map(esc).join(' · ')}</p></details>` : ''}</div>`;
 }
+/* v2.32: Menu performance — ABC (Pareto) analysis by sales amount + change vs the previous period.
+   A = items that together bring the first 70% of sales (stars), B = next 20% (middle), C = last 10% (low), plus items not sold at all. */
+function aggItems(dates){
+  const items = {};
+  for (const dt of dates) for (const o of dayStats(dt).paid) for (const l of o.lines){
+    const base = l.vlabel && l.name.endsWith(' (' + l.vlabel + ')') ? l.name.slice(0, -(String(l.vlabel).length + 3)) : l.name.replace(/ \(.*\)$/, '');
+    const x = items[base] = items[base] || {q:0, a:0, st:l.station}; x.q += l.qty; x.a += l.qty * l.price; }
+  return items;
+}
+function menuPerfHTML(date){
+  const n = S.itemRange || 1, dates = rangeDates(date, n);
+  const pEnd = dkey(new Date(date + 'T12:00:00').getTime() - (n === 1 ? 7 : n) * 86400000), pDates = rangeDates(pEnd, n); /* Day → same weekday last week */
+  const need = [...dates, ...pDates].filter(x => x < dkey(Date.now() - 86400000) && !S.hist[x]);
+  if (need.length && !S.histBusy){ S.histBusy = true; Promise.all(need.map(ensureHist)).finally(() => { S.histBusy = false; if (S.view === 'reports' && !isOpenModal()) viewReports(); }); }
+  const cur = aggItems(dates), prev = aggItems(pDates), rows = Object.entries(cur).sort((a, b) => b[1].a - a[1].a || b[1].q - a[1].q);
+  const tot = rows.reduce((s, [, x]) => s + x.a, 0), ptot = Object.values(prev).reduce((s, x) => s + x.a, 0);
+  const lbl = n === 1 ? 'vs same day last week' : 'vs previous ' + n + ' days';
+  const head = `<div class="toolbar" style="margin-bottom:6px"><h3 style="margin:0">📊 Menu performance</h3><span class="sp"></span>${[[1,'Day'],[7,'7 days'],[30,'30 days']].map(([k, t]) => `<button class="chip ${n === k ? 'on' : ''}" data-act="irange" data-n="${k}">${t}</button>`).join('')}</div>`;
+  if (!rows.length) return `<div class="card" style="margin-top:16px">${head}<p class="mut">No sales in this period${S.histBusy ? ' · loading…' : ''}.</p></div>`;
+  let run = 0; const grp = {A:[], B:[], C:[]};
+  rows.forEach(([k, x]) => { const before = run; run += x.a; const g = tot && before / tot < 0.7 ? 'A' : tot && before / tot < 0.9 ? 'B' : 'C'; grp[g].push([k, x]); });
+  const sold = new Set(rows.map(([k]) => k)), dead = (Store.data.menu || []).filter(m => !m.deleted && !sold.has(m.name)).map(m => m.name);
+  const G = {A:{t:'⭐ Stars', c:'var(--ok)', bg:'#e6f3ea', d:'Bring 70% of your sales', tip:'Never run out — keep stock ready. Show these first on menu, Zomato/Swiggy photos and Instagram.'},
+             B:{t:'➖ Middle', c:'var(--gold)', bg:'#fbf1dc', d:'Next 20% of sales', tip:'Can grow — put them in combos, ask the waiter to suggest them, try a small offer.'},
+             C:{t:'⚠ Low', c:'var(--red)', bg:'#fbe7e5', d:'Last 10% of sales', tip:'Buy small stock only. Check taste / price / photo — or think of removing.'}};
+  const amt = g => grp[g].reduce((s, [, x]) => s + x.a, 0);
+  const chg = (k, x) => { const p = prev[k]; if (!p || !p.q) return '<i class="pchg new" title="Not sold in the earlier period">new</i>'; const d = Math.round((x.q - p.q) / p.q * 100); if (Math.abs(d) < 5) return `<i class="pchg" title="${p.q} plates earlier">=</i>`; return `<i class="pchg ${d > 0 ? 'up' : 'dn'}" title="${p.q} → ${x.q} plates (${lbl})">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}%</i>`; };
+  const bar = ['A','B','C'].filter(g => grp[g].length).map(g => { const sh = tot ? amt(g) / tot * 100 : 0; return `<div class="pseg" style="width:${sh}%;background:${G[g].c}" title="${G[g].t}: ${grp[g].length} items · ${rs(amt(g))} (${Math.round(sh)}%)">${sh >= 12 ? `${G[g].t.split(' ')[1]} ${Math.round(sh)}%` : ''}</div>`; }).join('');
+  const col = g => { const L = grp[g], mx = Math.max(1, ...L.map(([, x]) => x.a)), show = L.slice(0, 12);
+    return `<div class="pcol" style="--c:${G[g].c};background:${G[g].bg}"><div class="ph"><b>${G[g].t}</b><span>${L.length} item${L.length === 1 ? '' : 's'} · ${rs(amt(g))}</span></div><small class="mut">${G[g].d}</small>
+      ${L.length ? `<ol>${show.map(([k, x]) => `<li title="${esc(k)}: ${x.q} plates · ${rs(x.a)} · ${tot ? Math.round(x.a / tot * 100) : 0}% of sales"><span class="pn"><i class="dot d-${x.st}"></i>${esc(k)}</span><span class="pq">${x.q} · ${rs(x.a)} ${chg(k, x)}</span><div class="pb" style="width:${x.a / mx * 100}%"></div></li>`).join('')}</ol>${L.length > show.length ? `<small class="mut">+ ${L.length - show.length} more (see the list below)</small>` : ''}` : '<p class="mut">—</p>'}
+      <p class="ptip">👉 ${G[g].tip}</p></div>`; };
+  const moves = rows.filter(([k]) => prev[k] && prev[k].q >= 2).map(([k, x]) => [k, x.q - prev[k].q, prev[k].q, x.q]);
+  const up = moves.filter(m => m[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3), dn = moves.filter(m => m[1] < 0).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  const mv = (m, u) => `<span class="mv ${u ? 'up' : 'dn'}">${u ? '▲' : '▼'} ${esc(m[0])} <small>${m[2]}→${m[3]}</small></span>`;
+  const salesChg = ptot ? Math.round((tot - ptot) / ptot * 100) : null;
+  return `<div class="card" style="margin-top:16px">${head}
+    <p class="mut" style="margin:0 0 10px">${rows.length} items sold · ${rs(tot)}${salesChg != null ? ` · <b style="color:${salesChg >= 0 ? 'var(--ok)' : 'var(--red)'}">${salesChg >= 0 ? '▲' : '▼'} ${Math.abs(salesChg)}% ${lbl}</b>` : ''}${S.histBusy ? ' · loading older days…' : ''}</p>
+    <div class="pbar">${bar}</div>
+    <p class="mut" style="margin:6px 0 12px;font-size:13px">${grp.A.length} of ${rows.length} items bring ${tot ? Math.round(amt('A') / tot * 100) : 0}% of your sales.${dead.length ? ` ${dead.length} menu items did not sell at all.` : ''}</p>
+    <div class="pgrid">${col('A')}${col('B')}${col('C')}</div>
+    ${up.length || dn.length ? `<div class="mvrow"><b>Moving ${lbl}:</b> ${up.map(m => mv(m, true)).join('')}${dn.map(m => mv(m, false)).join('')}</div>` : ''}
+    ${dead.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">🚫 Not sold at all · ${dead.length} items <span class="mut" style="font-weight:500">— if this repeats for 30 days, think of removing them or making them only on order</span></summary><p class="mut" style="line-height:1.8">${dead.map(esc).join(' · ')}</p></details>` : ''}
+    <p class="mut" style="font-size:12px;margin:10px 0 0">Groups are by sales amount (₹). ▲▼ = change in plates ${lbl}. Tap or hover an item for details.</p></div>`;
+}
 /* v2.31: search box + kitchen filter on "All items sold" */
 const fz = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/(.)\1+/g, '$1'); /* chap = chaap, panner = paneer-ish */
 function itemFilter(q){
@@ -1361,6 +1414,7 @@ function viewReports(){
         <h3>By kitchen</h3><div class="bars">${KITCHENS.map(k => `<div class="br"><span><i class="dot d-${k}"></i> ${STATIONS[k].short}</span><div class="bf" style="width:${kit[k] / kmax * 100}%;background:var(--${k})"></div><span class="r num">${rs(kit[k])}</span></div>`).join('')}</div></div>
       <div class="card"><h3 style="margin-top:0">Sales by hour</h3><div class="bars">${Object.keys(hours).sort((a, b) => a - b).map(h => `<div class="br"><span>${(h % 12 || 12) + (h < 12 ? ' am' : ' pm')}</span><div class="bf" style="width:${hours[h] / hmax * 100}%;background:var(--g3)"></div><span class="r num">${rs(hours[h])}</span></div>`).join('') || '<p class="mut">No sales yet</p>'}</div>
 </div></div>
+    ${menuPerfHTML(date)}
     ${itemsSoldHTML(date)}
     <div class="two" style="margin-top:16px"><div class="card">${cashCardHTML(date)}</div>
       <div class="card"><h3 style="margin-top:0">Last cash closings</h3>${d.closings.slice(-7).reverse().map(c => `<div class="row" style="border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(c.date)} · ${hm(c.at)}</span><span class="num">${rs(c.counted)} counted · <b style="color:${c.diff < 0 ? 'var(--red)' : c.diff > 0 ? 'var(--wait)' : 'var(--ok)'}">${c.diff === 0 ? 'matched' : (c.diff < 0 ? 'short ' : 'extra ') + rs(Math.abs(c.diff))}</b>${c.handover != null ? ' · handed ' + rs(c.handover) : ''}</span></div>`).join('') || '<p class="mut">No cash count submitted yet</p>'}
