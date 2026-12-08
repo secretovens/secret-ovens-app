@@ -986,9 +986,30 @@ async function doSendKOT(only){
 }
 function reprintKOT(){
   const o = curOrder(); if (!o || !(o.kots || []).length) return;
+  if (o.kots.length === 1) return reprintPick(o, o.kots[0]);
   modal(`<h2>Reprint which KOT?</h2><p class="mut">For a jammed printer or no paper. It prints with a REPRINT mark so the chef knows it is not a new order.</p>
     <div style="display:grid;gap:8px">${o.kots.map(k => `<button class="btn light" data-k="${k.n}">KOT ${kotNo(o, k.n)} · ${hm(k.at)} · ${k.lines.reduce((a, l) => a + l.qty, 0)} items</button>`).join('')}</div><div class="actions"><button class="btn light" data-act="close">Close</button></div>`, m => {
-    m.querySelectorAll('[data-k]').forEach(b => b.onclick = guard(async () => { const k = o.kots.find(z => z.n === +b.dataset.k); closeModal(); await log('kot_reprint', `KOT ${kotNo(o, k.n)} reprinted (${label(o)})`, false); await printSlips('Reprint KOT ' + kotNo(o, k.n), kotSlips(o, k.lines, k.n, 'reprint')); }));
+    m.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = o.kots.find(z => z.n === +b.dataset.k); closeModal(); reprintPick(o, k); });
+  });
+}
+/* v2.28: choose Pack per item while reprinting a KOT (e.g. KOT needed later to stick on the bag) */
+function reprintPick(o, k){
+  const pk = k.lines.map(l => !!l.pack);
+  const row = (l, i) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #eee"><span style="flex:1;font-weight:600">${l.qty} x ${esc(l.name)}${l.note ? `<span class="lnote">📝 ${esc(l.note)}</span>` : ''}</span><button class="notebtn packbtn ${pk[i] ? 'on' : ''}" data-p="${i}">🛍 ${pk[i] ? 'Pack ✔' : 'Pack'}</button></div>`;
+  modal(`<h2>Reprint KOT ${kotNo(o, k.n)}</h2><p class="mut" style="margin-top:0">Tap 🛍 Pack on the items to be packed inside. It prints with a REPRINT mark.</p>
+    <div id="rpl">${k.lines.map(row).join('')}</div>
+    <div class="actions"><button class="btn light" data-act="close">Close</button><button class="btn gold" id="rpgo">🖨 Print KOT</button></div>`, m => {
+    const wire = () => m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const i = +b.dataset.p; pk[i] = !pk[i]; m.querySelector('#rpl').innerHTML = k.lines.map(row).join(''); wire(); });
+    wire();
+    m.querySelector('#rpgo').onclick = guard(async () => {
+      const lines = k.lines.map((l, i) => ({...l, pack:pk[i] ? (typeof l.pack === 'string' && l.pack ? l.pack : packLabel(o)) : ''}));
+      closeModal();
+      if (o.status === 'open' && lines.some((l, i) => !!l.pack !== !!k.lines[i].pack)) {
+        try { await Store.tx(d => { const x = d.orders.find(z => z.id === o.id), y = x && (x.kots || []).find(z => z.n === k.n); if (y) y.lines = lines; }); } catch (e) {}
+      }
+      await log('kot_reprint', `KOT ${kotNo(o, k.n)} reprinted (${label(o)})`, false);
+      await printSlips('Reprint KOT ' + kotNo(o, k.n), kotSlips(o, lines, k.n, 'reprint'));
+    });
   });
 }
 async function toggleServe(lid){ const cur = S.cur; await Store.tx(d => { const x = d.orders.find(z => z.id === cur); const l = x && x.lines.find(z => z.lid === lid); if (l && l.sentAt) l.servedAt = l.servedAt ? null : Date.now(); }); renderSlip(); }
@@ -1843,7 +1864,7 @@ function orderDetail(id){
 Object.assign(ACT, {
   odetail: e => orderDetail(e.dataset.id),
   oready: async e => { const id = e.dataset.id; await Store.tx(d => { const x = d.orders.find(z => z.id === id); if (x) x.lines.forEach(l => { if (l.sentAt && !l.servedAt) l.servedAt = Date.now(); }); }); toast('✔ All items ready'); const was = isOpenModal(); render(); if (was) orderDetail(id); },
-  oreprint: async e => { const o = Store.data.orders.find(z => z.id === e.dataset.id); if (!o || !(o.kots || []).length) return; closeModal(); const k = o.kots[o.kots.length - 1]; await log('kot_reprint', `KOT ${kotNo(o, k.n)} reprinted (${label(o)})`, false); await printSlips('Reprint KOT ' + kotNo(o, k.n), kotSlips(o, k.lines, k.n, 'reprint')); },
+  oreprint: e => { const o = Store.data.orders.find(z => z.id === e.dataset.id); if (!o || !(o.kots || []).length) return; closeModal(); reprintPick(o, o.kots[o.kots.length - 1]); },
   webopen: () => openWebOrders(),
   webrefund: async e => { if (!confirm('Have you sent the money back to the customer?')) return; try{ await API.call('/api/web/act', {id:e.dataset.id, act:'refunded'}); toast('✔ Refund marked — the customer sees it'); }catch(err){ toast(err.message, 'err'); } await webRefresh(); if (isOpenModal()) openWebOrders(); },
   webmin: e => { WEB.sel[e.dataset.id] = +e.dataset.m; document.querySelectorAll(`.wready button[data-id="${CSS.escape(e.dataset.id)}"]`).forEach(b => b.classList.toggle('on', b === e)); },
