@@ -37,6 +37,16 @@ const sha = s => crypto.createHash('sha256').update('secret-ovens::' + s).digest
 
 /* ---------------- state ---------------- */
 let db = readJSON(F_DB, null);           // { version, data } — data is created by the app on first start
+/* v2.33: North Indian roti combos come with Baby Naan + Baby Lachcha Parantha (owner's request, applied once) */
+if (db && db.data && db.data.settings && !db.data.settings.migBabyBread) {
+  const sw = t => String(t || '').replace(/\b(Butter |Plain )?Naan\b/g, 'Baby Naan').replace(/\bLa[a-z]*ch[a-z]* Para[a-z]*tha\b/gi, 'Baby Lachcha Parantha').replace(/Baby Baby /g, 'Baby ');
+  for (const it of db.data.menu || []) {
+    if (it.deleted || !/roti combo/i.test(it.name + ' ' + (it.sec || ''))) continue;
+    for (const e of it.extras || []) e.name = sw(e.name);
+    it.note = sw(it.note);
+  }
+  db.data.settings.migBabyBread = true; db.version++; writeJSON(F_DB, db);
+}
 // v2.4: customer bill prints only on request, no office copy (owner's choice) — applied once to existing data
 /* v2.13: cold drinks ₹10 / ₹20 / ₹40 and water bottle ₹10 / ₹20 (owner's request, applied once) */
 if (db && db.data && db.data.settings && !db.data.settings.migDrinks) {
@@ -468,7 +478,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.32';
+const APP_VERSION = '2.33';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));

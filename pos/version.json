@@ -1,8 +1,8 @@
 {
- "version": "2.32",
- "notes": "Reports: Menu performance \u2014 Stars / Middle / Low (70-20-10 of sales), change vs previous period, not sold list",
+ "version": "2.33",
+ "notes": "Roti combos: Baby Naan + Baby Lachcha Parantha",
  "files": {
-  "server.js": "8768376a61d4ec0852a85d41525e89ddb09772ecf72c8fc746e1fcee8df3dd2f",
+  "server.js": "6982c73f9fde9867647c46eadb6e1de0e16db9e5d10875a27efcca8177a8e573",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "cd67fce5f3269a07e624c19c467f8156616c450bb70f754d91047cd29e9a5409",
+  "public/index.html": "049cb6735df1ce71a8c101c5ae94a1ca331c276d6a5ea3e3930f636825f4f221",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }

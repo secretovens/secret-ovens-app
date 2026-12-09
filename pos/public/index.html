@@ -454,7 +454,7 @@ const CANCEL_REASONS = ['Customer left / changed mind','Wrong item entered','Ite
    Extras = breads inside combos/thalis that the tandoor must make (printed on printer 4 automatically). */
 const HF = (a,b) => `Half ${a}|Full ${b}`, QHF = (a,b,c) => `Qtr ${a}|Half ${b}|Full ${c}`;
 const MOMO = (a,b,c,d,e,f) => `Veg Half ${a}|Veg Full ${b}|Soya Half ${c}|Soya Full ${d}|Paneer Half ${e}|Paneer Full ${f}`;
-const BR2 = [['TD','Butter Tandoori Roti',2]], LN = [['TD','Lachcha Parantha',1],['TD','Butter Naan',1]];
+const BR2 = [['TD','Butter Tandoori Roti',2]], LN = [['TD','Baby Lachcha Parantha',1],['TD','Baby Naan',1]]; /* v2.33 */
 const MENU_TREE = [
   {g:'Indo-Chinese', st:'CH', secs:[
     {s:'Noodles', items:[['Veg Noodles',HF(100,140)],['Singapore Noodles',HF(120,160)],['Hakka Noodles',HF(120,160)],['Chilli Garlic Noodles',HF(130,170)],['Desi Noodles',HF(110,150)],['Paneer Noodles',HF(150,200)]]},
@@ -495,7 +495,7 @@ const MENU_TREE = [
   {g:'Drinks', st:'CH', secs:[
     {s:'Cold Drinks & Water', items:[['Cold Drink','₹10 10 | ₹20 20 | ₹40 40'],['Water Bottle','₹10 10 | ₹20 20']]}]}
 ];
-const COMBO_NOTES = {'Dal Tadka Roti Combo':'with 2 Butter Roti','Dal Makhani Roti Combo':'with 1 Lachcha Parantha + 1 Butter Naan','Shahi Paneer Roti Combo':'with 1 Lachcha Parantha + 1 Butter Naan','Handi Paneer Roti Combo':'with 1 Lachcha Parantha + 1 Butter Naan','Tawa Chaap Roti Combo':'with 1 Lachcha Parantha + 1 Butter Naan',
+const COMBO_NOTES = {'Dal Tadka Roti Combo':'with 2 Butter Roti','Dal Makhani Roti Combo':'with 1 Baby Lachcha Parantha + 1 Baby Naan','Shahi Paneer Roti Combo':'with 1 Baby Lachcha Parantha + 1 Baby Naan','Handi Paneer Roti Combo':'with 1 Baby Lachcha Parantha + 1 Baby Naan','Tawa Chaap Roti Combo':'with 1 Baby Lachcha Parantha + 1 Baby Naan',
   'Desi Thali':'Dal Tadka, Aloo Gobhi, Rice, 2 Butter Roti, Salad','Deluxe Thali':'Dal Makhani, Shahi Paneer, Rice, 2 Butter Roti, Raita, Salad','Executive Thali':'Dal Makhani, Shahi Paneer, Mix Veg, Rice, 2 Butter Roti, Raita, Salad, Sweet'};
 const parseVariants = str => String(str).split('|').map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(.*?)\s*(\d+(?:\.\d+)?)$/); return m ? {label:m[1].trim(), price:Math.round(+m[2])} : null; });
 const variantsText = it => it.variants.map(v => (v.label ? v.label + ' ' : '') + v.price).join(' | ');
