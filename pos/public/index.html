@@ -627,7 +627,11 @@ function kotHTML(p){
 }
 function kotSlips(o, lines, n, kind, only){
   const by = {}; const put = (st, x) => (by[st] = by[st] || []).push(x);
-  lines.forEach(l => { put(l.station, l); (l.extras || []).forEach(e => put(e.station, {name:e.name + ' (for ' + l.name + ')', qty:e.qty * l.qty})); });
+  /* v2.34: combo/thali breads print only as "2 x Baby Naan" (no "(for … Combo)"), added together with the same bread on that KOT */
+  lines.forEach(l => put(l.station, l));
+  lines.forEach(l => (l.extras || []).forEach(e => { const L = by[e.station] = by[e.station] || [], q = e.qty * l.qty;
+    const i = L.findIndex(x => x.name === e.name && !x.note && !x.pack);
+    if (i >= 0) L[i] = {...L[i], qty:L[i].qty + q}; else L.push({name:e.name, qty:q}); }));
   const out = KITCHENS.filter(k => by[k] && (!only || only.has(k))).map(k => { const p = kotPayload(o, k, by[k], n, kind); return {printer:STATIONS[k].printer, label:'Printer ' + STATIONS[k].printer + ' · ' + STATIONS[k].short, html:kotHTML(p), job:{printer:STATIONS[k].printer, type:'kot', payload:p}}; });
   if (Store.data.settings.counterKot && out.length){ const all = []; KITCHENS.forEach(k => (by[k] || []).forEach(x => all.push(x))); const p = kotPayload(o, null, all, n, kind); out.unshift({printer:1, label:'Printer 1 · Counter copy', html:kotHTML(p), job:{printer:1, type:'kot', payload:p}}); }
   return out;
