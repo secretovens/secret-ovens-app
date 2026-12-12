@@ -175,6 +175,7 @@ button.b{cursor:pointer}
 .pchg{font-style:normal;font-weight:800;font-size:12px;margin-left:4px;color:var(--mut)}.pchg.up{color:var(--ok)}.pchg.dn{color:var(--red)}.pchg.new{color:#3a6ea5}
 .ptip{margin:10px 0 0;font-size:13px;line-height:1.4}.mvrow{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
 .mv{background:#f3efe4;border-radius:16px;padding:4px 10px;font-weight:700}.mv.up{color:var(--ok)}.mv.dn{color:var(--red)}.mv small{color:var(--mut);font-weight:600}
+.addbox{margin-top:8px;border:1.5px dashed var(--gold);border-radius:10px;padding:6px 8px;background:#fffaf0}.addh{display:flex;justify-content:space-between;align-items:center;font-size:13px}.b.duetag{background:var(--red);color:#fff}
 .szc{font-style:normal;display:inline-block;font-size:12px;font-weight:700;background:#efe7d4;color:#4a3f2a;border-radius:6px;padding:1px 7px;margin:1px 2px 1px 0;white-space:nowrap}.ibar{height:10px;border-radius:5px;min-width:3px}
 /* v2.12 staffing */
 .stbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 14px}.stbar b{font-size:17px}
@@ -777,6 +778,11 @@ function viewFloor(){
   const appNew = (WEB.data && WEB.data.pending) || [], appRef = (WEB.data && WEB.data.refunds) || [];
   // paid parcels stay on the list until they are handed to the customer / rider (hidden after 4 hours)
   const parcels = d.orders.filter(o => o.status === 'paid' && PAY_FIRST(o.type) && !o.handedAt && !o.web && Date.now() - o.paidAt < 4 * 3600000).sort((a, b) => a.paidAt - b.paidAt);
+  /* v2.35: items added after paying stay inside the same parcel card (own small bill for only the new amount) */
+  const pIds = new Set(parcels.map(o => o.id)), kids = o => d.orders.filter(z => z.parent === o.id && z.status !== 'cancelled' && !z.handedAt);
+  const inParent = o => o.parent && pIds.has(o.parent);
+  for (let i = parcels.length - 1; i >= 0; i--) if (inParent(parcels[i])) parcels.splice(i, 1);
+  for (let i = others.length - 1; i >= 0; i--) if (inParent(others[i])) others.splice(i, 1);
   const lnm = l => { const v = l.vlabel ? String(l.vlabel).trim() : '', base = v && l.name.endsWith(' (' + v + ')') ? l.name.slice(0, -(v.length + 3)) : l.name;
     /* v2.7: portion first, then filling, then dish — e.g. "Half Veg Steam Momos", "Full Dal Makhani" */
     const w = v ? v.split(/\s+/) : [], pi = w.findIndex(x => /^(half|full|qtr|quarter)$/i.test(x)), por = pi >= 0 ? w[pi] : '', rest = w.filter((x, i) => i !== pi).join(' ');
@@ -786,9 +792,11 @@ function viewFloor(){
       if (!sent.length) return `<li class="ns"><i class="dot d-${l.station}"></i><b>${q} ×</b><span title="${esc(l.name)}">${lnm(l)}${nt}</span><em>not sent</em></li>`;
       const done = sent.every(x => x.servedAt), wait = sent.filter(x => !x.servedAt), since = wait.length ? Math.min(...wait.map(x => x.sentAt)) : 0;
       return `<li class="tap ${done && !unQ ? 'done' : ''}" data-act="fserveg" data-o="${o.id}" data-ls="${sent.map(x => x.lid).join(',')}" title="Tap to mark ${word}"><i class="dot d-${l.station}"></i><b>${q} ×</b><span title="${esc(l.name)}">${lnm(l)}${nt}</span><em>${unQ ? '+' + unQ + ' not sent' : done ? (o.type === 'dine' ? '✔' : '✔ ' + word) : '⏳' + (o.type === 'dine' ? '' : ' ' + mins(since) + 'm')}</em></li>`; }).join('')}</ul>`; };
-  const pcard = o => { const m = mins(o.paidAt), late = m >= 20; return `<div class="rcard pcard ${late ? 'late' : ''} ${o.lines.every(l => l.servedAt) ? 'allready' : ''}" role="button" tabindex="0" data-act="odetail" data-id="${o.id}" title="Tap to see the full order" style="--c:${TYPE_COLOR[o.type]}"><div><b>${tIcon(o.type)}${esc(TYPES[o.type])} · Token ${o.kot}</b> <i class="b paidtag">PAID</i>${o.custName ? `<div class="cn">👤 ${esc(o.custName)}</div>` : ''}${o.parent ? ' <i class="b gold">add-on</i>' : ''}
-      <div class="meta">${rs(total(o).net)} · ${itemsTxt(o)} · <span class="pm ${late ? 'lt' : ''}">⏳ ${m} min</span>${o.phone ? ' · ' + esc(o.phone) : ''}</div></div>
-      ${ilist(o)}<div class="pbtns"><button class="btn sm light" data-act="parcel" data-id="${o.id}">Items / add</button>${o.lines.every(l => l.servedAt) ? `<button class="btn sm handbtn" data-act="handed" data-id="${o.id}">Handed over ✔</button>` : `<button class="btn sm light" disabled title="Tap each item when it is ready">Mark all ready first</button>`}</div></div>`; };
+  const pcard = o => { const m = mins(o.paidAt), late = m >= 20, K = kids(o), allL = [o, ...K].flatMap(x => x.lines), due = K.filter(x => x.status === 'open'), dueAmt = due.reduce((a, x) => a + total(x).net, 0), allOk = allL.length && allL.every(l => l.servedAt) && !due.length;
+    const kidHTML = K.map(x => `<div class="addbox"><div class="addh"><b>➕ Added later</b>${x.status === 'open' ? `<i class="b duetag">${rs(total(x).net)} DUE</i>` : `<i class="b paidtag">PAID ${rs(total(x).net)}</i>`}</div>${x.lines.length ? ilist(x) : '<p class="mut" style="margin:4px 0">No items yet</p>'}${x.status === 'open' ? `<button class="btn sm gold" style="width:100%;margin-top:6px" data-act="openorder" data-id="${x.id}">${x.lines.some(l => !l.sentAt) || !x.lines.length ? 'Add items / take ' + rs(total(x).net) + ' →' : 'Take ' + rs(total(x).net) + ' →'}</button>` : ''}</div>`).join('');
+    return `<div class="rcard pcard ${late ? 'late' : ''} ${allOk ? 'allready' : ''}" role="button" tabindex="0" data-act="odetail" data-id="${o.id}" title="Tap to see the full order" style="--c:${TYPE_COLOR[o.type]}"><div><b>${tIcon(o.type)}${esc(TYPES[o.type])} · Token ${o.kot}</b> <i class="b paidtag">PAID</i>${o.custName ? `<div class="cn">👤 ${esc(o.custName)}</div>` : ''}${o.parent ? ' <i class="b gold">add-on</i>' : ''}
+      <div class="meta">${rs([o, ...K].reduce((a, x) => a + total(x).net, 0))} · ${itemsTxt(o)}${K.length ? ' + added' : ''} · <span class="pm ${late ? 'lt' : ''}">⏳ ${m} min</span>${o.phone ? ' · ' + esc(o.phone) : ''}</div></div>
+      ${ilist(o)}${kidHTML}<div class="pbtns"><button class="btn sm light" data-act="parceladd" data-id="${o.id}">+ Add items</button>${allOk ? `<button class="btn sm handbtn" data-act="handed" data-id="${o.id}">Handed over ✔</button>` : due.length ? `<button class="btn sm light" disabled title="Take the payment for the added items first">${rs(dueAmt)} due first</button>` : `<button class="btn sm light" disabled title="Tap each item when it is ready">Mark all ready first</button>`}</div></div>`; };
   const nb = (t, sub, lbl) => `<button class="newbtn" style="--c:${TYPE_COLOR[t]}" data-act="newtype" data-t="${t}"><span class="plus">+</span><span><b>${lbl || TYPES[t]}</b><small>${sub}</small></span></button>`;
   const acard = o => { const w = o.web || {}, allR = o.lines.length && o.lines.every(l => l.sentAt && l.servedAt), cash = o.status === 'open', left = w.ready ? Math.round((w.ready - Date.now()) / 60000) : null;
     return `<div class="rcard acard ${allR ? 'allready' : ''} ${left != null && left < 0 && !allR ? 'late' : ''}" role="button" tabindex="0" data-act="odetail" data-id="${o.id}" title="Tap to see the full order" style="--c:var(--own)">
@@ -1733,7 +1741,10 @@ const ACT = {
       <p class="mut" style="font-size:13px">Paid bills cannot be changed. Customer wants more? "Add more items" makes an ADD-ON KOT and a small extra bill with the same token. To remove an item, the owner cancels the bill from Bills.</p>
       <div class="actions"><button class="btn light" data-act="close">Close</button><button class="btn" data-act="parceladd" data-id="${o.id}">+ Add more items</button></div>`); },
   parceladd: e => { closeModal(); startAddon(e.dataset.id); },
-  handed: async e => { closeModal(); const id = e.dataset.id, po = Store.data.orders.find(x => x.id === id); if (po && po.lines.some(l => !l.servedAt)) return toast('Tap each item to mark it ready first', 'err'); await Store.tx(d => { const o = d.orders.find(x => x.id === id); if (o && !o.handedAt){ o.handedAt = Date.now(); o.handedBy = S.role; } }); toast('Handed over ✔'); render(); },
+  handed: async e => { closeModal(); const id = e.dataset.id, po = Store.data.orders.find(x => x.id === id), K = Store.data.orders.filter(z => z.parent === id && z.status !== 'cancelled' && !z.handedAt);
+    if (K.some(z => z.status === 'open')) return toast('Take the payment for the added items first', 'err');
+    if (po && [po, ...K].some(x => x.lines.some(l => !l.servedAt))) return toast('Tap each item to mark it ready first', 'err');
+    await Store.tx(d => { const now = Date.now(); for (const o of d.orders) if ((o.id === id || (o.parent === id && o.status === 'paid')) && !o.handedAt){ o.handedAt = now; o.handedBy = S.role; } }); toast('Handed over ✔'); render(); },
   tofloor: () => { S.view = 'floor'; S.cur = null; S.draft = null; S.slipOpen = false; render(); },
   openslip: () => { S.slipOpen = true; renderSlip(); }, closeslip: () => { S.slipOpen = false; renderSlip(); },
   sec: e => { S.sec = e.dataset.s; S.q = ''; renderRail(); renderItems(); const it = $('#items'); if (it) it.scrollTop = 0; },
