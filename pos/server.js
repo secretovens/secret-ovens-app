@@ -161,6 +161,18 @@ function ordersOfDay(day) {
   for (const o of [...(db ? db.data.orders : []), ...readJSON(path.join(ARCHIVE, 'orders-' + day + '.json'), [])]) if (!seen.has(o.id)) { seen.add(o.id); out.push(o); }
   return out.filter(o => o.billNo && o.paidAt && dkey(o.paidAt) === day);
 }
+/* v2.37: most-ordered dishes of the last 30 days (for the "⭐ Popular" section on the billing screen), cached 30 min */
+let popCache = { at: 0, items: [] };
+function popularItems() {
+  if (Date.now() - popCache.at < 30 * 60000 && popCache.items.length) return popCache.items;
+  const cnt = {};
+  for (let i = 0; i < 30; i++) for (const o of ordersOfDay(dkey(Date.now() - i * 86400000))) {
+    if (o.status === 'cancelled') continue;
+    for (const l of o.lines || []) { if (!l.itemId) continue; const c = cnt[l.itemId] = cnt[l.itemId] || { id: l.itemId, q: 0 }; c.q += Number(l.qty) || 0; }
+  }
+  popCache = { at: Date.now(), items: Object.values(cnt).sort((a, b) => b.q - a.q).slice(0, 60) };
+  return popCache.items;
+}
 function writeFileSafe(f, text) { fs.mkdirSync(path.dirname(f), { recursive: true }); const t = f + '.tmp'; fs.writeFileSync(t, text); try { fs.renameSync(t, f); } catch (e) { fs.copyFileSync(t, f); fs.unlinkSync(t); } }
 function billsCSV(day) {
   const rows = [['Bill no', 'Date', 'Time', 'Order', 'Table', 'KOT', 'Items', 'Subtotal', 'Discount %', 'Discount', 'Net amount', 'Cash', 'UPI', 'Card', 'Zomato', 'Swiggy', 'Status', 'Cancel reason', 'Customer mobile']];
@@ -480,7 +492,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.36';
+const APP_VERSION = '2.37';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -770,6 +782,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/web/pause' && req.method === 'POST') { /* counter can pause app orders when the kitchen is overloaded */
       const b = await body(req); web.paused = !!b.paused; saveWeb(); audit(s.role, 'app_pause', 'App orders ' + (web.paused ? 'PAUSED' : 'resumed'), web.paused); flushAudit(); setTimeout(() => webSync().catch(() => {}), 200); return send(res, 200, { ok: true, paused: web.paused });
     }
+    if (p === '/api/popular' && req.method === 'GET') return send(res, 200, { items: popularItems() }); /* v2.37: counter too */
     if (p === '/api/info') return send(res, 200, { urls: lanUrls(), port: PORT, dataFolder: DATA, backups: fs.readdirSync(BACKUPS).filter(f => f.startsWith('db-')).length });
 
     /* ---------- owner only ---------- */

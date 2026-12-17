@@ -385,6 +385,7 @@ tr.cx td{color:var(--red);text-decoration:line-through}tr.cx td:last-child{text-
   .many .cg{max-width:760px}
 }
 /* most-ordered quick picks */
+.rail .popbtn{background:#fff4d6!important;color:#5a3d00!important;border:1.5px solid var(--gold)!important;font-weight:800;margin:6px 8px 8px;border-radius:10px;width:calc(100% - 16px)}.rail .popbtn small{color:#5a3d00!important}.rail .popbtn.on{background:var(--gold)!important;color:#fff!important}.rail .popbtn.on small{color:#fff!important}
 .picks{display:flex;align-items:center;gap:10px;margin:0 0 14px;min-width:0}
 .pkt{flex:none;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--copper)}
 .pkl{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;min-width:0;scrollbar-width:thin}
@@ -770,7 +771,7 @@ function render(){
 }
 
 /* ================= FLOOR: tables + running orders ================= */
-function viewFloor(){
+function viewFloor(){ loadPopular(); /* v2.37: ready before the first order */
   const d = Store.data, open = d.orders.filter(o => o.status === 'open'), busy = {};
   open.forEach(o => { if (o.type === 'dine') busy[o.table] = o; });
   const others = open.filter(o => o.type !== 'dine' && !o.web).sort((a, b) => a.createdAt - b.createdAt);
@@ -838,10 +839,13 @@ function sectionsList(){
 }
 function viewOrder(){
   const secs = sectionsList();
-  if (!S.sec || !secs.some(x => x.s === S.sec)) S.sec = secs[0] && secs[0].s;
+  loadPopular();
+  const okey = S.cur || (S.draft ? 'd' + (S.draft.table || S.draft.type) + (S.draft.parent || '') : '');
+  if (okey !== S.popKey){ S.popKey = okey; if (popMenu().length && !(curOrder() || {lines:[]}).lines.length) S.sec = POP; } /* new order opens on ⭐ Popular */
+  if (!S.sec || (S.sec !== POP && !secs.some(x => x.s === S.sec)) || (S.sec === POP && !popMenu().length)) S.sec = secs[0] && secs[0].s;
   let lastG = '';
   $('#body').innerHTML = `<div class="order">
-    <aside class="rail" id="rail">${secs.map(x => { const g = x.g !== lastG ? `<div class="grp"><i class="dot d-${x.st}"></i>${esc(x.g)}</div>` : ''; lastG = x.g; return g + `<button class="${!S.q && S.sec === x.s ? 'on' : ''}" data-act="sec" data-s="${esc(x.s)}">${esc(x.s)}<small>${x.n}</small></button>`; }).join('')}</aside>
+    <aside class="rail" id="rail">${popMenu().length ? `<button class="popbtn ${!S.q && S.sec === POP ? 'on' : ''}" data-act="sec" data-s="${POP}">${POP}<small>${popMenu().length}</small></button>` : ''}${secs.map(x => { const g = x.g !== lastG ? `<div class="grp"><i class="dot d-${x.st}"></i>${esc(x.g)}</div>` : ''; lastG = x.g; return g + `<button class="${!S.q && S.sec === x.s ? 'on' : ''}" data-act="sec" data-s="${esc(x.s)}">${esc(x.s)}<small>${x.n}</small></button>`; }).join('')}</aside>
     <section class="items" id="items"></section>
     <section class="slip" id="slip"></section></div>
     <div class="mbar" id="mbar"></div>`;
@@ -868,6 +872,10 @@ function sectionBlock(sec, list, showTitle){
   </div>`;
 }
 /* most-ordered dishes of the last 7 days: one tap to add (saves the cashier hunting through sections) */
+/* v2.37: "⭐ Popular" section = top dishes of the last 30 days (server counts bills, refreshed every 30 min) */
+const POP = '⭐ Popular';
+async function loadPopular(force){ if (!force && S.popAt && Date.now() - S.popAt < 30 * 60000) return; S.popAt = Date.now(); try{ S.pop = (await API.call('/api/popular')).items || []; }catch(e){ S.popAt = 0; } if (S.view === 'order') { const r = $('#rail'); if (r && !r.querySelector('[data-s="' + POP + '"]') && popMenu().length){ S.popKey = null; viewOrder(); } else if (S.sec === POP) renderItems(); } }
+function popMenu(){ const by = {}; Store.data.menu.forEach(m => { if (!m.deleted) by[m.id] = m; }); return (S.pop || []).map(x => by[x.id]).filter(Boolean).slice(0, 30); }
 function popularPicks(){
   const since = Date.now() - 7 * 86400000, cnt = {};
   Store.data.orders.forEach(o => { if (o.status === 'cancelled' || o.createdAt < since) return; o.lines.forEach(l => { const k = l.itemId + '|' + (l.vlabel || ''); cnt[k] = (cnt[k] || 0) + l.qty; }); });
@@ -883,16 +891,20 @@ function renderItems(){
     const hit = menu.filter(m => m.name.toLowerCase().includes(q)), bySec = {};
     hit.forEach(m => (bySec[secOf(m)] = bySec[secOf(m)] || []).push(m));
     blocks = Object.entries(bySec).map(([s, l]) => sectionBlock(s, l, true)).join('') || '<div class="empty">No dish found for "' + esc(S.q) + '"</div>';
+  } else if (S.sec === POP){
+    const pm = popMenu(), bySec = {}, order = [];
+    pm.forEach(m => { const k = secOf(m); if (!bySec[k]){ bySec[k] = []; order.push(k); } bySec[k].push(m); });
+    blocks = order.map(k => sectionBlock(k, bySec[k], true)).join('') || '<div class="empty">No sales yet</div>';
   } else {
     const list = menu.filter(m => secOf(m) === S.sec);
     blocks = list.length ? sectionBlock(S.sec, list, false) : '<div class="empty">No items</div>';
   }
   const st = !q && (menu.find(m => secOf(m) === S.sec) || {}).station;
-  el.innerHTML = `<div class="ihead"><div class="ttl"><span class="title">${q ? 'Search' : esc(S.sec)}</span>${st ? `<span class="kit" style="background:var(--${st})">Printer ${STATIONS[st].printer} · ${STATIONS[st].short}</span>` : ''}</div><span class="sp"></span>
+  el.innerHTML = `<div class="ihead"><div class="ttl"><span class="title">${q ? 'Search' : esc(S.sec)}</span>${!q && S.sec === POP ? '<span class="mut" style="font-size:12px" title="Most ordered dishes of the last 30 days">30 days</span>' : ''}${st ? `<span class="kit" style="background:var(--${st})">Printer ${STATIONS[st].printer} · ${STATIONS[st].short}</span>` : ''}</div><span class="sp"></span>
       <label class="search"><input id="q" placeholder="Search any dish…" value="${esc(S.q)}" autocomplete="off"></label>
       <button class="btn sm light stockbtn ${S.stock ? 'on' : ''}" data-act="stockmode">${S.stock ? 'Done' : 'Out of stock'}</button></div>
     ${S.stock ? '<p class="note" style="margin:0 0 12px">Tap a dish to mark it <b>Khatam</b> (finished) for today. Tap again when it is back. Press <b>Done</b> when finished.</p>' : ''}
-    ${!q && !S.stock ? (() => { const pk = popularPicks(); return pk.length ? `<div class="picks"><span class="pkt">★ Most ordered</span><div class="pkl">${pk.map(x => `<button class="pk" data-act="add" data-id="${x.m.id}" data-vi="${x.vi}" ${x.m.available ? '' : 'disabled'}><i class="dot d-${x.m.station}"></i><b>${esc(x.m.name)}</b>${x.v.label ? `<small>${esc(x.v.label)}</small>` : ''}<span class="num">${rs(x.v.price)}</span></button>`).join('')}</div></div>` : ''; })() : ''}
+    ${!q && !S.stock && S.sec !== POP ? (() => { const pk = popularPicks(); return pk.length ? `<div class="picks"><span class="pkt">★ Most ordered</span><div class="pkl">${pk.map(x => `<button class="pk" data-act="add" data-id="${x.m.id}" data-vi="${x.vi}" ${x.m.available ? '' : 'disabled'}><i class="dot d-${x.m.station}"></i><b>${esc(x.m.name)}</b>${x.v.label ? `<small>${esc(x.v.label)}</small>` : ''}<span class="num">${rs(x.v.price)}</span></button>`).join('')}</div></div>` : ''; })() : ''}
     ${blocks}`;
   const qi = $('#q'); qi.oninput = e => { S.q = e.target.value; renderItems(); renderRail(); };
   qi.onkeydown = e => { if (e.key === 'Enter'){ const first = $('#items .pbtn:not([disabled])'); if (first) first.click(); } if (e.key === 'Escape'){ S.q = ''; renderItems(); renderRail(); } };

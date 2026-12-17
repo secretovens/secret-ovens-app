@@ -1,8 +1,8 @@
 {
- "version": "2.36",
- "notes": "Home delivery for app orders: address, distance, delivery fee, Out for delivery → Delivered (switch on in Settings → Online orders)",
+ "version": "2.37",
+ "notes": "Billing: \u2b50 Popular section \u2014 most ordered dishes of last 30 days, opens first on a new order",
  "files": {
-  "server.js": "3b08c2a90fda6ab223f5df3aef42be4f4ebe54219ae996c9e59b98c4bb9fac7b",
+  "server.js": "27712440186ba1a24dfb70fb84bd19d654b7bb57ff1d4e8940e74b875376f090",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "b9a0d94f69abf73c380b61cf4b2182bc4c690934781caf97f859a6d1f9732035",
+  "public/index.html": "c24aab15aa48824bb961d56185b0ce5f713b4ee8fcd5362388d6f4b1b8162ca1",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }
