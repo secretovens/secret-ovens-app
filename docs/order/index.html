@@ -13,6 +13,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
 <script src="config.js"></script>
 <script src="menu-fallback.js"></script>
 <style>
@@ -63,11 +65,26 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 @keyframes blink{50%{box-shadow:0 0 0 9px rgba(110,231,166,0)}}
 .trackBar span{flex:1;font-size:14px;line-height:1.3}.trackBar b{display:block;color:var(--goldl);font-size:15px}
 /* mode */
-.mode{display:flex;gap:4px;background:var(--card);border-radius:16px;padding:5px;margin:16px 16px 0;box-shadow:var(--sh)}
-.mode button{flex:1;border:0;background:none;border-radius:12px;min-height:50px;font-weight:700;font-size:14.5px;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.15;text-align:left}
-.mode button small{display:block;font-size:11.5px;font-weight:600;opacity:.85}
-.mode button.on{background:var(--em);color:var(--goldl);box-shadow:0 6px 14px rgba(14,59,44,.25)}
-.mode svg{width:20px;height:20px;flex:none}
+.mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 16px 0}
+.mode button{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px 6px 11px;font-weight:800;font-size:14px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:5px;line-height:1.15;text-align:center;box-shadow:var(--sh);min-height:98px;position:relative}
+.mode button small{display:block;font-size:11px;font-weight:600;color:var(--mute);line-height:1.25}
+.mode button .mi{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--soft);color:var(--em)}
+.mode button .mi svg{width:20px;height:20px}
+.mode button.on{border-color:var(--em);background:linear-gradient(180deg,#F1F8F3,#fff);box-shadow:0 0 0 1.5px var(--em),0 8px 18px rgba(14,59,44,.16)}
+.mode button.on .mi{background:var(--em);color:var(--goldl)}
+.mode button.on::after{content:"\2713";position:absolute;top:6px;right:7px;width:18px;height:18px;border-radius:50%;background:var(--em);color:var(--goldl);font-size:11px;display:grid;place-items:center}
+.mode button:disabled{opacity:.5;cursor:not-allowed}
+.modeNote{margin:8px 18px 0;font-size:12.5px;color:var(--mute);text-align:center;line-height:1.4}
+.dmapw{position:relative;height:230px;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-top:2px;background:#e8ece6}
+#dmap{position:absolute;inset:0}
+.dpin{position:absolute;left:50%;top:50%;z-index:500;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35));transition:transform .15s}
+.dpin.lift{transform:translate(-50%,-118%)}
+.dhint{position:absolute;left:8px;right:8px;top:8px;z-index:500;background:rgba(18,26,22,.82);color:#fff;font-size:12.5px;font-weight:600;padding:7px 10px;border-radius:10px;text-align:center;pointer-events:none}
+.locbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin-top:10px;border:1.5px solid var(--em);background:#fff;color:var(--em);border-radius:13px;font-weight:800;font-size:14.5px}
+.dinfo{margin-top:10px;padding:11px 13px;border-radius:12px;font-size:13.5px;font-weight:700;display:flex;justify-content:space-between;gap:10px;align-items:center;line-height:1.35}
+.dinfo.ok{background:var(--soft);color:var(--em)}.dinfo.bad{background:#FDEDEA;color:#8A2418}.dinfo.wait{background:#FFF7E3;color:#6B4D0B}
+.dinfo b{font-size:16px;white-space:nowrap}
+.leaflet-container{font:inherit}
 .sec{padding:24px 16px 0}
 .sh{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px;gap:10px}
 .sh h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-.4px}
@@ -266,7 +283,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 </div>
 <div class="heroPics" aria-hidden="true"><img src="img/malai-chaap.webp" alt=""><img src="img/veg-tandoori-momos.webp" alt=""></div>
 <div class="hl"><span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span><h1>Cravings? <em>Sorted.</em></h1><p>Chaap, momos, Chinese &amp; more — made fresh, the way you love it.</p></div>
-<div class="perks"><span class="perk">₹0 platform fee</span><span class="perk">₹0 packaging</span><span class="perk">Offline prices</span><span class="perk">Takeaway or your own rider</span></div>
+<div class="perks"><span class="perk">₹0 platform fee</span><span class="perk">₹0 packaging</span><span class="perk">Offline prices</span><span class="perk" id="perkMode">Takeaway or your own rider</span></div>
 <div class="infoStrip"><div><b><span class="vm"></span> Pure Veg</b>100% veg kitchen</div><div><b id="hrs">1 – 10:45 PM</b>Open daily</div><div><b>Shastri Nagar</b>Ghaziabad</div></div>
 </header>
 <div id="demoNote" class="demo hide"><b>Preview mode:</b> this is a demo. No payment is taken and no order reaches the kitchen.</div>
@@ -274,9 +291,11 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 <button type="button" class="installBar hide" id="installBar"><img src="app-icon-192.png" alt=""><span><b>Get the Secret Ovens app</b>Order in 2 taps · track your food live</span><em>Install</em></button>
 <div id="notice"></div>
 <div class="mode" role="tablist" aria-label="How you get your food">
-<button type="button" data-mode="self"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Takeaway<small>I'll come &amp; collect</small></span></button>
-<button type="button" data-mode="rider"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5M15 10l1-4h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Send my rider<small>Rapido · Uber · Ola · Porter</small></span></button>
+<button type="button" data-mode="self"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>Takeaway<small>I'll collect</small></button>
+<button type="button" data-mode="rider"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5M15 10l1-4h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Your rider<small>Rapido · Uber · Ola</small></button>
+<button type="button" data-mode="delivery" id="mDel"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>Home delivery<small id="mDelSub">We deliver</small></button>
 </div>
+<p class="modeNote" id="modeNote"></p>
 <div class="sec"><div class="sh"><h2>What are you craving?</h2></div><div class="crave" id="crave"></div></div>
 <div class="sec" id="sigSec"><div class="sh"><h2>Signature specials</h2><span>Swipe for more</span></div><div class="sig" id="sig"></div></div>
 <div class="stick">
@@ -348,9 +367,9 @@ async function getJSON(u){ const r = await fetch(u, {cache:'no-store'}); if (!r.
 async function postJSON(u, body){ const r = await fetch(u, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 
 /* ================= state ================= */
-const DEF_CFG = {rzp:false, cashMax:1000, load:0, upi:'', payee:'Secret Ovens', prep:{def:20, rules:[{m:'Momos', min:15}], extra:1, extraMax:5, busy:5, busyMax:10}, open:'13:00', close:'22:45', phone:REST.phone, address:REST.address, maps:'', lat:'', lng:'', review:'', minOrder:0, notice:''};
+const DEF_CFG = {delivery:{on:false, baseKm:2, baseFee:30, perKm:10, maxKm:5, minOrder:0, minsPerKm:4}, rlat:'', rlng:'', rzp:false, cashMax:1000, load:0, upi:'', payee:'Secret Ovens', prep:{def:20, rules:[{m:'Momos', min:15}], extra:1, extraMax:5, busy:5, busyMax:10}, open:'13:00', close:'22:45', phone:REST.phone, address:REST.address, maps:'', lat:'', lng:'', review:'', minOrder:0, notice:''};
 let menu = null, cfg = Object.assign({}, DEF_CFG), live = false, isOpen = false, paused = false, loaded = false, netErr = false;
-let cart = store.get('so_cart2') || {}, mode = store.get('so_mode') || 'self', payM = null, rzpBusy = false, cust = store.get('so_cust') || {}, step = 1, q = '', opt = null, payId = null, placing = false, coErr = '';
+let cart = store.get('so_cart2') || {}, mode = store.get('so_mode') || 'self', addr = store.get('so_addr') || {}, pinSet = !!(store.get('so_addr') || {}).lat, lmap = null, payM = null, rzpBusy = false, cust = store.get('so_cust') || {}, step = 1, q = '', opt = null, payId = null, placing = false, coErr = '';
 let active = store.get('so_active'), trackT = null, last = null, alerted = store.get('so_alerted') || {};
 const cached = store.get('so_menu');
 if (cached && cached.menu && cached.menu.items){ menu = cached.menu; cfg = Object.assign({}, DEF_CFG, cached.cfg || {}); }
@@ -391,7 +410,55 @@ function payMethods(){ const s = subT(), out = [];
 
 /* ================= shop status ================= */
 function withinHours(){ const n = ist().hm, o = cfg.open || '13:00', c = cfg.close || '22:45'; return o <= c ? (n >= o && n <= c) : (n >= o || n <= c); }
-function statusUI(){
+/* ---------- home delivery: distance + charge (same formula as the order inbox, which re-checks it) ---------- */
+const RLAT = () => Number(cfg.rlat || cfg.lat) || (DEMO ? 28.6746 : 0), RLNG = () => Number(cfg.rlng || cfg.lng) || (DEMO ? 77.4448 : 0);
+const DLV = () => Object.assign({}, DEF_CFG.delivery, cfg.delivery || {});
+const dlvOn = () => !!((DEMO || DLV().on) && RLAT() && RLNG());
+function roadKm(a1, o1, a2, o2){ const t = Math.PI / 180, da = (a2 - a1) * t, dn = (o2 - o1) * t, h = Math.sin(da / 2) ** 2 + Math.cos(a1 * t) * Math.cos(a2 * t) * Math.sin(dn / 2) ** 2; return Math.ceil(2 * 6371 * Math.asin(Math.sqrt(h)) * 1.3 * 10) / 10; }
+function feeFor(km){ const D = DLV(), bk = Number(D.baseKm) || 2, bf = Number(D.baseFee) || 0, pk = Number(D.perKm) || 0; return Math.round(km <= bk ? bf : bf + Math.ceil(km - bk) * pk); }
+function dlv(){ if (!pinSet || !addr.lat || !dlvOn()) return {set:false}; const km = roadKm(RLAT(), RLNG(), +addr.lat, +addr.lng), max = Number(DLV().maxKm) || 5; return {set:true, km, fee:feeFor(km), far:km > max, max}; }
+const feeNow = () => { if (mode !== 'delivery') return 0; const d = dlv(); return d.set && !d.far ? d.fee : 0; };
+const grand = () => subT() + feeNow();
+const travelMin = km => Math.round(5 + km * (Number(DLV().minsPerKm) || 4));
+function modeUI(){
+  const on = dlvOn(), D = DLV(), b = $('mDel'); if (b){ b.disabled = !on; $('mDelSub').textContent = on ? 'from ' + rs(D.baseFee) : 'Coming soon'; }
+  if (!on && mode === 'delivery'){ mode = 'self'; store.set('so_mode', mode); }
+  document.querySelectorAll('.mode button').forEach(x => x.classList.toggle('on', x.dataset.mode === mode));
+  if ($('perkMode')) $('perkMode').textContent = on ? 'Takeaway · rider · home delivery' : 'Takeaway or your own rider';
+  const n = $('modeNote'); if (n) n.textContent = mode === 'delivery' ? `${rs(D.baseFee)} up to ${D.baseKm} km, then ${rs(D.perKm)} per km · we deliver within ${D.maxKm} km` : mode === 'rider' ? 'Book a Rapido / Uber / Ola / Porter parcel — we tell you when' : 'Collect from SC-43, Shastri Nagar — no extra charge';
+}
+function dinfoUI(msg, cls, right){ const e = $('dinfo'); if (e) e.innerHTML = msg ? `<div class="dinfo ${cls}"><span>${msg}</span>${right ? '<b>' + right + '</b>' : ''}</div>` : ''; }
+function dRefresh(){
+  const d = dlv();
+  if (!d.set) dinfoUI('Put the pin on your house, or tap “Use my current location”.', 'wait');
+  else if (d.far) dinfoUI(`Sorry, ${d.km} km is outside our delivery area (up to ${d.max} km). Choose Takeaway or Your rider.`, 'bad');
+  else dinfoUI(`${d.km} km away · at your door in ~${prepParts().total + travelMin(d.km)} min`, 'ok', rs(d.fee));
+  if ($('dbill')) $('dbill').innerHTML = billRows(); if ($('payAmt')) $('payAmt').textContent = rs(grand());
+}
+function initMap(){
+  const el = $('dmap'); if (!el) return;
+  if (!window.L){ el.innerHTML = '<p class="tiny" style="position:absolute;left:0;right:0;bottom:14px;margin:0;padding:0 16px;text-align:center">Map is loading… you can still tap “Use my current location”.</p>'; setTimeout(() => { if ($('dmap') && window.L) initMap(); }, 1500); dRefresh(); return; }
+  if (lmap){ try{ lmap.remove(); }catch(e){} lmap = null; }
+  const c = pinSet && addr.lat ? [+addr.lat, +addr.lng] : [RLAT(), RLNG()];
+  lmap = L.map(el, {zoomControl:false, attributionControl:true}).setView(c, pinSet ? 17 : 15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(lmap);
+  L.circleMarker([RLAT(), RLNG()], {radius:7, color:'#C9A23A', weight:3, fillColor:'#0E3B2C', fillOpacity:1}).addTo(lmap).bindTooltip('Secret Ovens');
+  lmap.on('movestart', () => { const p = $('dpin'); if (p) p.classList.add('lift'); });
+  lmap.on('moveend', () => { const p = $('dpin'); if (p) p.classList.remove('lift'); const m = lmap.getCenter(); if (lmap._soUser){ addr.lat = +m.lat.toFixed(6); addr.lng = +m.lng.toFixed(6); pinSet = true; store.set('so_addr', addr); if ($('dhint')) $('dhint').textContent = 'Pin set ✓ — move the map to adjust'; dRefresh(); } });
+  el.addEventListener('pointerdown', () => { lmap._soUser = true; }, {passive:true}); el.addEventListener('wheel', () => { lmap._soUser = true; }, {passive:true});
+  dRefresh();
+}
+function useLoc(btn){
+  if (!navigator.geolocation){ toast('Location is not available on this phone'); return; }
+  btn.disabled = true; btn.lastChild.textContent = 'Finding you…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    btn.disabled = false; btn.lastChild.textContent = 'Use my current location';
+    addr.lat = +pos.coords.latitude.toFixed(6); addr.lng = +pos.coords.longitude.toFixed(6); pinSet = true; store.set('so_addr', addr);
+    if (lmap){ lmap._soUser = false; lmap.setView([addr.lat, addr.lng], 17); setTimeout(() => { if (lmap) lmap._soUser = true; }, 600); }
+    if ($('dhint')) $('dhint').textContent = 'Pin set ✓ — move the map to adjust'; dRefresh();
+  }, err => { btn.disabled = false; btn.lastChild.textContent = 'Use my current location'; toast(err.code === 1 ? 'Location permission denied — move the map to your house instead' : 'Could not find your location — move the map instead'); }, {enableHighAccuracy:true, timeout:12000, maximumAge:60000});
+}
+function statusUI(){ modeUI();
   const st = $('stat'), tx = $('stxt'); st.classList.remove('closed', 'busy');
   $('hrs').textContent = ampm(cfg.open).replace(':00', '') + ' – ' + ampm(cfg.close);
   let notice = '';
@@ -495,7 +562,14 @@ function drawOpt(){
 /* ================= checkout ================= */
 function head(t, s){ return `<div class="ph2"><button class="ic" id="coBack" aria-label="Back">${icBack}</button><h4>${t}<small>${s}</small></h4></div><div class="steps"><div class="${step >= 1 ? 'on' : ''}">Cart</div><div class="${step >= 2 ? 'on' : ''}">Details</div><div class="${step >= 3 ? 'on' : ''}">Pay</div></div>`; }
 function etaCard(){ const P = prepParts(), m = P.total, bits = ['longest dish ' + P.base + ' min']; if (P.extra) bits.push('+' + P.extra + ' for more items'); if (P.rush) bits.push('+' + P.rush + ' kitchen rush');
+  if (mode === 'delivery'){ const d = dlv(), tm = d.set && !d.far ? m + travelMin(d.km) : null;
+    return `<div class="eta"><div class="clock">${tm || m}<small>MIN</small></div><div><b>${tm ? 'At your door in about ' + tm + ' min' : 'Cooking ~' + m + ' min + ride to you'}</b><span>${tm ? 'Cooking ~' + m + ' min · ride ~' + travelMin(d.km) + ' min (' + d.km + ' km)' : 'Set your location in the next step to see the exact time and fee.'}</span><span>Counted from when we confirm your order.</span></div></div>`; }
   return `<div class="eta"><div class="clock">${m}<small>MIN</small></div><div><b>Ready in about ${m} minutes</b><span>${esc(bits.join(' · '))}</span><span>${mode === 'rider' ? 'Counted from when we confirm. We\'ll tell you exactly when to book your rider.' : 'Counted from when we confirm. We\'ll tell you when to leave.'}</span></div></div>`; }
+const dMinBad = () => mode === 'delivery' && Number(DLV().minOrder) > 0 && subT() < Number(DLV().minOrder);
+function billRows(){ const s = subT(), d = dlv(), D = DLV();
+  const del = mode === 'delivery' ? (d.set && !d.far ? `<div class="bill"><span>Delivery fee · ${d.km} km</span><span>${rs(d.fee)}</span></div>` : `<div class="bill"><span>Delivery fee</span><span>from ${rs(D.baseFee)}</span></div>`)
+    : `<div class="bill fr"><span>${mode === 'rider' ? 'Delivery' : 'Takeaway'}</span><span>${mode === 'rider' ? 'Your rider' : 'FREE'}</span></div>`;
+  return `<div class="bill"><span>Item total</span><span>${rs(s)}</span></div><div class="bill fr"><span>Platform fee</span><span>₹0</span></div><div class="bill fr"><span>Packaging</span><span>₹0</span></div>${del}<div class="bill t"><span>To pay</span><span>${rs(grand())}</span></div>`; }
 function renderCO(){
   const p = $('coPanel'), L = lines();
   if (!L.length){ p.innerHTML = head('Your cart', 'Secret Ovens') + `<div class="pb"><p class="empty">Your cart is empty.<br>Add something delicious from the menu.</p><button class="cta em" data-close="coSheet">Browse menu</button></div>`; return; }
@@ -504,28 +578,38 @@ function renderCO(){
     p.innerHTML = head('Your cart', 'Secret Ovens · Shastri Nagar') + `<div class="pb">
       <div class="card"><h5>${L.length} ${L.length === 1 ? 'item' : 'items'}</h5>${L.map(l => { const pic = photo(l.it.n, fillOf(l.vl)); return `<div class="li">${pic ? `<img src="${pic}" alt="">` : vm}<div class="x">${esc(l.it.n)}<small>${l.vl ? esc(vlNice(l.vl)) + ' · ' : ''}${rs(l.p)} each${l.out ? ' · <b style="color:var(--err)">sold out — please remove</b>' : ''}</small>${l.note ? `<span class="ntv">📝 ${esc(l.note)}</span>` : ''}<button class="nt" data-note="${esc(l.k)}">${l.note ? '✎ Edit note' : '+ Add note'}</button></div><div class="lr"><span class="am">${rs(l.amt)}</span><div class="step"><button data-k="${esc(l.k)}" data-d="-1" aria-label="Remove one">−</button><b>${l.q}</b><button data-k="${esc(l.k)}" data-d="1" aria-label="Add one">+</button></div></div></div>`; }).join('')}</div>
       ${etaCard()}
-      <div class="card"><h5>Bill summary</h5><div class="bill"><span>Item total</span><span>${rs(s)}</span></div><div class="bill fr"><span>Platform fee</span><span>₹0</span></div><div class="bill fr"><span>Packaging</span><span>₹0</span></div><div class="bill fr"><span>${mode === 'rider' ? 'Delivery' : 'Takeaway'}</span><span>${mode === 'rider' ? 'Your rider' : 'FREE'}</span></div><div class="bill t"><span>To pay</span><span>${rs(s)}</span></div>
+      <div class="card"><h5>Bill summary</h5>${billRows()}
       ${mode === 'rider' ? '<div class="tiny" style="margin-top:8px">You book and pay your own rider (Rapido / Uber / Ola / Porter parcel) — usually cheaper than delivery-app fees.</div>' : ''}</div>
       ${!canOrder() ? `<div class="errbox">${!API && !DEMO ? 'Online ordering is opening soon. You can send this order on WhatsApp instead.' : paused ? 'Our kitchen is full — app orders are paused for a little while.' : 'We are not taking app orders right now.'}</div>` : ''}
       ${outs.length ? '<div class="errbox">Some items are sold out today. Please remove them to continue.</div>' : ''}
       ${min && s < min ? `<div class="errbox">Minimum order is ${rs(min)}. Add ${rs(min - s)} more.</div>` : ''}
-      </div><div class="foot">${canOrder() ? `<button class="cta em" id="toDetails" ${outs.length || (min && s < min) ? 'disabled' : ''}><span>Continue</span><span class="amt2">${rs(s)}</span></button>` : `<a class="cta" href="${waLink()}" target="_blank" rel="noopener">Send order on WhatsApp</a>`}</div>`;
+      ${dMinBad() ? `<div class="errbox">Minimum order for home delivery is ${rs(DLV().minOrder)}. Add ${rs(DLV().minOrder - s)} more, or choose Takeaway.</div>` : ''}
+      </div><div class="foot">${canOrder() ? `<button class="cta em" id="toDetails" ${outs.length || (min && s < min) || dMinBad() ? 'disabled' : ''}><span>Continue</span><span class="amt2">${rs(grand())}</span></button>` : `<a class="cta" href="${waLink()}" target="_blank" rel="noopener">Send order on WhatsApp</a>`}</div>`;
     return;
   }
   if (step === 2){
     p.innerHTML = head('Your details', 'So we can confirm your order') + `<div class="pb">
-      <div class="card"><h5>How will you get it?</h5><div class="chips"><button type="button" data-mode="self" class="${mode === 'self' ? 'on' : ''}">🛍 Takeaway<small>I'll come &amp; collect</small></button><button type="button" data-mode="rider" class="${mode === 'rider' ? 'on' : ''}">🛵 Send my rider<small>Rapido · Uber · Ola · Porter</small></button></div></div>
+      <div class="card"><h5>How will you get it?</h5><div class="chips"><button type="button" data-mode="self" class="${mode === 'self' ? 'on' : ''}">🛍 Takeaway<small>I'll come &amp; collect</small></button><button type="button" data-mode="rider" class="${mode === 'rider' ? 'on' : ''}">🛵 Your rider<small>Rapido · Uber · Ola · Porter</small></button>${dlvOn() ? `<button type="button" data-mode="delivery" class="${mode === 'delivery' ? 'on' : ''}">🏠 Home delivery<small>from ${rs(DLV().baseFee)} · within ${DLV().maxKm} km</small></button>` : ''}</div></div>
+      ${mode === 'delivery' ? `<div class="card"><h5>📍 Delivery location</h5>
+        <div class="dmapw"><div id="dmap"></div><svg class="dpin" id="dpin" width="38" height="48" viewBox="0 0 38 48" aria-hidden="true"><path d="M19 47C19 47 3 29 3 18a16 16 0 0 1 32 0c0 11-16 29-16 29z" fill="#0E3B2C" stroke="#F0D48A" stroke-width="2"/><circle cx="19" cy="18" r="6" fill="#F0D48A"/></svg><div class="dhint" id="dhint">${pinSet ? 'Pin set ✓ — move the map to adjust' : 'Move the map to put the pin on your house'}</div></div>
+        <button type="button" class="locbtn" id="useLoc"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Use my current location</span></button>
+        <div id="dinfo"></div>
+        <label class="f" for="ah">House / flat no. &amp; floor</label><input class="in" id="ah" maxlength="80" autocomplete="address-line1" placeholder="e.g. H-112, 2nd floor" value="${esc(addr.house || '')}"><div class="err" id="eah"></div>
+        <label class="f" for="aa">Street / area / colony</label><input class="in" id="aa" maxlength="120" autocomplete="address-line2" placeholder="e.g. Block C, Shastri Nagar" value="${esc(addr.area || '')}"><div class="err" id="eaa"></div>
+        <label class="f" for="al">Landmark <span class="tiny">(optional)</span></label><input class="in" id="al" maxlength="80" placeholder="e.g. near Hanuman Mandir" value="${esc(addr.landmark || '')}"></div>` : ''}
       <div class="card"><h5>Contact</h5><label class="f" for="cn" style="margin-top:0">Your name</label><input class="in" id="cn" autocomplete="name" maxlength="40" value="${esc(cust.n || '')}" placeholder="Full name"><div class="err" id="en"></div>
       <label class="f" for="cp">Mobile number</label><input class="in" id="cp" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number" value="${esc(cust.p || '')}"><div class="err" id="ep"></div>
       <label class="f" for="cnote">Note for the kitchen <span class="tiny">(optional)</span></label><input class="in" id="cnote" maxlength="120" placeholder="e.g. less spicy, extra onion on the side" value="${esc(cust.note || '')}"></div>
       <p class="tiny" style="margin:12px 4px 0">We use your number only to call you about this order.</p>
-      </div><div class="foot"><button class="cta em" id="toPay"><span>Choose payment</span><span class="amt2">${rs(s)}</span></button></div>`;
+      ${mode === 'delivery' ? `<div class="card"><h5>Bill</h5><div id="dbill">${billRows()}</div></div>` : ''}
+      </div><div class="foot"><button class="cta em" id="toPay"><span>Choose payment</span><span class="amt2" id="payAmt">${rs(grand())}</span></button></div>`;
+    if (mode === 'delivery') setTimeout(initMap, 30);
     return;
   }
   /* step 3: payment */
   const M = payMethods(); if (!M.find(m => m[0] === payM)) payM = M.length ? M[0][0] : null;
   if (!payId){ const t = ist(); payId = 'SO' + t.dd + t.mm + String(Math.floor(1000 + Math.random() * 9000)); }
-  const amt = s, ico = {upi:'<rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 7l-3 5h3l-2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', qr:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3z" fill="currentColor"/>',card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 10h19" stroke="currentColor" stroke-width="2.4"/>', cash:'<rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>'};
+  const amt = grand(), ico = {upi:'<rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 7l-3 5h3l-2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', qr:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3z" fill="currentColor"/>',card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 10h19" stroke="currentColor" stroke-width="2.4"/>', cash:'<rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>'};
   let detail = '';
   const link = upiLink(amt, payId), tail = link.slice('upi://pay?'.length);
   const iosApps = `<div class="apps"><a class="app" href="gpay://upi/pay?${tail}"><i style="background:#4285F4">G</i>Google Pay</a><a class="app" href="phonepe://pay?${tail}"><i style="background:#5F259F">Pe</i>PhonePe</a><a class="app" href="paytmmp://pay?${tail}"><i style="background:#00B9F1">P</i>Paytm</a></div>`;
@@ -545,7 +629,7 @@ function renderCO(){
   else if (payM) detail = `<div class="card"><h5>🔒 Secure payment by Razorpay</h5><p class="tiny" style="margin:0;font-size:14px">${payM === 'rzp_card' ? 'Pay with any Visa, Mastercard or RuPay credit or debit card.' : 'Pay with any UPI app.'} Your payment is confirmed instantly — the kitchen starts as soon as we accept.</p></div>`;
   const btn = payM === 'upi' || payM === 'qr' ? `<span>I've paid · Place order</span><span class="amt2">${rs(amt)}</span>` : payM === 'cash' ? `<span>Place order · pay at counter</span><span class="amt2">${rs(amt)}</span>` : `<span>Pay ${rs(amt)} securely</span>`;
   p.innerHTML = head('Payment', 'Order ' + payId) + `<div class="pb">
-    <div class="payHead"><div><span>Amount</span><b>${rs(amt)}</b><span>${lines().reduce((a, l) => a + l.q, 0)} items · ${mode === 'rider' ? 'your rider picks up' : 'takeaway — you collect'}</span></div><span class="lock"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Direct to restaurant</span></div>
+    <div class="payHead"><div><span>Amount</span><b>${rs(amt)}</b><span>${lines().reduce((a, l) => a + l.q, 0)} items · ${mode === 'delivery' ? 'home delivery · ' + (dlv().km || '') + ' km' : mode === 'rider' ? 'your rider picks up' : 'takeaway — you collect'}</span></div><span class="lock"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Direct to restaurant</span></div>
     ${M.length ? `<div class="card"><h5>How would you like to pay?</h5>${M.map(m => `<label class="radio"><input type="radio" name="pay" value="${m[0]}"${m[0] === payM ? ' checked' : ''}><span style="display:flex;gap:10px;align-items:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--em);flex:none">${ico[m[3]]}</svg><span>${m[1]}<small class="tiny" style="display:block;font-weight:600">${m[2]}</small></span></span></label>`).join('')}
       <p class="tiny" style="margin:6px 0 10px">All orders are paid in advance — the kitchen starts only after payment, so your food is fresh and ready on time.</p></div>` : '<div class="errbox">Online payment is not available right now. Please call us.</div>'}
     ${detail}${payM === 'upi' || payM === 'qr' ? '<p class="tiny" style="margin:12px 4px 0">We confirm your payment in our UPI app before cooking starts (usually within 2 minutes).</p>' : ''}${coErr ? `<div class="errbox">${esc(coErr)}</div>` : ''}
@@ -575,9 +659,15 @@ function drawQR(link){ const el = $('qr'); if (!el) return; const sv = $('saveQr
   if (window.qrcode) go(); else { let n = 0; const t = setInterval(() => { if (window.qrcode || ++n > 30){ clearInterval(t); go(); } }, 200); } }
 function waLink(){ const L = lines(), s = subT(); const msg = `*Order for Secret Ovens*\n${mode === 'rider' ? 'My rider will pick up' : 'I will pick up'}\n\n` + L.map(l => `• ${l.q} × ${l.it.n}${l.vl ? ' (' + vlNice(l.vl) + ')' : ''} = ${rs(l.amt)}${l.note ? ' [' + l.note + ']' : ''}`).join('\n') + `\n\n*Total: ${rs(s)}*` + (cust.n ? `\nName: ${cust.n}` : '');
   return 'https://wa.me/91' + REST.phone + '?text=' + encodeURIComponent(msg); }
-function keep(){ if ($('cn')) cust.n = $('cn').value.trim(); if ($('cp')) cust.p = $('cp').value.replace(/\D/g, ''); if ($('cnote')) cust.note = $('cnote').value.trim(); }
+function keep(){ if ($('cn')) cust.n = $('cn').value.trim(); if ($('cp')) cust.p = $('cp').value.replace(/\D/g, ''); if ($('cnote')) cust.note = $('cnote').value.trim();
+  if ($('ah')){ addr.house = $('ah').value.trim(); addr.area = $('aa').value.trim(); addr.landmark = $('al').value.trim(); store.set('so_addr', addr); } }
 function validDetails(){ keep(); let bad = false; const se = (id, m) => { if ($(id)) $(id).textContent = m; if (m) bad = true; };
-  se('en', (cust.n || '').length >= 2 ? '' : 'Please enter your name'); se('ep', /^[6-9]\d{9}$/.test(cust.p || '') ? '' : 'Enter a valid 10-digit mobile number');
+  se('en', /^[\p{L} .'-]{2,40}$/u.test(cust.n || '') ? '' : 'Please enter your name (letters only)'); se('ep', /^[6-9]\d{9}$/.test(cust.p || '') ? '' : 'Enter a valid 10-digit mobile number');
+  if (mode === 'delivery'){ const d = dlv();
+    se('eah', /[\p{L}\d]/u.test(addr.house || '') ? '' : 'Enter your house / flat number'); se('eaa', (addr.area || '').replace(/[^\p{L}\d]/gu, '').length >= 3 ? '' : 'Enter your street / area');
+    if (!d.set){ bad = true; dinfoUI('Please set your location — move the map to your house, or tap “Use my current location”.', 'bad'); }
+    else if (d.far){ bad = true; dinfoUI(`Sorry, ${d.km} km is outside our delivery area (up to ${d.max} km). Choose Takeaway or Your rider.`, 'bad'); }
+    if (bad){ const f = document.querySelector('#coPanel .err:not(:empty), #dinfo .bad'); if (f) f.scrollIntoView({behavior:'smooth', block:'center'}); } }
   if (!bad) store.set('so_cust', cust); return !bad; }
 function openCO(){ step = 1; coErr = ''; renderCO(); $('coSheet').classList.add('on'); $('coPanel').scrollTop = 0; document.body.style.overflow = 'hidden'; refresh(); }
 function closeSheet(id){ $(id).classList.remove('on'); if (!document.querySelector('.sheet.on')) document.body.style.overflow = ''; if (id === 'optSheet') opt = null; refresh(); }
@@ -587,7 +677,9 @@ async function place(){
   placing = true; coErr = ''; renderCO();
   const pay = payM === 'cash' ? 'cash' : (payM === 'upi' || payM === 'qr') ? 'upi' : 'rzp';
 
-  const body = {a:'order', pay, id:payId, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:subT(),
+  const dd = dlv(); if (mode === 'delivery' && (!dd.set || dd.far)){ placing = false; step = 2; renderCO(); return; }
+  const body = {a:'order', pay, id:payId, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:grand(),
+    ...(mode === 'delivery' ? {lat:+(+addr.lat).toFixed(6), lng:+(+addr.lng).toFixed(6), addr:{house:addr.house || '', area:addr.area || '', landmark:addr.landmark || ''}} : {}),
     items:L.map(l => ({id:l.it.id, n:l.it.n, vl:l.vl, q:l.q, note:l.note}))};
   try{
     let r;
@@ -597,23 +689,24 @@ async function place(){
     if (!r.ok){
       coErr = r.msg || ({details:'Please check your name and mobile number.', empty:'Your cart is empty.', busy:'Please try again in a minute.', closed:'We are not taking orders right now.'})[r.error] || 'Could not place the order. Please try again.';
       if (r.error === 'price' || r.error === 'menu'){ await loadMenu(); step = 1; }
-      if (r.error === 'details'){ step = 2; }
+      if (['details', 'addr', 'loc', 'far', 'mode'].includes(r.error)){ step = 2; }
       placing = false; renderCO(); return;
     }
-    active = {id:r.id, t:r.t, at:Date.now(), total:r.total, prep:r.prep, mode, pay, name:cust.n, items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))};
+    active = {id:r.id, t:r.t, at:Date.now(), total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', name:cust.n, items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))};
     store.set('so_active', active); const hist = store.get('so_hist') || []; hist.unshift({id:r.id, t:r.t, at:Date.now(), total:r.total}); store.set('so_hist', hist.slice(0, 10));
     cart = {}; save(); payId = null; placing = false; step = 1; closeSheet('coSheet'); refresh(); openTrack();
   }catch(e){ placing = false; coErr = 'No internet? Your order was not sent. Check your connection and press the button again — you will NOT be charged twice for pressing it.'; renderCO(); }
 }
 
 /* ================= order tracking ================= */
-const STEPS = [['new', 'Placed'], ['accepted', 'Cooking'], ['ready', 'Ready'], ['done', 'Picked up']];
+const STEPS_P = [['new', 'Placed'], ['accepted', 'Cooking'], ['ready', 'Ready'], ['done', 'Picked up']];
+const STEPS_D = [['new', 'Placed'], ['accepted', 'Cooking'], ['out', 'On the way'], ['done', 'Delivered']];
 function openTrack(){ if (!active) return; $('trSheet').classList.add('on'); document.body.style.overflow = 'hidden'; drawTrack(); poll(); }
 function trackBar(){
   const b = $('trackBar'); if (!active){ b.classList.add('hide'); return; }
   b.classList.remove('hide'); const o = last || {st:'new'};
   $('tbT').textContent = 'Order #' + active.id;
-  $('tbS').textContent = o.st === 'new' ? 'Waiting for the restaurant to confirm' : o.st === 'accepted' ? 'Cooking · ready ' + (o.ready ? 'at ' + clock(o.ready) : 'soon') : o.st === 'ready' ? 'Ready! Send your rider' : o.st === 'done' ? 'Picked up · enjoy!' : o.st === 'rejected' ? 'Not accepted — tap for details' : o.st === 'cancelled' ? 'Cancelled — tap for details' : o.st === 'unpaid' ? 'Payment not completed' : '';
+  $('tbS').textContent = o.st === 'new' ? 'Waiting for the restaurant to confirm' : o.st === 'accepted' ? (active.mode === 'delivery' ? 'Cooking · at your door ' + (o.ready ? '~' + clock(o.ready + travelMin(active.km || 0) * 60000) : 'soon') : 'Cooking · ready ' + (o.ready ? 'at ' + clock(o.ready) : 'soon')) : o.st === 'ready' ? (active.mode === 'delivery' ? 'Packed — leaving soon' : active.mode === 'rider' ? 'Ready! Send your rider' : 'Ready! Come and collect') : o.st === 'out' ? 'On the way to you 🛵' : o.st === 'done' ? (active.mode === 'delivery' ? 'Delivered · enjoy!' : 'Picked up · enjoy!') : o.st === 'rejected' ? 'Not accepted — tap for details' : o.st === 'cancelled' ? 'Cancelled — tap for details' : o.st === 'unpaid' ? 'Payment not completed' : '';
 }
 async function poll(){
   clearTimeout(trackT); if (!active) return;
@@ -644,7 +737,8 @@ function alertUser(title, body){
 function notifyChange(o){
   const key = active.id + ':' + o.st; if (alerted[key]) return; alerted[key] = 1; store.set('so_alerted', alerted);
   if (o.st === 'accepted') alertUser('Order confirmed ✓', 'Ready at ' + (o.ready ? clock(o.ready) : 'soon') + ' · Secret Ovens');
-  if (o.st === 'ready') alertUser('Your food is ready! 🎉', active.mode === 'rider' ? 'Send your rider to Secret Ovens now.' : 'Come and pick it up from Secret Ovens.');
+  if (o.st === 'out') alertUser('On the way 🛵', 'Your Secret Ovens order has left the kitchen.');
+  if (o.st === 'ready' && active.mode !== 'delivery') alertUser('Your food is ready! 🎉', active.mode === 'rider' ? 'Send your rider to Secret Ovens now.' : 'Come and pick it up from Secret Ovens.');
   if (o.st === 'rejected' || o.st === 'cancelled') alertUser('About your Secret Ovens order', o.reason || 'Please call us');
 }
 function riderLinks(){
@@ -657,21 +751,23 @@ function riderLinks(){
 function mapsLink(){ return cfg.maps || (cfg.lat && cfg.lng ? 'https://www.google.com/maps/search/?api=1&query=' + cfg.lat + ',' + cfg.lng : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Secret Ovens SC-43 Shastri Nagar Ghaziabad')); }
 function riderText(){ return `Pickup from: Secret Ovens, ${cfg.address || REST.address}\nOrder no: ${active.id} (name: ${active.name || ''})\nRestaurant phone: ${cfg.phone || REST.phone}\nMap: ${mapsLink()}`; }
 function drawTrack(){
-  if (!active) return; const o = last || {st:'new'}, now = Date.now(), p = $('trPanel'), R = active.mode === 'rider';
-  const stI = Math.max(0, STEPS.findIndex(s => s[0] === o.st)), bad = o.st === 'rejected' || o.st === 'cancelled' || o.st === 'unpaid';
+  if (!active) return; const o = last || {st:'new'}, now = Date.now(), p = $('trPanel'), R = active.mode === 'rider', DL = active.mode === 'delivery', STEPS = DL ? STEPS_D : STEPS_P;
+  const stI = Math.max(0, DL && o.st === 'ready' ? 1 : STEPS.findIndex(s => s[0] === o.st)), bad = o.st === 'rejected' || o.st === 'cancelled' || o.st === 'unpaid';
   const left = o.ready ? Math.max(0, Math.ceil((o.ready - now) / 60000)) : null, total = (o.prep || active.prep || 30), frac = left == null ? 0 : Math.min(1, Math.max(0, 1 - left / total));
   const goTime = o.st === 'ready' || (o.st === 'accepted' && left != null && left <= 10);
-  if (o.st === 'accepted' && left != null && left <= 10){ const k = active.id + ':go'; if (!alerted[k]){ alerted[k] = 1; store.set('so_alerted', alerted); alertUser(R ? 'Book your rider now 🛵' : 'Time to leave 🛍', 'Your food will be ready at ' + clock(o.ready) + '.'); } }
+  if (!DL && o.st === 'accepted' && left != null && left <= 10){ const k = active.id + ':go'; if (!alerted[k]){ alerted[k] = 1; store.set('so_alerted', alerted); alertUser(R ? 'Book your rider now 🛵' : 'Time to leave 🛍', 'Your food will be ready at ' + clock(o.ready) + '.'); } }
   let hero;
   const cancelBtn = (o.st === 'new' || o.st === 'unpaid') ? `<button class="ghost" id="custCancel" style="max-width:320px;margin:14px auto 0;color:var(--err);border-color:#F4C6BE">✖ Cancel order</button><p class="tiny" style="margin:6px auto 0;max-width:30ch">You can cancel until the restaurant accepts. ${active.pay === 'cash' ? '' : 'Your money is returned to the same UPI.'}</p>` : '';
   if (o.st === 'unpaid') hero = `<div class="tick bad"><svg width="40" height="40" viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div><h4>Payment not completed</h4><p>We did not receive the payment for this order. If money was deducted, it will show here in a few minutes — or call us.</p><a class="cta" href="tel:+91${cfg.phone || REST.phone}" style="max-width:320px;margin:14px auto 0">📞 Call ${cfg.phone || REST.phone}</a>`;
   else if (o.st === 'new') hero = `<div class="spin"></div><h4>${active.pay === 'upi' ? 'Checking your payment…' : 'Sending to the kitchen…'}</h4><p>We'll confirm in about 2 minutes. Keep this page open — your phone will ring when it's confirmed.</p>${now - active.at > 8 * 60000 ? `<a class="ghost" href="tel:+91${cfg.phone || REST.phone}" style="max-width:320px;margin:14px auto 0">📞 Taking long? Call ${cfg.phone || REST.phone}</a>` : ''}${cancelBtn}`;
-  else if (o.st === 'accepted') hero = `<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ECE6D8" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="url(#gr)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 52).toFixed(1)}" stroke-dashoffset="${(2 * Math.PI * 52 * (1 - frac)).toFixed(1)}"/><defs><linearGradient id="gr"><stop offset="0" stop-color="#155A42"/><stop offset="1" stop-color="#C9A23A"/></linearGradient></defs></svg><div class="c"><b>${left != null ? left : '–'}</b><span>min left</span></div></div><h4>Cooking now · ready at ${o.ready ? clock(o.ready) : 'soon'}</h4><p>${o.kot ? 'Token <b>' + esc(o.kot) + '</b> · ' : ''}Freshly made for you.</p>`;
+  else if (o.st === 'accepted') hero = `<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ECE6D8" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="url(#gr)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 52).toFixed(1)}" stroke-dashoffset="${(2 * Math.PI * 52 * (1 - frac)).toFixed(1)}"/><defs><linearGradient id="gr"><stop offset="0" stop-color="#155A42"/><stop offset="1" stop-color="#C9A23A"/></linearGradient></defs></svg><div class="c"><b>${left != null ? left : '–'}</b><span>min left</span></div></div><h4>${DL ? 'Cooking now · at your door around ' + (o.ready ? clock(o.ready + travelMin(active.km || 0) * 60000) : 'soon') : 'Cooking now · ready at ' + (o.ready ? clock(o.ready) : 'soon')}</h4><p>${o.kot ? 'Token <b>' + esc(o.kot) + '</b> · ' : ''}Freshly made for you.</p>`;
+  else if (DL && o.st === 'ready') hero = `<div class="tick"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>Packed &amp; ready</h4><p>Our delivery partner is leaving with your food in a moment.</p>`;
+  else if (o.st === 'out') hero = `<div class="tick" style="background:radial-gradient(circle at 30% 30%,#2F8BD8,#155A9A)"><svg width="44" height="44" viewBox="0 0 24 24"><circle cx="6" cy="17" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><circle cx="18" cy="17" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>On the way to you 🛵</h4><p>Arriving around <b>${clock((o.stAt || now) + travelMin(active.km || 0) * 60000)}</b>. Please keep your phone close.</p>`;
   else if (o.st === 'ready') hero = `<div class="tick"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>Your food is ready!</h4><p>${R ? 'Send your rider to Secret Ovens now. They should say order no. <b>' + esc(active.id) + '</b>.' : 'Come and collect it — say order no. <b>' + esc(active.id) + '</b> at the counter' + (active.pay === 'cash' ? ' and pay <b>' + rs(o.total || active.total) + '</b>.' : '.')}</p>`;
-  else if (o.st === 'done') hero = `<div class="tick"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>Picked up — enjoy your meal!</h4><p>Thank you for ordering direct. Good Food, Good Mood 😊</p>`;
+  else if (o.st === 'done') hero = `<div class="tick"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>${DL ? 'Delivered — enjoy your meal!' : 'Picked up — enjoy your meal!'}</h4><p>Thank you for ordering direct. Good Food, Good Mood 😊</p>`;
   else hero = `<div class="tick bad"><svg width="40" height="40" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div><h4>${o.st === 'cancelled' ? 'Order cancelled' : 'We couldn\'t accept this order'}</h4><p>${esc(o.reason || 'Sorry about this.')}${/refund/i.test(o.reason || '') || active.pay === 'cash' ? '' : ' If you already paid, call us and we\'ll return your money.'}</p><a class="cta" href="tel:+91${cfg.phone || REST.phone}" style="max-width:320px;margin:14px auto 0">📞 Call ${cfg.phone || REST.phone}</a>`;
   const RL = riderLinks();
-  const rider = bad || o.st === 'done' ? '' : R ? `<div class="card rider ${goTime ? 'go' : ''}"><h5>🛵 Your rider${goTime ? '<span class="pill">BOOK NOW</span>' : ''}</h5>
+  const rider = bad || o.st === 'done' ? '' : DL ? `<div class="card"><h5>🏠 Delivering to</h5><p style="margin:0;font-size:14.5px;font-weight:600;line-height:1.4">${esc(active.addr || '')}</p><p class="tiny" style="margin:6px 0 0">${esc(active.km || '')} km from Secret Ovens · delivery fee ${rs(active.fee || 0)} paid</p><a class="ghost" href="tel:+91${esc(cfg.phone || REST.phone)}">📞 Call the restaurant</a></div>` : R ? `<div class="card rider ${goTime ? 'go' : ''}"><h5>🛵 Your rider${goTime ? '<span class="pill">BOOK NOW</span>' : ''}</h5>
       <p class="tiny" style="margin:0;font-size:13.5px">${o.st === 'new' ? 'Wait until we confirm your order. Then book a parcel / bike delivery (Rapido, Uber, Ola or Porter) with <b>pickup at Secret Ovens</b> and <b>drop at your home</b>.' : goTime ? '<b style="color:#8A4B0E">Book your rider now</b> — set pickup at Secret Ovens and drop at your home. Share the pickup details below with the rider.' : 'Book your rider when <b>10 minutes</b> are left' + (left != null && o.ready ? ' — around <b>' + clock(o.ready - 10 * 60000) + '</b>' : '') + '. We\'ll remind you.'}</p>
       <div class="rapps"><a href="${RL.rapido}" target="_blank" rel="noopener" data-pick="Rapido"><i style="background:#F9C929;color:#111">R</i>Rapido</a><a href="${RL.uber}" target="_blank" rel="noopener"${RL.pre ? '' : ' data-pick="Uber"'}><i style="background:#000">U</i>Uber</a><a href="${RL.ola}" target="_blank" rel="noopener"${RL.pre ? '' : ' data-pick="Ola"'}><i style="background:#2F7D32">O</i>Ola</a><a href="${RL.porter}" target="_blank" rel="noopener" data-pick="Porter"><i style="background:#2B58F0">P</i>Porter</a></div>
       <p class="tiny" style="margin:8px 0 0">${RL.pre ? '<b>Uber &amp; Ola</b> open with pickup already set to Secret Ovens. ' : ''}${RL.pre ? 'For <b>Rapido &amp; Porter</b>' : 'Tap any app'} — our pickup address is copied for you: just <b>paste</b> it in the pickup box.</p>
@@ -679,15 +775,15 @@ function drawTrack(){
     : `<div class="card rider ${goTime ? 'go' : ''}"><h5>🛍 Pickup${goTime ? '<span class="pill">LEAVE NOW</span>' : ''}</h5><p class="tiny" style="margin:0;font-size:13.5px">${o.st === 'new' ? 'Wait until we confirm your order.' : goTime ? '<b style="color:#8A4B0E">Time to leave</b> — your food will be hot and ready.' : 'Leave when about 10 minutes are left. We\'ll remind you.'}</p><a class="ghost" href="${mapsLink()}" target="_blank" rel="noopener">🗺 Directions to Secret Ovens</a></div>`;
   const tl = bad ? '' : `<div class="card"><div class="tl">${STEPS.map((s, i) => `<div class="${i <= stI ? 'on' : ''} ${i === stI ? 'now' : ''}"><i>${i < stI || o.st === 'done' ? '✓' : i + 1}</i>${s[1]}</div>`).join('')}</div></div>`;
   const items = (o.items && o.items.length ? o.items : active.items) || [];
-  p.innerHTML = `<div class="ph2"><button class="ic" data-close="trSheet" aria-label="Close">${icX}</button><h4>Order #${esc(active.id)}<small>${R ? 'Your rider picks up' : 'Takeaway'} · ${rs(o.total || active.total)} ${active.pay === 'cash' ? 'to pay at counter' : active.pay === 'upi' ? 'paid by UPI' : 'paid online'}</small></h4></div>
+  p.innerHTML = `<div class="ph2"><button class="ic" data-close="trSheet" aria-label="Close">${icX}</button><h4>Order #${esc(active.id)}<small>${DL ? 'Home delivery' : R ? 'Your rider picks up' : 'Takeaway'} · ${rs(o.total || active.total)} ${active.pay === 'cash' ? 'to pay at counter' : active.pay === 'upi' ? 'paid by UPI' : 'paid online'}</small></h4></div>
     <div class="pb"><div class="trk">${hero}<div><span class="oid">#${esc(active.id)} <button class="cp" data-copy="${esc(active.id)}">Copy</button></span></div></div>
     ${tl}${rider}
-    ${!bad && o.st !== 'done' ? `<div class="card"><h5>📍 Pickup address</h5>
+    ${!bad && o.st !== 'done' && !DL ? `<div class="card"><h5>📍 Pickup address</h5>
       <div class="kv"><span><b>Secret Ovens</b><small>${esc(cfg.address || REST.address)}</small></span><button class="cp" data-copy="${esc('Secret Ovens, ' + (cfg.address || REST.address))}">Copy</button></div>
       <div class="kv"><span>Restaurant phone<small>${esc(cfg.phone || REST.phone)}</small></span><a class="cp" href="tel:+91${esc(cfg.phone || REST.phone)}">Call</a></div>
       <div class="kv"><span>Map location<small>Open in Google Maps</small></span><a class="cp" href="${mapsLink()}" target="_blank" rel="noopener">Open</a></div></div>` : ''}
     ${'Notification' in window && Notification.permission === 'default' && !bad && o.st !== 'done' ? '<button class="ghost" id="askNotif">🔔 Turn on alerts for this order</button>' : ''}
-    <div class="card"><h5>Your order</h5>${items.map(i => `<div class="bill"><span>${esc(i.q)} × ${esc(i.n)}${i.vl ? ' · ' + esc(vlNice(i.vl)) : ''}</span><span>${rs((i.p || 0) * i.q)}</span></div>`).join('')}<div class="bill t"><span>${active.pay === 'cash' ? 'Pay at counter' : 'Paid'}</span><span>${rs(o.total || active.total)}</span></div></div>
+    <div class="card"><h5>Your order</h5>${items.map(i => `<div class="bill"><span>${esc(i.q)} × ${esc(i.n)}${i.vl ? ' · ' + esc(vlNice(i.vl)) : ''}</span><span>${rs((i.p || 0) * i.q)}</span></div>`).join('')}${active.fee ? `<div class="bill"><span>Delivery fee · ${esc(active.km)} km</span><span>${rs(active.fee)}</span></div>` : ''}<div class="bill t"><span>${active.pay === 'cash' ? 'Pay at counter' : 'Paid'}</span><span>${rs(o.total || active.total)}</span></div></div>
     ${o.st === 'done' ? `${cfg.review ? `<a class="cta em" href="${esc(cfg.review)}" target="_blank" rel="noopener" style="margin-top:14px">⭐ Rate us on Google</a>` : ''}<a class="ghost" href="https://instagram.com/${REST.insta}" target="_blank" rel="noopener">Follow us on Instagram</a><button class="ghost" id="newOrder">Start a new order</button>` : ''}
     ${bad ? '<button class="ghost" id="newOrder">Back to menu</button>' : ''}
     </div>`;
@@ -700,12 +796,13 @@ function demoState(){ if (last && last.st === 'cancelled') return last; if (!dem
   if (t < 6) return {st:'new', total:demo.total};
   const ready = demo.at + 6000 + demo.prep * 60000 / 20; /* demo runs 20× faster */
   if (Date.now() < ready) return {st:'accepted', ready:Date.now() + Math.ceil((ready - Date.now()) * 20 / 60000) * 60000, prep:demo.prep, kot:'12', total:demo.total};
+  if (active.mode === 'delivery'){ if (Date.now() < ready + 8000) return {st:'ready', kot:'12', total:demo.total}; if (Date.now() < ready + 40000) return {st:'out', stAt:ready + 8000, kot:'12', total:demo.total}; return {st:'done', total:demo.total}; }
   if (Date.now() < ready + 25000) return {st:'ready', kot:'12', total:demo.total};
   return {st:'done', total:demo.total}; }
 
 /* ================= events ================= */
-function setMode(m){ mode = m === 'self' ? 'self' : 'rider'; store.set('so_mode', mode); document.querySelectorAll('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode)); refresh(); }
-document.addEventListener('input', e => { if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
+function setMode(m){ mode = m === 'delivery' && dlvOn() ? 'delivery' : m === 'rider' ? 'rider' : 'self'; modeUI(); store.set('so_mode', mode); document.querySelectorAll('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode)); refresh(); }
+document.addEventListener('input', e => { if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } const ER = {cn:'en', cp:'ep', ah:'eah', aa:'eaa'}[e.target.id]; if (ER && $(ER)) $(ER).textContent = ''; if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
 document.addEventListener('change', e => { if (e.target.name === 'pay'){ payM = e.target.value; coErr = ''; renderCO(); return; } if (opt && e.target.matches('.radio input')){ opt[e.target.name] = +e.target.value; drawOpt(); } });
 document.addEventListener('click', e => {
   const pk = e.target.closest('a[data-pick]'); if (pk){ copy('Secret Ovens, ' + (cfg.address || REST.address)); toast('Pickup address copied — paste it in ' + pk.dataset.pick); }
@@ -726,6 +823,7 @@ document.addEventListener('click', e => {
   if (b.id === 'toDetails'){ step = 2; renderCO(); $('coPanel').scrollTop = 0; return; }
   if (b.id === 'toPay'){ if (validDetails()){ step = 3; coErr = ''; renderCO(); $('coPanel').scrollTop = 0; } return; }
   if (b.id === 'place'){ place(); return; }
+  if (b.id === 'useLoc'){ useLoc(b); return; }
   if (b.id === 'trackBar'){ openTrack(); return; }
   if (b.id === 'installBar'){ openInstall(); return; }
   if (b.id === 'doInstall'){ doInstall(); return; }
