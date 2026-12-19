@@ -52,9 +52,8 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .offer{position:relative;z-index:1;display:flex;align-items:center;gap:12px;margin-top:16px;padding:11px 14px;border-radius:14px;background:rgba(240,212,138,.10);border:1px solid rgba(240,212,138,.32)}
 .offer .oi{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(140deg,#F6DE97,#C9A23A);color:#2A1E04;font-weight:800;font-size:17px}
 .offer span{font-size:12.5px;line-height:1.35;color:#C8D7CE}.offer b{display:block;color:var(--goldl);font-size:14.5px;letter-spacing:.2px}
-.meta{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12.5px;font-weight:600;color:#B9CDBF}
-.meta>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.meta>span+span::before{content:"";width:4px;height:4px;border-radius:50%;background:rgba(240,212,138,.5);margin-right:8px}
+.meta{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;font-size:12px;font-weight:700;color:#D5E3DA}
+.meta>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
 .heroPics{position:absolute;right:-30px;top:64px;width:200px;height:200px;z-index:0;opacity:.95}
 .heroPics img{position:absolute;border-radius:50%;object-fit:cover;box-shadow:0 14px 34px rgba(0,0,0,.45);border:3px solid rgba(240,212,138,.5)}
 .heroPics img:nth-child(1){width:150px;height:150px;right:30px;top:0}
@@ -346,7 +345,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 </div>
 <div class="hl"><span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span><h1>Cravings? <em>Sorted.</em></h1><p>Chaap, momos, Chinese &amp; more — made fresh, the way you love it.</p></div>
 <div class="offer"><span class="oi">₹</span><span><b>Online = Offline price</b>Same prices as our restaurant menu · no platform fee</span></div>
-<div class="meta"><span><span class="vm"></span>Pure veg</span><span id="hrs">1 – 10:45 PM</span><span>Shastri Nagar</span></div>
+<div class="meta"><span><span class="vm"></span>Pure veg</span><span>🕐 <b id="hrs" style="font-weight:700">1 – 10:45 PM</b></span><span>📍 Shastri Nagar</span></div>
 </header>
 <div class="mode" role="tablist" aria-label="How you get your food">
 <button type="button" data-mode="self"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>Takeaway<small>I'll collect</small></button>
