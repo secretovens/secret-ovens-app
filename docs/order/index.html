@@ -521,7 +521,7 @@ function initMap(){
   L.control.zoom({position:'bottomright'}).addTo(lmap);
   L.circleMarker([RLAT(), RLNG()], {radius:7, color:'#C9A23A', weight:3, fillColor:'#0E3B2C', fillOpacity:1}).addTo(lmap).bindTooltip('Secret Ovens');
   lmap.on('movestart', () => { const p = $('dpin'); if (p) p.classList.add('lift'); });
-  lmap.on('moveend', () => { const p = $('dpin'); if (p) p.classList.remove('lift'); const m = lmap.getCenter(); if (lmap._soUser){ addr.lat = +m.lat.toFixed(6); addr.lng = +m.lng.toFixed(6); pinSet = true; addr.pinOk = false; store.set('so_addr', addr); if ($('dhint')) $('dhint').textContent = lmap.getZoom() < 17 ? 'Zoom in (+) and put the pin on your gate' : 'Pin moved — tap “confirm” below when it is on your gate'; pinOkUI(); revLabel(); dRefresh(); } });
+  lmap.on('moveend', () => { const p = $('dpin'); if (p) p.classList.remove('lift'); const m = lmap.getCenter(); if (lmap._soUser){ addr.lat = +m.lat.toFixed(6); addr.lng = +m.lng.toFixed(6); pinSet = true; addr.pinOk = false; store.set('so_addr', addr); if ($('dhint')) $('dhint').textContent = 'Pin set ✓ — move the map to adjust'; pinOkUI(); revLabel(); dRefresh(); } });
   el.addEventListener('pointerdown', () => { lmap._soUser = true; }, {passive:true}); el.addEventListener('wheel', () => { lmap._soUser = true; }, {passive:true});
   dRefresh(); revLabel();
 }
@@ -569,7 +569,7 @@ function lsearch(q){
     if (!$('lres')) return; const max = Number(DLV().maxKm) || 5;
     if (sq.house && $('ah') && !$('ah').value.trim()){ $('ah').value = sq.house; addr.house = sq.house; }
     const wider = r.length && used.toLowerCase() !== (sq.variants[0] || '').toLowerCase();
-    $('lres').innerHTML = (r.length && (wider || sq.house) ? `<div class="fee" style="margin:8px 0 0">House numbers are not on any map. ${sq.house ? 'We put <b>' + esc(sq.house) + '</b> in your house number. ' : ''}Pick the nearest place below, then <b>move the map so the pin sits on your gate</b>.</div>` : '') + (r.length ? '<div class="lres">' + r.map(x => `<button type="button" data-lat="${x.lat}" data-lng="${x.lng}" data-n="${esc(x.n)}" data-s="${esc(x.s)}"${x.km > max ? ' class="far"' : ''}><i>📍</i><span><b>${esc(x.n)}</b><small>${esc(x.s)}</small></span><em>${x.km > max ? 'Outside ' + max + ' km' : x.km + ' km'}</em></button>`).join('') + '</div><p class="tiny" style="margin:6px 4px 0">Can\'t find it? Pick the nearest place, then move the map to the exact gate.</p>'
+    $('lres').innerHTML = (r.length && (wider || sq.house) ? `<div class="fee" style="margin:8px 0 0">House numbers are not on any map. ${sq.house ? 'We put <b>' + esc(sq.house) + '</b> in your house number. ' : ''}Pick the nearest place below.</div>` : '') + (r.length ? '<div class="lres">' + r.map(x => `<button type="button" data-lat="${x.lat}" data-lng="${x.lng}" data-n="${esc(x.n)}" data-s="${esc(x.s)}"${x.km > max ? ' class="far"' : ''}><i>📍</i><span><b>${esc(x.n)}</b><small>${esc(x.s)}</small></span><em>${x.km > max ? 'Outside ' + max + ' km' : x.km + ' km'}</em></button>`).join('') + '</div><p class="tiny" style="margin:6px 4px 0">Can\'t find it? Pick the nearest place, then move the map to the exact gate.</p>'
       : '<p class="tiny" style="margin:8px 4px 0">No match — try just your colony / sector name, or a nearby landmark (school, temple, market), then move the pin.</p>');
   }, 350);
 }
@@ -583,7 +583,7 @@ function pickPlace(b){ addr.lat = +(+b.dataset.lat).toFixed(6); addr.lng = +(+b.
   if (b.dataset.n && $('aa') && !$('aa').value.trim()){ $('aa').value = (b.dataset.n + (b.dataset.s ? ', ' + b.dataset.s.split(',')[0] : '')).slice(0, 120); addr.area = $('aa').value; }
   store.set('so_addr', addr); if ($('lres')) $('lres').innerHTML = ''; if ($('lq')) $('lq').blur();
   if (lmap){ lmap._soUser = false; lmap.setView([addr.lat, addr.lng], 18); setTimeout(() => { if (lmap) lmap._soUser = true; }, 600); }
-  if ($('dhint')) $('dhint').textContent = 'Now move the map so the pin is exactly on your gate'; pinOkUI(); revLabel(); dRefresh();
+  if ($('dhint')) $('dhint').textContent = 'Pin set ✓ — move the map to adjust if needed'; revLabel(); dRefresh();
   const m = document.querySelector('.dmapw'); if (m) setTimeout(() => m.scrollIntoView({behavior:'smooth', block:'center'}), 150); }
 let gpsCircle = null;
 function useLoc(btn){
@@ -772,7 +772,6 @@ function renderCO(){
         <div class="or">or search your area</div>${SEARCHBOX('Search society, sector, street or landmark')}`}
         <div class="dmapw" style="margin-top:12px"><div id="dmap"></div><svg class="dpin" id="dpin" width="38" height="48" viewBox="0 0 38 48" aria-hidden="true"><path d="M19 47C19 47 3 29 3 18a16 16 0 0 1 32 0c0 11-16 29-16 29z" fill="#0E3B2C" stroke="#F0D48A" stroke-width="2"/><circle cx="19" cy="18" r="6" fill="#F0D48A"/></svg><div class="dhint" id="dhint">${pinSet ? 'Pin set ✓ — move the map to adjust' : 'Move the map to put the pin on your house'}</div></div>
         <div class="pinat" id="pinAt"></div>
-        <button type="button" class="pinok${addr.pinOk ? ' on' : ''}" id="pinOk" ${pinSet ? '' : 'hidden'}>${addr.pinOk ? '✓ Pin is on my house — confirmed' : 'Is the pin exactly on your house / gate? Tap to confirm'}</button>
         <div id="dinfo"></div><div class="fee" id="feeWhy" style="display:none"></div>
         <label class="f" for="ah">House / flat no. &amp; floor</label><input class="in" id="ah" maxlength="80" autocomplete="address-line1" placeholder="e.g. H-112, 2nd floor" value="${esc(addr.house || '')}"><div class="err" id="eah"></div>
         <label class="f" for="aa">Street / area / colony</label><input class="in" id="aa" maxlength="120" autocomplete="address-line2" placeholder="e.g. Block C, Shastri Nagar" value="${esc(addr.area || '')}"><div class="err" id="eaa"></div>
@@ -855,7 +854,6 @@ function validDetails(){ keep(); let bad = false; const se = (id, m) => { if ($(
   if (mode === 'delivery'){ const d = dlv();
     se('eah', /[\p{L}\d]/u.test(addr.house || '') ? '' : 'Enter your house / flat number'); se('eaa', (addr.area || '').replace(/[^\p{L}\d]/gu, '').length >= 3 ? '' : 'Enter your street / area');
     if (!d.set){ bad = true; dinfoUI('Please set your location — share your current location or search your area, then move the pin to your house.', 'bad'); }
-    else if (!addr.pinOk && !d.far){ bad = true; dinfoUI('Please check the map: move it so the pin is exactly on your house / gate, then tap “confirm”. This helps our rider reach you without calling.', 'bad'); const pb = $('pinOk'); if (pb) pb.scrollIntoView({behavior:'smooth', block:'center'}); }
     else if (d.far){ bad = true; dinfoUI(`Sorry, ${d.km} km is outside our delivery area (up to ${d.max} km). Choose Takeaway or Your rider.`, 'bad'); }
     if (bad){ const f = document.querySelector('#coPanel .err:not(:empty), #dinfo .bad'); if (f) f.scrollIntoView({behavior:'smooth', block:'center'}); } }
   if (!bad) store.set('so_cust', cust); return !bad; }
@@ -869,7 +867,7 @@ async function place(){
 
   const dd = dlv(); if (mode === 'delivery' && (!dd.set || dd.far)){ placing = false; step = 2; renderCO(); return; }
   const body = {a:'order', pay, id:payId, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:payNow(), offers:!!cust.offers,
-    ...(mode === 'delivery' ? {lat:+(+addr.lat).toFixed(6), lng:+(+addr.lng).toFixed(6), addr:Object.assign({house:addr.house || '', area:addr.area || '', landmark:addr.landmark || '', pinOk:!!addr.pinOk}, addr.forOther ? {forName:addr.forName || '', forPhone:addr.forPhone || ''} : {})} : {}),
+    ...(mode === 'delivery' ? {lat:+(+addr.lat).toFixed(6), lng:+(+addr.lng).toFixed(6), addr:Object.assign({house:addr.house || '', area:addr.area || '', landmark:addr.landmark || ''}, addr.forOther ? {forName:addr.forName || '', forPhone:addr.forPhone || ''} : {})} : {}),
     items:L.map(l => ({id:l.it.id, n:l.it.n, vl:l.vl, q:l.q, note:l.note}))};
   try{
     let r;
