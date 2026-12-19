@@ -180,7 +180,12 @@ function placeOrder_(b) {
     const a = b.addr || {}, house = String(a.house || "").trim().slice(0, 80), area = String(a.area || "").trim().slice(0, 120), mark = String(a.landmark || "").trim().slice(0, 80);
     if (house.length < 1 || area.length < 3) return { ok: false, error: "addr", msg: "Please enter your house / flat number and area." };
     if (Number(D.minOrder) && itemTotal < Number(D.minOrder)) return { ok: false, error: "min", msg: "Minimum order for home delivery is ₹" + D.minOrder + "." };
-    dl = { km: km, fee: deliveryFee_(D, km), addr: house + ", " + area + (mark ? " (near " + mark + ")" : ""), loc: la.toFixed(6) + "," + lg.toFixed(6) };
+    // ordering for someone else: their name and mobile go with the address so our rider can call them
+    let forWho = "";
+    if (a.forName || a.forPhone) { const fn = String(a.forName || "").trim().slice(0, 40), fp = String(a.forPhone || "").replace(/\D/g, "");
+      if (!/^[A-Za-z\u0900-\u097F .'-]{2,40}$/.test(fn) || !/^[6-9]\d{9}$/.test(fp)) return { ok: false, error: "addr", msg: "Please enter the receiver's name and 10-digit mobile number." };
+      forWho = " · Deliver to: " + fn + " (" + fp + ")"; }
+    dl = { km: km, fee: deliveryFee_(D, km), addr: house + ", " + area + (mark ? " (near " + mark + ")" : "") + forWho, loc: la.toFixed(6) + "," + lg.toFixed(6) };
   }
   // owner (19 Dec): flat packaging on every app order — takeaway, rider and home delivery
   const pack = Math.max(0, Math.round(Number((cfg.delivery || {}).pack) || 0));

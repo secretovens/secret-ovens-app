@@ -96,7 +96,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .mode button.on::after{content:"\2713";position:absolute;top:6px;right:7px;width:18px;height:18px;border-radius:50%;background:var(--em);color:var(--goldl);font-size:11px;display:grid;place-items:center}
 .mode button:disabled{opacity:.5;cursor:not-allowed}
 .modeNote{margin:10px 18px 0;font-size:12.5px;color:var(--mute);text-align:center;line-height:1.4}
-.dmapw{position:relative;height:230px;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-top:2px;background:#e8ece6}
+.dmapw{position:relative;isolation:isolate;z-index:0;height:230px;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-top:2px;background:#e8ece6}
 #dmap{position:absolute;inset:0}
 .dpin{position:absolute;left:50%;top:50%;z-index:500;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35));transition:transform .15s}
 .dpin.lift{transform:translate(-50%,-118%)}
@@ -124,8 +124,14 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .lsearch{position:relative}.lsearch .in{padding-left:42px}
 .lsearch svg{position:absolute;left:14px;top:15px;width:18px;height:18px;color:var(--mute)}
 .lres{margin-top:6px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
-.lres button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:10px 12px;font-size:13.5px;line-height:1.35;border-top:1px solid var(--line)}
-.lres button:first-child{border-top:0}.lres button b{display:block;font-size:14px}.lres button span{color:var(--mute);font-size:12px}
+.lres button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:#fff;padding:11px 12px;font-size:13.5px;line-height:1.35;border-top:1px solid var(--line)}
+.lres button:first-child{border-top:0}.lres button i{font-style:normal;flex:none}.lres button span{flex:1;min-width:0}
+.lres button b{display:block;font-size:14.5px}.lres button small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lres button em{font-style:normal;font-size:12px;font-weight:800;color:var(--em2);flex:none}.lres button.far{opacity:.6}.lres button.far em{color:var(--err)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:13px;padding:4px;margin-bottom:12px}
+.seg button{border:0;background:none;border-radius:10px;min-height:42px;font-weight:800;font-size:14px;color:var(--mute)}
+.seg button.on{background:#fff;color:var(--em);box-shadow:0 2px 6px rgba(14,59,44,.12)}
+.paste{display:flex;gap:8px}.paste .in{flex:1}.paste button{flex:none;border:0;background:var(--em);color:var(--goldl);font-weight:800;border-radius:12px;padding:0 16px}
 .fee{margin-top:10px;padding:12px 13px;border-radius:12px;background:#FFF9EA;border:1px solid #F0DFAE;font-size:13px;line-height:1.5;color:#5A4410}
 .fee b{color:#2A1E04}
 .amtbig{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px;border-radius:14px;background:#FFF9EA;border:1.5px dashed #E2C877;font-size:14px;font-weight:700;color:#5A4410}
@@ -517,18 +523,42 @@ function initMap(){
 }
 /* search a place (OpenStreetMap), limited to around the restaurant */
 let lqT = null, lqN = 0;
+async function geoSearch(q){
+  const la = RLAT(), lo = RLNG(), out = [], tm = ms => new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms));
+  const get = async u => (await Promise.race([fetch(u), tm(6000)])).json();
+  if (window.SO_OLA_KEY){ try{   /* Ola Maps — India-grade places, if the owner adds a key in config.js */
+    const r = await get('https://api.olamaps.io/places/v1/autocomplete?input=' + encodeURIComponent(q) + '&location=' + la + ',' + lo + '&radius=15000&api_key=' + encodeURIComponent(window.SO_OLA_KEY));
+    (r.predictions || []).forEach(x => { const g = (x.geometry || {}).location, f = x.structured_formatting || {}; if (g) out.push({n:f.main_text || String(x.description || '').split(',')[0], s:f.secondary_text || x.description || '', lat:+g.lat, lng:+g.lng}); });
+  }catch(e){} }
+  if (out.length < 4){ try{   /* Photon (OpenStreetMap) — matches while you type, nearest first */
+    const r = await get('https://photon.komoot.io/api/?limit=10&lang=en&lat=' + la + '&lon=' + lo + '&location_bias_scale=0.2&zoom=13&bbox=' + [lo - .16, la - .13, lo + .16, la + .13].join(',') + '&q=' + encodeURIComponent(q));
+    (r.features || []).forEach(f => { const P = f.properties || {}, c = (f.geometry || {}).coordinates || []; const n = P.name || [P.housenumber, P.street].filter(Boolean).join(' ') || P.district || P.locality; if (n && c.length) out.push({n, s:[P.name && P.street ? P.street : '', P.locality, P.district, P.city].filter((v, i, A) => v && v !== n && A.indexOf(v) === i).join(', '), lat:+c[1], lng:+c[0]}); });
+  }catch(e){} }
+  if (out.length < 3){ try{   /* Nominatim (OpenStreetMap) — full-word search as a last try */
+    const r = await get('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=in&accept-language=en&viewbox=' + [lo - .16, la + .13, lo + .16, la - .13].join(',') + '&bounded=1&q=' + encodeURIComponent(q));
+    r.forEach(x => { const n = String(x.display_name || '').split(','); out.push({n:n[0], s:n.slice(1, 4).join(',').trim(), lat:+x.lat, lng:+x.lon}); });
+  }catch(e){} }
+  const seen = new Set();
+  return out.filter(x => { const k = x.n.toLowerCase() + '|' + x.lat.toFixed(3) + x.lng.toFixed(3); if (seen.has(k) || !isFinite(x.lat)) return false; seen.add(k); return true; })
+    .map(x => Object.assign(x, {km:roadKm(la, lo, x.lat, x.lng)})).sort((a, b) => a.km - b.km).slice(0, 8);
+}
 function lsearch(q){
   clearTimeout(lqT); const box = $('lres'); if (!box) return; q = q.trim();
-  if (q.length < 3){ box.innerHTML = ''; return; }
-  lqT = setTimeout(async () => { const my = ++lqN, la = RLAT(), lo = RLNG();
-    try{
-      const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=in&accept-language=en&bounded=1&viewbox=' + [lo - .09, la + .07, lo + .09, la - .07].join(',') + '&q=' + encodeURIComponent(q + ', Ghaziabad');
-      const r = await (await fetch(u)).json(); if (my !== lqN || !$('lres')) return;
-      $('lres').innerHTML = r.length ? '<div class="lres">' + r.map(x => { const n = String(x.display_name || '').split(','); return `<button type="button" data-lat="${+x.lat}" data-lng="${+x.lon}"><b>${esc(n[0])}</b><span>${esc(n.slice(1, 4).join(',').trim())}</span></button>`; }).join('') + '</div>' : '<p class="tiny" style="margin:6px 2px 0">Not found — try a nearby landmark, or share your current location.</p>';
-    }catch(e){ if ($('lres')) $('lres').innerHTML = '<p class="tiny" style="margin:6px 2px 0">Search is not available right now — share your current location instead.</p>'; }
-  }, 450);
+  if (q.length < 2){ box.innerHTML = ''; return; }
+  box.innerHTML = '<p class="tiny" style="margin:8px 4px 0">Searching…</p>';
+  lqT = setTimeout(async () => { const my = ++lqN, r = await geoSearch(q); if (my !== lqN || !$('lres')) return; const max = Number(DLV().maxKm) || 5;
+    $('lres').innerHTML = r.length ? '<div class="lres">' + r.map(x => `<button type="button" data-lat="${x.lat}" data-lng="${x.lng}" data-n="${esc(x.n)}" data-s="${esc(x.s)}"${x.km > max ? ' class="far"' : ''}><i>📍</i><span><b>${esc(x.n)}</b><small>${esc(x.s)}</small></span><em>${x.km > max ? 'Outside ' + max + ' km' : x.km + ' km'}</em></button>`).join('') + '</div><p class="tiny" style="margin:6px 4px 0">Can\'t find it? Pick the nearest place, then move the map to the exact gate.</p>'
+      : '<p class="tiny" style="margin:8px 4px 0">No match — try the sector or a nearby landmark (school, temple, market), or move the map.</p>';
+  }, 350);
 }
-function pickPlace(b){ addr.lat = +(+b.dataset.lat).toFixed(6); addr.lng = +(+b.dataset.lng).toFixed(6); pinSet = true; store.set('so_addr', addr); $('lres').innerHTML = '';
+function pastePlace(){
+  const t = ($('lpaste') || {}).value || '', m = t.match(/(?:@|q=|query=|ll=|daddr=|!3d)?(-?\d{1,2}\.\d{3,})\s*(?:,|%2C|!4d)\s*(-?\d{2,3}\.\d{3,})/i);
+  if (!m){ toast(/goo\.gl|maps\.app/.test(t) ? 'Short links can\'t be read — open it in Google Maps, tap the pin and copy the numbers (like 28.6712, 77.4421)' : 'No location found — paste a Google Maps link or numbers like 28.6712, 77.4421'); return; }
+  pickPlace({dataset:{lat:m[1], lng:m[2]}}); toast('Location set ✓ — check the pin on the map');
+}
+function pickPlace(b){ addr.lat = +(+b.dataset.lat).toFixed(6); addr.lng = +(+b.dataset.lng).toFixed(6); pinSet = true;
+  if (b.dataset.n && $('aa') && !$('aa').value.trim()){ $('aa').value = (b.dataset.n + (b.dataset.s ? ', ' + b.dataset.s.split(',')[0] : '')).slice(0, 120); addr.area = $('aa').value; }
+  store.set('so_addr', addr); if ($('lres')) $('lres').innerHTML = ''; if ($('lq')) $('lq').blur();
   if (lmap){ lmap._soUser = false; lmap.setView([addr.lat, addr.lng], 17); setTimeout(() => { if (lmap) lmap._soUser = true; }, 600); }
   if ($('dhint')) $('dhint').textContent = 'Now move the map so the pin is exactly on your house'; dRefresh(); }
 function useLoc(btn){
@@ -656,6 +686,7 @@ function billRows(){ const s = subT(), d = dlv(), D = DLV();
     : `<div class="bill fr"><span>${mode === 'rider' ? 'Delivery' : 'Takeaway'}</span><span>${mode === 'rider' ? 'Your rider' : 'FREE'}</span></div>`;
   const pk = packNow();
   return `<div class="bill"><span>Item total <small class="tiny">· restaurant menu prices</small></span><span>${rs(s)}</span></div><div class="bill fr"><span>Platform fee</span><span>₹0</span></div><div class="bill ${pk ? '' : 'fr'}"><span>Packaging</span><span>${pk ? rs(pk) : '₹0'}</span></div>${del}<div class="bill t"><span>To pay</span><span>${rs(grand())}</span></div>`; }
+const SEARCHBOX = ph => `<div class="lsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input class="in" id="lq" type="search" maxlength="80" placeholder="${ph}" autocomplete="off" enterkeyhint="search"></div><div id="lres"></div>`;
 const MICO = {self:'<path d="M5 8h14l-1 12H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/>', rider:'<circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', delivery:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'};
 function modeLock(){ const t = {self:['Takeaway', 'You collect from SC-43, Shastri Nagar'], rider:['Your rider', 'You book Rapido / Uber / Ola / Porter after we confirm'], delivery:['Home delivery', 'Our delivery partner brings it to your door']}[mode];
   return `<div class="mlock"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true">${MICO[mode]}</svg></span><div><b>${t[0]}</b><small>${t[1]}</small></div><button type="button" id="chgMode">Change</button></div>`; }
@@ -681,10 +712,16 @@ function renderCO(){
     p.innerHTML = head('Your details', 'So we can confirm your order') + `<div class="pb">
       ${modeLock()}
       ${mode === 'delivery' ? `<div class="card"><h5>📍 Where should we deliver?</h5>
-        <button type="button" class="locbtn pri" id="useLoc"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Share my current location</span></button>
-        <p class="tiny" style="margin:6px 2px 0;text-align:center">Most accurate — stand at your home and tap. Our rider reaches the exact spot.</p>
-        <div class="or">or search</div>
-        <div class="lsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input class="in" id="lq" type="search" maxlength="80" placeholder="Society, block, street or landmark" autocomplete="off"></div><div id="lres"></div>
+        <div class="seg" role="tablist"><button type="button" data-for="me" class="${addr.forOther ? '' : 'on'}">For me</button><button type="button" data-for="other" class="${addr.forOther ? 'on' : ''}">For someone else</button></div>
+        ${addr.forOther ? `<label class="f" for="rn">Their name</label><input class="in" id="rn" maxlength="40" autocomplete="off" placeholder="Who will receive the food" value="${esc(addr.forName || '')}"><div class="err" id="ern"></div>
+        <label class="f" for="rp">Their mobile number</label><input class="in" id="rp" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="10-digit mobile — our rider calls them" value="${esc(addr.forPhone || '')}"><div class="err" id="erp"></div>
+        <div class="or">find their place</div>${SEARCHBOX('Their society, sector, street or landmark')}
+        <div class="or">or paste their WhatsApp location</div>
+        <div class="paste"><input class="in" id="lpaste" autocomplete="off" placeholder="Paste a Google Maps link or 28.6712, 77.4421"><button type="button" id="usePaste">Use</button></div>
+        <p class="tiny" style="margin:6px 2px 0">Ask them to send their location on WhatsApp, open it in Google Maps, copy and paste here.</p>`
+        : `<button type="button" class="locbtn pri" id="useLoc"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Share my current location</span></button>
+        <p class="tiny" style="margin:6px 2px 0;text-align:center">Most accurate — stand at your home and tap.</p>
+        <div class="or">or search your area</div>${SEARCHBOX('Search society, sector, street or landmark')}`}
         <div class="dmapw" style="margin-top:12px"><div id="dmap"></div><svg class="dpin" id="dpin" width="38" height="48" viewBox="0 0 38 48" aria-hidden="true"><path d="M19 47C19 47 3 29 3 18a16 16 0 0 1 32 0c0 11-16 29-16 29z" fill="#0E3B2C" stroke="#F0D48A" stroke-width="2"/><circle cx="19" cy="18" r="6" fill="#F0D48A"/></svg><div class="dhint" id="dhint">${pinSet ? 'Pin set ✓ — move the map to adjust' : 'Move the map to put the pin on your house'}</div></div>
         <div id="dinfo"></div><div class="fee" id="feeWhy" style="display:none"></div>
         <label class="f" for="ah">House / flat no. &amp; floor</label><input class="in" id="ah" maxlength="80" autocomplete="address-line1" placeholder="e.g. H-112, 2nd floor" value="${esc(addr.house || '')}"><div class="err" id="eah"></div>
@@ -694,7 +731,7 @@ function renderCO(){
       <label class="f" for="cp">Mobile number</label><input class="in" id="cp" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number" value="${esc(cust.p || '')}"><div class="err" id="ep"></div>
       <label class="f" for="cnote">Note for the kitchen <span class="tiny">(optional)</span></label><input class="in" id="cnote" maxlength="120" placeholder="e.g. less spicy, extra onion on the side" value="${esc(cust.note || '')}"></div>
       <label class="offer"><input type="checkbox" id="coffers"${cust.offers ? ' checked' : ''}><span>Send me Secret Ovens offers on WhatsApp <span class="tiny">(optional — stop any time)</span></span></label>
-      <p class="pv">We use your name, mobile${mode === 'delivery' ? ', address and pin' : ''} only to make and deliver this order${mode === 'delivery' ? ' — our delivery partner sees your name, mobile and address' : ''}. Addresses are deleted after 90 days. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <button type="button" class="cp" id="forgetMe" style="padding:0">Forget my details on this phone</button></p>
+      <p class="pv">We use your name, mobile${mode === 'delivery' ? ', address and pin' + (addr.forOther ? ' (and the receiver\'s name and mobile)' : '') : ''} only to make and deliver this order${mode === 'delivery' ? ' — our delivery partner sees your name, mobile and address' : ''}. Addresses are deleted after 90 days. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <button type="button" class="cp" id="forgetMe" style="padding:0">Forget my details on this phone</button></p>
       ${mode === 'delivery' ? `<div class="card"><h5>Bill</h5><div id="dbill">${billRows()}</div></div>` : ''}
       </div><div class="foot"><button class="cta em" id="toPay"><span>Choose payment</span><span class="amt2" id="payAmt">${rs(grand())}</span></button></div>`;
     if (mode === 'delivery') setTimeout(initMap, 30);
@@ -759,10 +796,12 @@ function drawQR(link){ const el = $('qr'); if (!el) return; const sv = $('saveQr
 function waLink(){ const L = lines(), s = subT(); const msg = `*Order for Secret Ovens*\n${mode === 'rider' ? 'My rider will pick up' : 'I will pick up'}\n\n` + L.map(l => `• ${l.q} × ${l.it.n}${l.vl ? ' (' + vlNice(l.vl) + ')' : ''} = ${rs(l.amt)}${l.note ? ' [' + l.note + ']' : ''}`).join('\n') + `\n\n*Total: ${rs(s)}*` + (cust.n ? `\nName: ${cust.n}` : '');
   return 'https://wa.me/91' + REST.phone + '?text=' + encodeURIComponent(msg); }
 function keep(){ if ($('coffers')) cust.offers = $('coffers').checked; if ($('cn')) cust.n = $('cn').value.trim(); if ($('cp')) cust.p = $('cp').value.replace(/\D/g, ''); if ($('cnote')) cust.note = $('cnote').value.trim();
+  if ($('rn')){ addr.forName = $('rn').value.trim(); addr.forPhone = $('rp').value.replace(/\D/g, ''); }
   if ($('ah')){ addr.house = $('ah').value.trim(); addr.area = $('aa').value.trim(); addr.landmark = $('al').value.trim(); store.set('so_addr', addr); } }
 function validDetails(){ keep(); let bad = false; const se = (id, m) => { if ($(id)) $(id).textContent = m; if (m) bad = true; };
   se('en', /^[\p{L} .'-]{2,40}$/u.test(cust.n || '') ? '' : 'Please enter your name (letters only)'); se('ep', /^[6-9]\d{9}$/.test(cust.p || '') ? '' : 'Enter a valid 10-digit mobile number');
   if (/[<>]|https?:|www\./i.test([cust.note, addr.house, addr.area, addr.landmark].join(' '))){ bad = true; toast('Please don\'t put links or < > symbols in the address or note'); }
+  if (mode === 'delivery' && addr.forOther){ se('ern', /^[\p{L} .'-]{2,40}$/u.test(addr.forName || '') ? '' : 'Enter their name'); se('erp', /^[6-9]\d{9}$/.test(addr.forPhone || '') ? '' : 'Enter their 10-digit mobile number'); }
   if (mode === 'delivery'){ const d = dlv();
     se('eah', /[\p{L}\d]/u.test(addr.house || '') ? '' : 'Enter your house / flat number'); se('eaa', (addr.area || '').replace(/[^\p{L}\d]/gu, '').length >= 3 ? '' : 'Enter your street / area');
     if (!d.set){ bad = true; dinfoUI('Please set your location — move the map to your house, or tap “Use my current location”.', 'bad'); }
@@ -779,7 +818,7 @@ async function place(){
 
   const dd = dlv(); if (mode === 'delivery' && (!dd.set || dd.far)){ placing = false; step = 2; renderCO(); return; }
   const body = {a:'order', pay, id:payId, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:payNow(), offers:!!cust.offers,
-    ...(mode === 'delivery' ? {lat:+(+addr.lat).toFixed(6), lng:+(+addr.lng).toFixed(6), addr:{house:addr.house || '', area:addr.area || '', landmark:addr.landmark || ''}} : {}),
+    ...(mode === 'delivery' ? {lat:+(+addr.lat).toFixed(6), lng:+(+addr.lng).toFixed(6), addr:Object.assign({house:addr.house || '', area:addr.area || '', landmark:addr.landmark || ''}, addr.forOther ? {forName:addr.forName || '', forPhone:addr.forPhone || ''} : {})} : {}),
     items:L.map(l => ({id:l.it.id, n:l.it.n, vl:l.vl, q:l.q, note:l.note}))};
   try{
     let r;
@@ -792,7 +831,7 @@ async function place(){
       if (['details', 'addr', 'loc', 'far', 'mode'].includes(r.error)){ step = 2; }
       placing = false; renderCO(); return;
     }
-    active = {id:r.id, t:r.t, at:Date.now(), total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', name:cust.n, items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))};
+    active = {id:r.id, t:r.t, at:Date.now(), total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', forName:mode === 'delivery' && addr.forOther ? addr.forName : '', forPhone:mode === 'delivery' && addr.forOther ? addr.forPhone : '', name:cust.n, items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))};
     store.set('so_active', active); const hist = store.get('so_hist') || []; hist.unshift({id:r.id, t:r.t, at:Date.now(), total:r.total}); store.set('so_hist', hist.slice(0, 10));
     cart = {}; save(); payId = null; placing = false; step = 1; closeSheet('coSheet'); refresh(); openTrack();
   }catch(e){ placing = false; coErr = 'No internet? Your order was not sent. Check your connection and press the button again — you will NOT be charged twice for pressing it.'; renderCO(); }
@@ -867,7 +906,7 @@ function drawTrack(){
   else if (o.st === 'done') hero = `<div class="tick"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>${DL ? 'Delivered — enjoy your meal!' : 'Picked up — enjoy your meal!'}</h4><p>Thank you for ordering direct. Good Food, Good Mood 😊</p>`;
   else hero = `<div class="tick bad"><svg width="40" height="40" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div><h4>${o.st === 'expired' ? 'Payment not received' : o.st === 'cancelled' ? 'Order cancelled' : 'We couldn\'t accept this order'}</h4><p>${o.st === 'expired' ? 'We did not get your payment in time, so this order was cancelled and nothing was cooked.' : esc(o.reason || 'Sorry about this.')}${/refund/i.test(o.reason || '') || active.pay === 'cash' ? '' : ' If you already paid, call us and we\'ll return your money.'}</p><a class="cta" href="tel:+91${cfg.phone || REST.phone}" style="max-width:320px;margin:14px auto 0">📞 Call ${cfg.phone || REST.phone}</a>`;
   const RL = riderLinks();
-  const rider = bad || o.st === 'done' ? '' : DL ? `<div class="card"><h5>🏠 Delivering to</h5><p style="margin:0;font-size:14.5px;font-weight:600;line-height:1.4">${esc(active.addr || '')}</p><p class="tiny" style="margin:6px 0 0">${esc(active.km || '')} km from Secret Ovens · delivery fee ${rs(active.fee || 0)} paid</p><a class="ghost" href="tel:+91${esc(cfg.phone || REST.phone)}">📞 Call the restaurant</a></div>` : R ? `<div class="card rider ${goTime ? 'go' : ''}"><h5>🛵 Your rider${goTime ? '<span class="pill">BOOK NOW</span>' : ''}</h5>
+  const rider = bad || o.st === 'done' ? '' : DL ? `<div class="card"><h5>🏠 Delivering to</h5><p style="margin:0;font-size:14.5px;font-weight:600;line-height:1.4">${esc(active.addr || '')}</p><p class="tiny" style="margin:6px 0 0">${esc(active.km || '')} km from Secret Ovens · delivery fee ${rs(active.fee || 0)} paid</p>${active.forName ? `<p style="margin:8px 0 0;font-weight:700">For ${esc(active.forName)} · ${esc(active.forPhone)}</p>${active.code ? `<a class="ghost" href="https://wa.me/91${esc(active.forPhone)}?text=${encodeURIComponent('Hi ' + active.forName + ', I have ordered food for you from Secret Ovens (order ' + active.id + '). Our delivery partner will call you. Please give him this delivery code: ' + active.code)}" target="_blank" rel="noopener">💬 Send the delivery code to ${esc(active.forName)}</a>` : ''}` : ''}<a class="ghost" href="tel:+91${esc(cfg.phone || REST.phone)}">📞 Call the restaurant</a></div>` : R ? `<div class="card rider ${goTime ? 'go' : ''}"><h5>🛵 Your rider${goTime ? '<span class="pill">BOOK NOW</span>' : ''}</h5>
       <p class="tiny" style="margin:0;font-size:13.5px">${o.st === 'new' ? 'Wait until we confirm your order. Then book a parcel / bike delivery (Rapido, Uber, Ola or Porter) with <b>pickup at Secret Ovens</b> and <b>drop at your home</b>.' : goTime ? '<b style="color:#8A4B0E">Book your rider now</b> — set pickup at Secret Ovens and drop at your home. Share the pickup details below with the rider.' : 'Book your rider when <b>10 minutes</b> are left' + (left != null && o.ready ? ' — around <b>' + clock(o.ready - 10 * 60000) + '</b>' : '') + '. We\'ll remind you.'}</p>
       <div class="rapps"><a href="${RL.rapido}" target="_blank" rel="noopener" data-pick="Rapido"><i style="background:#F9C929;color:#111">R</i>Rapido</a><a href="${RL.uber}" target="_blank" rel="noopener"${RL.pre ? '' : ' data-pick="Uber"'}><i style="background:#000">U</i>Uber</a><a href="${RL.ola}" target="_blank" rel="noopener"${RL.pre ? '' : ' data-pick="Ola"'}><i style="background:#2F7D32">O</i>Ola</a><a href="${RL.porter}" target="_blank" rel="noopener" data-pick="Porter"><i style="background:#2B58F0">P</i>Porter</a></div>
       <p class="tiny" style="margin:8px 0 0">${RL.pre ? '<b>Uber &amp; Ola</b> open with pickup already set to Secret Ovens. ' : ''}${RL.pre ? 'For <b>Rapido &amp; Porter</b>' : 'Tap any app'} — our pickup address is copied for you: just <b>paste</b> it in the pickup box.</p>
@@ -902,7 +941,7 @@ function demoState(){ if (last && last.st === 'cancelled') return last; if (!dem
 
 /* ================= events ================= */
 function setMode(m){ mode = m === 'delivery' && dlvOn() ? 'delivery' : m === 'rider' ? 'rider' : 'self'; modeUI(); store.set('so_mode', mode); document.querySelectorAll('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode)); refresh(); }
-document.addEventListener('input', e => { if (e.target.id === 'lq'){ lsearch(e.target.value); return; } if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } const ER = {cn:'en', cp:'ep', ah:'eah', aa:'eaa'}[e.target.id]; if (ER && $(ER)) $(ER).textContent = ''; if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
+document.addEventListener('input', e => { if (e.target.id === 'lq'){ lsearch(e.target.value); return; } if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } const ER = {cn:'en', cp:'ep', ah:'eah', aa:'eaa', rn:'ern', rp:'erp'}[e.target.id]; if (ER && $(ER)) $(ER).textContent = ''; if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
 document.addEventListener('change', e => { if (e.target.name === 'pay'){ payM = e.target.value; coErr = ''; paidOk = false; renderCO(); return; }
   if (e.target.id === 'paidOk'){ paidOk = e.target.checked; const pl = $('place'); if (pl) pl.disabled = !paidOk || placing; return; } if (opt && e.target.matches('.radio input')){ opt[e.target.name] = +e.target.value; drawOpt(); } });
 document.addEventListener('click', e => {
@@ -910,6 +949,8 @@ document.addEventListener('click', e => {
   const pt = e.target.closest('[data-paytry], a.cta[href^="upi:"], a.qrtap, a.app'); if (pt) payTry++;
   const b = e.target.closest('button,a[data-copy]'); if (!b) return; const d = b.dataset;
   if (d.lat && b.closest('#lres')){ pickPlace(b); return; }
+  if (d.for){ keep(); addr.forOther = d.for === 'other'; if (addr.forOther){ pinSet = false; addr.lat = addr.lng = null; } store.set('so_addr', addr); renderCO(); return; }
+  if (b.id === 'usePaste'){ pastePlace(); return; }
   if (b.id === 'chgMode'){ keep(); closeSheet('coSheet'); step = 1; setTimeout(() => { const m = document.querySelector('.mode'); if (m) m.scrollIntoView({behavior:'smooth', block:'center'}); toast('Choose Takeaway, Your rider or Home delivery'); }, 250); return; }
   if (d.tab){ const s = $(d.tab); if (s) s.scrollIntoView({behavior:'smooth'}); return; }
   if (d.add){ const it = I.find(i => i.id === d.add); if (!it || it.a === false) return; if (it.v.length === 1) bump(it.id + '|' + it.v[0][0], 1); else openOpt(it.id); return; }
