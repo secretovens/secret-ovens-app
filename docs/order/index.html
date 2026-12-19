@@ -8,7 +8,7 @@
 <meta name="description" content="Order pure-veg tandoori chaap, momos, Indo-Chinese and North Indian food directly from Secret Ovens, Shastri Nagar, Ghaziabad. No platform fee, menu prices.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png">
-<link rel="apple-touch-icon" href="app-icon-apple.png">
+<link rel="apple-touch-icon" href="app-icon-apple.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@
 <script src="config.js"></script>
 <script src="menu-fallback.js"></script>
 <style>
-:root{--bg:#F6F2EA;--card:#fff;--card2:#FBF9F4;--ink:#121A16;--mute:#68706A;--line:#ECE6D8;--em:#0E3B2C;--em2:#155A42;--gold:#C9A23A;--goldl:#F0D48A;--saf:#E07B2F;--ok:#12804A;--err:#C2372B;--soft:#EDF4EF;--sh:0 1px 2px rgba(14,59,44,.05),0 8px 24px rgba(14,59,44,.08);--r:18px}
+:root{--bg:#F7F5F0;--card:#fff;--card2:#FAF9F6;--ink:#141B17;--mute:#69716C;--line:#E9E6DF;--em:#0E3B2C;--em2:#155A42;--gold:#C9A23A;--goldl:#F0D48A;--saf:#E07B2F;--ok:#12804A;--err:#C2372B;--soft:#EDF4EF;--sh:0 1px 2px rgba(14,59,44,.05),0 8px 24px rgba(14,59,44,.08);--r:18px}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Manrope',system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:110px;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
@@ -27,31 +27,38 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .wrap{max-width:720px;margin:0 auto}
 .hide{display:none!important}
 /* hero */
-.hero{position:relative;overflow:hidden;color:#EFE9D8;background:radial-gradient(90% 70% at 90% 20%,#1F6B4F 0,rgba(31,107,79,0) 60%),linear-gradient(170deg,#0F4232,#0A2D22 70%,#082219);padding:calc(18px + env(safe-area-inset-top)) 18px 0}
+.hero{position:relative;overflow:hidden;color:#EFE9D8;background:radial-gradient(80% 90% at 100% 0,#1E6A4E 0,rgba(30,106,78,0) 60%),linear-gradient(170deg,#0F4232,#0A2D22 75%,#082219);padding:calc(16px + env(safe-area-inset-top)) 18px 46px}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:1px solid rgba(240,212,138,.14);box-shadow:0 0 0 28px rgba(240,212,138,.035),0 0 0 60px rgba(240,212,138,.025);pointer-events:none}
 @media(min-width:720px){.hero{border-radius:0 0 28px 28px}}
 .top{display:flex;align-items:center;gap:12px;position:relative;z-index:2}
-.logo{width:62px;height:62px;border-radius:50%;flex:none;background:#fff;border:3px solid var(--gold);box-shadow:0 0 0 4px rgba(201,162,58,.18),0 8px 18px rgba(0,0,0,.35);display:grid;place-items:center;overflow:hidden}
-.logo img{width:46px;height:46px}
+.logo{width:52px;height:52px;border-radius:50%;flex:none;background:#fff;border:3px solid var(--gold);box-shadow:0 0 0 4px rgba(201,162,58,.18),0 8px 18px rgba(0,0,0,.35);display:grid;place-items:center;overflow:hidden}
+.logo img{width:40px;height:40px}
+.brand small{display:block;margin-top:6px;font:700 10.5px/1 'Manrope',sans-serif;letter-spacing:2px;text-transform:uppercase;color:#B9CDBF}
 .brand{font:900 clamp(16px,4.6vw,20px)/1 'Cinzel',serif;letter-spacing:1.4px;color:var(--goldl);white-space:nowrap}
 .ribbon{display:inline-block;white-space:nowrap;margin-top:7px;margin-left:6px;font:800 9.5px/1 'Manrope',sans-serif;letter-spacing:1px;color:#fff;background:linear-gradient(180deg,#B8652F,#93471B);padding:5px 10px 5px;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .ribbon::before,.ribbon::after{content:"";position:absolute;top:0;bottom:0;width:8px;background:inherit}
 .ribbon::before{left:-6px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,45% 50%)}.ribbon::after{right:-6px;clip-path:polygon(0 0,100% 0,55% 50%,100% 100%,0 100%)}
-.best{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;letter-spacing:.3px;color:#8A4B0E;background:#FFF1DC;border:1px solid #F3D3A4;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:1px}
-.stat{display:inline-flex;margin-bottom:12px;align-items:center;gap:7px;font-size:12.5px;font-weight:800;padding:7px 12px;border-radius:99px;background:rgba(18,128,74,.25);border:1px solid rgba(110,220,160,.35);white-space:nowrap}
+.best{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;letter-spacing:.3px;color:#7A5A10;background:#FBF3DC;border:1px solid #EEDCA8;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:1px}
+.stat{display:inline-flex;margin-bottom:10px;align-items:center;gap:7px;font-size:12.5px;font-weight:800;padding:7px 12px;border-radius:99px;background:rgba(18,128,74,.25);border:1px solid rgba(110,220,160,.35);white-space:nowrap}
 .stat i{width:8px;height:8px;border-radius:50%;background:#6EE7A6;box-shadow:0 0 0 4px rgba(110,231,166,.2)}
 .stat.closed{background:rgba(194,55,43,.22);border-color:rgba(255,140,120,.35)}.stat.closed i{background:#FF8A78;box-shadow:0 0 0 4px rgba(255,138,120,.2)}
 .stat.busy{background:rgba(224,123,47,.22);border-color:rgba(255,190,120,.4)}.stat.busy i{background:#FFB36B;box-shadow:0 0 0 4px rgba(255,179,107,.2)}
-.hl{padding:20px 0 18px;position:relative;z-index:1;max-width:30rem}
-.hl h1{margin:0;font-size:clamp(30px,7.6vw,44px);line-height:1.05;font-weight:800;letter-spacing:-1.2px;color:#fff;text-wrap:balance}
+.hl{padding:22px 0 0;position:relative;z-index:1;max-width:30rem}
+.hl h1{margin:0;font-size:clamp(30px,8vw,42px);line-height:1.05;font-weight:800;letter-spacing:-1.2px;color:#fff;text-wrap:balance}
 .hl h1 em{font-style:normal;color:var(--goldl)}
 .hl .kick{margin:14px 0 0;font:800 11px/1.4 'Manrope',sans-serif;letter-spacing:2.2px;text-transform:uppercase;color:var(--goldl);opacity:.95;max-width:30ch}
 .hl .kick i{font-style:normal;color:rgba(240,212,138,.45);margin:0 5px}
-.hl p{margin:6px 0 0;color:#D5E3DA;font-size:16px;font-weight:500;line-height:1.5;letter-spacing:.1px;max-width:24ch}
+.hl p{margin:8px 0 0;color:#CFDDD4;font-size:15px;font-weight:500;line-height:1.5;max-width:32ch}
+.offer{position:relative;z-index:1;display:flex;align-items:center;gap:12px;margin-top:16px;padding:11px 14px;border-radius:14px;background:rgba(240,212,138,.10);border:1px solid rgba(240,212,138,.32)}
+.offer .oi{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(140deg,#F6DE97,#C9A23A);color:#2A1E04;font-weight:800;font-size:17px}
+.offer span{font-size:12.5px;line-height:1.35;color:#C8D7CE}.offer b{display:block;color:var(--goldl);font-size:14.5px;letter-spacing:.2px}
+.meta{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12.5px;font-weight:600;color:#B9CDBF}
+.meta>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.meta>span+span::before{content:"";width:4px;height:4px;border-radius:50%;background:rgba(240,212,138,.5);margin-right:8px}
 .heroPics{position:absolute;right:-30px;top:64px;width:200px;height:200px;z-index:0;opacity:.95}
 .heroPics img{position:absolute;border-radius:50%;object-fit:cover;box-shadow:0 14px 34px rgba(0,0,0,.45);border:3px solid rgba(240,212,138,.5)}
 .heroPics img:nth-child(1){width:150px;height:150px;right:30px;top:0}
 .heroPics img:nth-child(2){width:96px;height:96px;right:150px;top:96px}
-@media(max-width:430px){.heroPics{width:130px;height:150px;top:96px;right:-34px}.heroPics img:nth-child(1){width:112px;height:112px;right:20px}.heroPics img:nth-child(2){width:64px;height:64px;right:96px;top:92px}.hl h1{max-width:6.2em}.hl p{max-width:min(21ch,62vw)}.hl .kick{max-width:min(22ch,52vw);letter-spacing:1.6px}.ways span{font-size:11.5px;gap:5px;padding:9px 2px}.ways svg{width:14px;height:14px}}
 .perks{position:relative;z-index:2;padding:0 0 16px;display:grid;gap:10px}
 .vcard{display:flex;align-items:center;gap:14px;padding:13px 14px;border-radius:16px;background:linear-gradient(115deg,#F6DE97,#D7AE47 70%,#C79A2E);color:#2A1E04;box-shadow:0 10px 26px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.55)}
 .vcard .vb{flex:1;min-width:0}
@@ -79,16 +86,16 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 @keyframes blink{50%{box-shadow:0 0 0 9px rgba(110,231,166,0)}}
 .trackBar span{flex:1;font-size:14px;line-height:1.3}.trackBar b{display:block;color:var(--goldl);font-size:15px}
 /* mode */
-.mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 16px 0}
-.mode button{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px 6px 11px;font-weight:800;font-size:14px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:5px;line-height:1.15;text-align:center;box-shadow:var(--sh);min-height:98px;position:relative}
+.mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:-30px 16px 0;position:relative;z-index:3;background:var(--card);border-radius:20px;padding:6px;box-shadow:0 2px 4px rgba(14,59,44,.06),0 16px 34px rgba(14,59,44,.16)}
+.mode button{border:1.5px solid transparent;background:none;border-radius:15px;padding:10px 4px 9px;font-weight:800;font-size:13.5px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1.15;text-align:center;min-height:86px;position:relative}
 .mode button small{display:block;font-size:11px;font-weight:600;color:var(--mute);line-height:1.25}
 .mode button .mi{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--soft);color:var(--em)}
 .mode button .mi svg{width:20px;height:20px}
-.mode button.on{border-color:var(--em);background:linear-gradient(180deg,#F1F8F3,#fff);box-shadow:0 0 0 1.5px var(--em),0 8px 18px rgba(14,59,44,.16)}
+.mode button.on{border-color:var(--em);background:#F1F7F3}
 .mode button.on .mi{background:var(--em);color:var(--goldl)}
 .mode button.on::after{content:"\2713";position:absolute;top:6px;right:7px;width:18px;height:18px;border-radius:50%;background:var(--em);color:var(--goldl);font-size:11px;display:grid;place-items:center}
 .mode button:disabled{opacity:.5;cursor:not-allowed}
-.modeNote{margin:8px 18px 0;font-size:12.5px;color:var(--mute);text-align:center;line-height:1.4}
+.modeNote{margin:10px 18px 0;font-size:12.5px;color:var(--mute);text-align:center;line-height:1.4}
 .dmapw{position:relative;height:230px;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-top:2px;background:#e8ece6}
 #dmap{position:absolute;inset:0}
 .dpin{position:absolute;left:50%;top:50%;z-index:500;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35));transition:transform .15s}
@@ -121,6 +128,9 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .lres button:first-child{border-top:0}.lres button b{display:block;font-size:14px}.lres button span{color:var(--mute);font-size:12px}
 .fee{margin-top:10px;padding:12px 13px;border-radius:12px;background:#FFF9EA;border:1px solid #F0DFAE;font-size:13px;line-height:1.5;color:#5A4410}
 .fee b{color:#2A1E04}
+.amtbig{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px;border-radius:14px;background:#FFF9EA;border:1.5px dashed #E2C877;font-size:14px;font-weight:700;color:#5A4410}
+.amtbig b{font-size:24px;color:var(--em);letter-spacing:-.3px}
+.amtbig button{border:1.5px solid var(--em);background:#fff;color:var(--em);font-weight:800;font-size:12.5px;border-radius:9px;padding:6px 10px}
 .paidck{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding:13px 14px;border-radius:14px;border:1.5px solid #F0DFAE;background:#FFF9EA;font-size:14px;font-weight:700;line-height:1.4;cursor:pointer}
 .paidck input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--ok)}
 .paidck small{display:block;font-weight:600;color:#6B5A2A;font-size:12.5px;margin-top:2px}
@@ -160,15 +170,19 @@ section.cat{scroll-margin-top:124px;padding-top:24px}
 .cath img{width:46px;height:46px;border-radius:14px;object-fit:cover;flex:none;background:#e9e1cf}
 .cath h2{margin:0;font-size:21px;font-weight:800;letter-spacing:-.5px;line-height:1.15}
 .cath small{display:block;font-size:12.5px;color:var(--mute);font-weight:600}
-h3{margin:22px 0 2px;font-size:12px;font-weight:800;letter-spacing:1.1px;color:var(--saf);text-transform:uppercase;display:flex;align-items:center;gap:10px}
+h3{margin:22px 0 2px;font-size:12px;font-weight:800;letter-spacing:1.1px;color:var(--em2);text-transform:uppercase;display:flex;align-items:center;gap:10px}
 h3::after{content:"";flex:1;height:1px;background:var(--line)}
 h3 em{font-style:normal;letter-spacing:.2px;text-transform:none;color:var(--mute);font-weight:700;font-size:11.5px;background:var(--card);border:1px solid var(--line);padding:2px 8px;border-radius:99px;order:2}
-.dish{display:flex;gap:14px;padding:18px 0;border-bottom:1px dashed var(--line)}
+.dish{display:flex;gap:14px;padding:18px 0;border-bottom:1px solid var(--line)}
+.dish.np{align-items:center;padding:15px 0}
+.dish.np .dn{margin-top:4px}
+.dish.np .th{width:96px;padding-bottom:0}
+.dish.np .aw{position:static}
 .dish:last-child{border-bottom:0}
 .dish.out{opacity:.55}
 .di{flex:1;display:flex;flex-direction:column}
 .dn{font-weight:800;font-size:16.5px;line-height:1.3;margin:7px 0 4px;letter-spacing:-.2px}
-.dp{font-weight:800;font-size:15px}.dp small{color:var(--mute);font-weight:600;font-size:12.5px}
+.dp{font-weight:800;font-size:15px}.dp small{color:var(--mute);font-weight:600;font-size:12.5px;margin-right:1px}
 .dd{font-size:13px;color:var(--mute);margin-top:5px;line-height:1.45}
 .th{width:124px;flex:none;position:relative;padding-bottom:18px}
 .pic{width:124px;height:116px;border-radius:20px;overflow:hidden;box-shadow:0 6px 16px rgba(14,59,44,.14);background:linear-gradient(150deg,#F3E7CF,#E7D6B4);display:grid;place-items:center;position:relative}
@@ -306,8 +320,8 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;font-weight:700
 .kv span{flex:1;line-height:1.4}.kv span small{display:block;color:var(--mute);font-weight:600;font-size:12px}
 .ghost{width:100%;min-height:50px;border:1.5px solid var(--line);background:var(--card);border-radius:15px;font-weight:800;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:inherit}
 .demo{margin:12px 16px 0;font-size:12.5px;line-height:1.45;padding:10px 12px;border-radius:12px;background:#FFF5E8;color:#7A4A14;border:1px solid #F3D9B5}
-.installBar{margin:14px 16px 0;width:calc(100% - 32px);display:flex;align-items:center;gap:12px;border:1.5px solid #E7D7A8;background:linear-gradient(100deg,#FFF9E8,#FFF3D2);border-radius:16px;padding:10px 12px;text-align:left;box-shadow:var(--sh)}
-.installBar img{width:44px;height:44px;border-radius:12px;flex:none}.installBar span{flex:1;font-size:13px;color:#6B5A2A;line-height:1.35}.installBar span b{display:block;font-size:15px;color:var(--em)}
+.installBar{margin:12px 16px 0;width:calc(100% - 32px);display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:8px 10px;text-align:left;box-shadow:none}
+.installBar img{width:38px;height:38px;border-radius:12px;flex:none}.installBar span{flex:1;font-size:13px;color:#6B5A2A;line-height:1.35}.installBar span b{display:block;font-size:15px;color:var(--em)}
 .installBar em{font-style:normal;font-weight:800;font-size:13.5px;background:var(--em);color:var(--goldl);padding:9px 14px;border-radius:11px;white-space:nowrap}
 .ist{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line);font-size:15px;font-weight:600;line-height:1.4}.ist:first-of-type{border-top:0}
 .ist i{width:28px;height:28px;border-radius:50%;background:var(--em);color:var(--goldl);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;flex:none}
@@ -321,27 +335,23 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 <div class="wrap">
 <header class="hero">
 <div class="top">
-<div class="logo"><img src="logo-bw.png" alt="Secret Ovens" width="44" height="44"></div>
-<div class="brand">SECRET OVENS<br><span class="ribbon">GOOD FOOD, GOOD MOOD</span></div>
+<div class="logo"><img src="logo-bw.png" alt="Secret Ovens" width="40" height="40"></div>
+<div class="brand">SECRET OVENS<small>Good Food, Good Mood</small></div>
 </div>
-<div class="heroPics" aria-hidden="true"><img src="img/malai-chaap.webp" alt=""><img src="img/veg-tandoori-momos.webp" alt=""></div>
-<div class="hl"><span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span><h1>Cravings? <em>Sorted.</em></h1><div class="kick">Chaap<i>•</i>Momos<i>•</i>Chinese<i>•</i>&amp; more</div><p>Made fresh, the way you love it.</p></div>
-<div class="perks">
-<div class="vcard"><div class="vb"><span class="vt">Online = Offline price</span><b>Same prices as our restaurant menu</b><small>No app markup · no platform fee</small></div><div class="vr"><strong>₹0</strong><span>extra</span></div></div>
-<div class="ways"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Takeaway</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="18" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Your rider</span><span id="perkMode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Home delivery</span></div>
-</div>
-<div class="infoStrip"><div><b><span class="vm"></span> Pure Veg</b>100% veg kitchen</div><div><b id="hrs">1 – 10:45 PM</b>Open daily</div><div><b>Shastri Nagar</b>Ghaziabad</div></div>
+<div class="hl"><span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span><h1>Cravings? <em>Sorted.</em></h1><p>Chaap, momos, Chinese &amp; more — made fresh, the way you love it.</p></div>
+<div class="offer"><span class="oi">₹</span><span><b>Online = Offline price</b>Same prices as our restaurant menu · no platform fee</span></div>
+<div class="meta"><span><span class="vm"></span>Pure veg</span><span id="hrs">1 – 10:45 PM</span><span>Shastri Nagar</span></div>
 </header>
-<div id="demoNote" class="demo hide"><b>Preview mode:</b> this is a demo. No payment is taken and no order reaches the kitchen.</div>
-<button type="button" class="trackBar hide" id="trackBar"><i class="dot"></i><span><b id="tbT">Your order</b><span id="tbS"></span></span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
-<button type="button" class="installBar hide" id="installBar"><img src="app-icon-192.png" alt=""><span><b>Get the Secret Ovens app</b>Order in 2 taps · track your food live</span><em>Install</em></button>
-<div id="notice"></div>
 <div class="mode" role="tablist" aria-label="How you get your food">
 <button type="button" data-mode="self"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>Takeaway<small>I'll collect</small></button>
 <button type="button" data-mode="rider"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5M15 10l1-4h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Your rider<small>Rapido · Uber · Ola</small></button>
 <button type="button" data-mode="delivery" id="mDel"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>Home delivery<small id="mDelSub">We deliver</small></button>
 </div>
 <p class="modeNote" id="modeNote"></p>
+<div id="demoNote" class="demo hide"><b>Preview mode:</b> this is a demo. No payment is taken and no order reaches the kitchen.</div>
+<button type="button" class="trackBar hide" id="trackBar"><i class="dot"></i><span><b id="tbT">Your order</b><span id="tbS"></span></span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+<button type="button" class="installBar hide" id="installBar"><img src="app-icon-192.png" alt=""><span><b>Install our app</b>Faster ordering · live tracking</span><em>Install</em></button>
+<div id="notice"></div>
 <div class="sec"><div class="sh"><h2>What are you craving?</h2></div><div class="crave" id="crave"></div></div>
 <div class="sec" id="sigSec"><div class="sh"><h2>Signature specials</h2><span>Swipe for more</span></div><div class="sig" id="sig"></div></div>
 <div class="stick">
@@ -449,7 +459,7 @@ const UPI = () => String(window.SO_UPI || cfg.upi || '').trim();   /* the restau
 const canOrder = () => (DEMO || (API && isOpen)) && (DEMO || !!UPI() || !!cfg.rzp); /* every order is paid first (owner's rule) */
 function payMethods(){ const s = subT(), out = [];
   if (cfg.rzp) out.push(['rzp_upi', 'UPI', 'Google Pay, PhonePe, Paytm, BHIM', 'upi']);
-  else if (DEMO || UPI()) out.push(['upi', 'UPI', 'Google Pay, PhonePe, Paytm, BHIM — opens with the amount filled in', 'upi']);
+  else if (DEMO || UPI()) out.push(['upi', 'UPI', 'Google Pay, PhonePe, Paytm, BHIM — opens your UPI app, you enter the amount', 'upi']);
   if (DEMO || UPI() || window.SO_PAY_QR) out.push(['qr', 'QR code', 'Our Paytm QR — tap it to pay, or scan from another phone', 'qr']);
   if (cfg.rzp) out.push(['rzp_card', 'Debit card', 'Visa, Mastercard, RuPay', 'card']);
   return out; }
@@ -561,18 +571,19 @@ async function loadMenu(){
 /* ================= menu render ================= */
 function groups(){ const seen = []; I.forEach(it => { if (!seen.includes(it.g)) seen.push(it.g); }); return seen.sort((a, b) => (GROUP_ORDER.indexOf(a) + 1 || 99) - (GROUP_ORDER.indexOf(b) + 1 || 99)); }
 const gid = g => 'g-' + String(g).toLowerCase().replace(/[^a-z0-9]+/g, '-');
-function priceLine(it){ const p = (it.v || []).map(v => Number(v[1])); return p.length === 1 ? rs(p[0]) : rs(Math.min(...p)) + ' <small>onwards</small>'; }
+function priceLine(it){ const p = (it.v || []).map(v => Number(v[1])); return p.length === 1 ? rs(p[0]) : '<small>from</small> ' + rs(Math.min(...p)); }
 function ctrl(it, small){
   const n = qtyOf(it.id), multi = (it.v || []).length > 1, out = it.a === false;
   if (out) return `<button class="add${small ? ' sm' : ''}" disabled>${small ? 'Sold out' : 'SOLD OUT'}</button>`;
   if (n && !multi){ const k = it.id + '|' + it.v[0][0]; return `<div class="step"><button data-k="${esc(k)}" data-d="-1" aria-label="Remove one">−</button><b>${n}</b><button data-k="${esc(k)}" data-d="1" aria-label="Add one">+</button></div>`; }
-  if (n) return `<div class="step"><button data-rm="${esc(it.id)}" aria-label="Remove one">−</button><b>${n}</b><button data-add="${esc(it.id)}" aria-label="Add another">+</button></div>` + (small ? '' : '<span class="cu">Customisable</span>');
-  return `<button class="add${small ? ' sm' : ''}" data-add="${esc(it.id)}">ADD</button>` + (multi && !small ? '<span class="cu">Customisable</span>' : '');
+  if (n) return `<div class="step"><button data-rm="${esc(it.id)}" aria-label="Remove one">−</button><b>${n}</b><button data-add="${esc(it.id)}" aria-label="Add another">+</button></div>`;
+  return `<button class="add${small ? ' sm' : ''}" data-add="${esc(it.id)}">ADD</button>`;
 }
 function picHTML(it){ const src = photo(it.n); return `<div class="pic">${src ? `<img src="${src}" alt="${esc(it.n)}" loading="lazy" width="124" height="116">` : `<span class="ph">SO</span>`}${it.a === false ? '<span class="soldout">SOLD OUT TODAY</span>' : ''}</div>`; }
 function dishHTML(it){
   const sub = it.d ? esc(it.d) : (it.v || []).length > 1 ? it.v.slice(0, 3).map(v => esc(vlNice(v[0])) + ' ' + rs(v[1])).join(' · ') + (it.v.length > 3 ? ' · more' : '') : '';
-  return `<div class="dish${it.a === false ? ' out' : ''}"><div class="di"><span>${vm}${SIG.includes(it.n) ? '<span class="best">★ Bestseller</span>' : ''}</span><div class="dn">${esc(it.n)}</div><div class="dp">${priceLine(it)}</div>${sub ? `<div class="dd">${sub}</div>` : ''}</div><div class="th">${picHTML(it)}<div class="aw" data-c="${esc(it.id)}">${ctrl(it)}</div></div></div>`;
+  const hasPic = !!photo(it.n);
+  return `<div class="dish${it.a === false ? ' out' : ''}${hasPic ? '' : ' np'}"><div class="di"><span>${vm}${SIG.includes(it.n) ? '<span class="best">★ Bestseller</span>' : ''}${!hasPic && it.a === false ? '<span class="best" style="color:#8A2418;background:#FDEDEA;border-color:#F3C6BE">Sold out today</span>' : ''}</span><div class="dn">${esc(it.n)}</div><div class="dp">${priceLine(it)}</div>${sub ? `<div class="dd">${sub}</div>` : ''}</div><div class="th">${hasPic ? picHTML(it) : ''}<div class="aw" data-c="${esc(it.id)}">${ctrl(it)}</div></div></div>`;
 }
 function renderMenu(){
   const s = q.trim().toLowerCase(); let h = '';
@@ -697,12 +708,12 @@ function renderCO(){
   const altPay = a => `<details class="alt"${payTry > 1 ? ' open' : ''}><summary>UPI app showing an error? Pay this way ›</summary><ol><li>Copy our UPI ID: <div class="upiid" style="justify-content:flex-start;margin:6px 0">${esc(UPI())}<button data-copy="${esc(UPI())}" data-paytry="1">Copy</button></div></li><li>Open Google Pay / PhonePe / Paytm → <b>Pay UPI ID</b> (or "To UPI ID")</li><li>Paste, check the name says <b>Secret Ovens / Paytm merchant</b>, enter exactly <b>${rs2(a)}</b> and pay</li><li>Come back here and tick <b>"I have paid"</b></li></ol>${window.SO_PAY_QR ? `<a class="ghost" href="${esc(window.SO_PAY_QR)}" download="Secret-Ovens-QR.jpg" data-paytry="1" style="margin-top:8px;font-size:13.5px;min-height:46px">⬇ Save QR — then scan it from gallery in your UPI app</a>` : ''}</details>`;
   if (payM === 'upi'){
     detail = `<div class="card"><h5>Pay ${rs2(amt)} by UPI</h5>
-      ${isIOS ? '<p class="tiny" style="margin:0 0 4px">Tap your UPI app — the amount is already filled in:</p>' + iosApps : `<a class="cta" href="${link}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L4 14h7l-1 7 9-11h-7z" fill="currentColor"/></svg><span>Pay ${rs2(amt)} now</span></a><p class="tiny" style="margin:8px 0 0;text-align:center">Opens Google Pay / PhonePe / Paytm with ${rs2(amt)} filled in</p>`}
+      ${isIOS ? `<p class="tiny" style="margin:0 0 4px">Tap your UPI app, then enter exactly <b>${rs2(amt)}</b>:</p>` + iosApps : `<a class="cta" href="${link}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L4 14h7l-1 7 9-11h-7z" fill="currentColor"/></svg><span>Open UPI app to pay</span></a><div class="amtbig">Enter exactly <b>${rs2(amt)}</b><button type="button" data-copy="${Number(amt).toFixed(2)}" data-paytry="1">Copy amount</button></div><p class="tiny" style="margin:8px 0 0;text-align:center">Opens Google Pay / PhonePe / Paytm with our UPI ID — type the amount above and pay</p>`}
       ${altPay(amt)}</div>`; }
   else if (payM === 'qr'){
     const qrInner = window.SO_PAY_QR ? `<img src="${esc(window.SO_PAY_QR)}" alt="Secret Ovens Paytm QR" class="payqr">` : `<div class="qrbox" id="qr"><span class="tiny">Loading QR…</span></div>`;
     detail = `<div class="card"><h5>Pay ${rs2(amt)} with our QR</h5>
-      <div class="qrw">${isAndroid ? `<a href="${link}" class="qrtap" aria-label="Tap to pay ${rs2(amt)}">${qrInner}<span class="qrhint">👆 Tap the QR to pay ${rs2(amt)}</span></a>` : qrInner}
+      <div class="qrw">${isAndroid ? `<a href="${link}" class="qrtap" aria-label="Tap to pay ${rs2(amt)}">${qrInner}<span class="qrhint">👆 Tap the QR to open your UPI app · enter ${rs2(amt)}</span></a>` : qrInner}
       <div style="margin-top:10px;font-size:15px">Amount: <b style="font-size:22px">${rs2(amt)}</b></div></div>
       ${isIOS ? '<p class="tiny" style="margin:10px 0 4px">On this iPhone, tap your UPI app to pay:</p>' + iosApps : ''}
       <p class="tiny" style="margin:10px 0 0;text-align:center">${isPhone ? 'Paying from another phone? Scan this QR and enter exactly ' + rs2(amt) + '.' : 'Scan with any UPI app on your phone and pay exactly ' + rs2(amt) + '.'}</p>${altPay(amt)}</div>`; }
@@ -711,7 +722,7 @@ function renderCO(){
   const manual = payM === 'upi' || payM === 'qr';
   const btn = manual ? `<span>Place order</span><span class="amt2">${rs2(amt)}</span>` : payM === 'cash' ? `<span>Place order · pay at counter</span><span class="amt2">${rs(amt)}</span>` : `<span>Pay ${rs(amt)} securely</span>`;
   p.innerHTML = head('Payment', 'Order ' + payId) + `<div class="pb">
-    <div class="payHead"><div><span>Amount</span><b>${rs2(amt)}</b><span>${lines().reduce((a, l) => a + l.q, 0)} items · ${mode === 'delivery' ? 'home delivery · ' + (dlv().km || '') + ' km' : mode === 'rider' ? 'your rider picks up' : 'takeaway — you collect'}</span></div><span class="lock"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Direct to restaurant</span></div>
+    <div class="payHead"><div><span>Amount</span><b>${rs2(amt)}</b><span>${(n => n + (n === 1 ? ' item' : ' items'))(lines().reduce((a, l) => a + l.q, 0))} · ${mode === 'delivery' ? 'home delivery · ' + (dlv().km || '') + ' km' : mode === 'rider' ? 'your rider picks up' : 'takeaway — you collect'}</span></div><span class="lock"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Direct to restaurant</span></div>
     ${M.length ? `<div class="card"><h5>How would you like to pay?</h5>${M.map(m => `<label class="radio"><input type="radio" name="pay" value="${m[0]}"${m[0] === payM ? ' checked' : ''}><span style="display:flex;gap:10px;align-items:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--em);flex:none">${ico[m[3]]}</svg><span>${m[1]}<small class="tiny" style="display:block;font-weight:600">${m[2]}</small></span></span></label>`).join('')}
       <p class="tiny" style="margin:6px 0 10px">All orders are paid in advance — the kitchen starts only after payment, so your food is fresh and ready on time. ${mode === 'delivery' ? 'Please keep your phone on for our delivery partner.' : 'Please collect within 60 minutes of the ready time — food not collected cannot be refunded.'}</p></div>` : '<div class="errbox">Online payment is not available right now. Please call us.</div>'}
     ${manual ? `<div class="fee" style="margin:12px 0 0"><b>Please pay exactly ${rs2(amt)}</b> — the extra ${Math.round((amt - grand()) * 100)} paise is your order's match code, so we find your payment in seconds.</div>` : ''}
@@ -737,7 +748,8 @@ async function rzpPay(r, body){
 }
 /* The link copies our Paytm QR exactly (same name and note) and only adds the amount — UPI apps trust that more than a link with a new name. */
 function upiLink(amt, id){ const base = String(window.SO_UPI_LINK || '').startsWith('upi://pay?') && window.SO_UPI_LINK.includes(UPI()) ? window.SO_UPI_LINK : 'upi://pay?pa=' + encodeURIComponent(UPI()) + '&pn=' + encodeURIComponent(cfg.payee || 'Secret Ovens');
-  return base + '&am=' + Number(amt).toFixed(2) + '&cu=INR'; }
+  /* no amount in the link: UPI apps block website links that carry an amount to a merchant; the same link as our QR works like scanning */
+  return base; }
 function drawQR(link){ const el = $('qr'); if (!el) return; const sv = $('saveQr');
   if (window.SO_PAY_QR){ el.innerHTML = `<img src="${esc(window.SO_PAY_QR)}" alt="Secret Ovens UPI QR" style="width:100%;height:100%;object-fit:contain">`; if (sv) sv.href = window.SO_PAY_QR; return; }
   const go = () => { try{ const qr = qrcode(0, 'M'); qr.addData(link); qr.make(); el.innerHTML = qr.createSvgTag({cellSize:6, margin:0, scalable:true}); if (sv) sv.href = qr.createDataURL(10, 4); }catch(e){ el.innerHTML = '<span class="tiny">QR not available — use the UPI ID below</span>'; } };
