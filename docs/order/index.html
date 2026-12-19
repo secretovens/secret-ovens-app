@@ -99,6 +99,14 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .dinfo.ok{background:var(--soft);color:var(--em)}.dinfo.bad{background:#FDEDEA;color:#8A2418}.dinfo.wait{background:#FFF7E3;color:#6B4D0B}
 .dinfo b{font-size:16px;white-space:nowrap}
 .leaflet-container{font:inherit}
+.codec{display:flex;flex-direction:column;gap:6px;border:2px dashed var(--gold);background:#FFFCF2}
+.codec div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.codec span{font-weight:800;font-size:14px;color:#6B4D0B;text-transform:uppercase;letter-spacing:1px}
+.codec b{font-size:34px;letter-spacing:8px;font-weight:800;color:var(--em);font-variant-numeric:tabular-nums}
+.codec p{margin:0;font-size:13px;color:var(--mute)}
+.pv{margin:14px 2px 0;font-size:12.5px;color:var(--mute);line-height:1.5}.pv a{color:var(--em);font-weight:700}
+.offer{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:13.5px;font-weight:600;line-height:1.4;cursor:pointer}
+.offer input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--ok)}
 .mlock{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--soft);border:1.5px solid #CFE3D6;margin-bottom:12px}
 .mlock .mi{width:40px;height:40px;border-radius:12px;background:var(--em);color:var(--goldl);display:grid;place-items:center;flex:none}
 .mlock .mi svg{width:22px;height:22px}
@@ -458,6 +466,11 @@ function dlv(){ if (!pinSet || !addr.lat || !dlvOn()) return {set:false}; const 
 const feeNow = () => { if (mode !== 'delivery') return 0; const d = dlv(); return d.set && !d.far ? d.fee : 0; };
 const packNow = () => mode === 'delivery' ? Math.max(0, Math.round(Number(DLV().pack) || 0)) : 0;
 const grand = () => subT() + feeNow() + packNow();
+/* direct UPI/QR: 11–49 paise added so every order has its own amount to find in Paytm (e.g. ₹296.37) */
+const paiseOf = id => 11 + [...String(id || '')].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 39;
+const manualPay = () => payM === 'upi' || payM === 'qr';
+const payNow = () => manualPay() && payId ? +(grand() + paiseOf(payId) / 100).toFixed(2) : grand();
+const rs2 = v => '₹' + (Number.isInteger(v) ? v : Number(v).toFixed(2));
 function feeWhy(km){ const D = DLV(), bk = Number(D.baseKm) || 2, bf = Number(D.baseFee) || 0, pk = Number(D.perKm) || 0, x = Math.max(0, Math.ceil(km - bk));
   return x ? `${rs(bf)} for the first ${bk} km + ${x} km × ${rs(pk)} = <b>${rs(bf + x * pk)}</b>` : `Within ${bk} km — flat <b>${rs(bf)}</b>`; }
 const travelMin = km => Math.round(5 + km * (Number(DLV().minsPerKm) || 4));
@@ -646,8 +659,9 @@ function renderCO(){
       ${!canOrder() ? `<div class="errbox">${!API && !DEMO ? 'Online ordering is opening soon. You can send this order on WhatsApp instead.' : paused ? 'Our kitchen is full — app orders are paused for a little while.' : 'We are not taking app orders right now.'}</div>` : ''}
       ${outs.length ? '<div class="errbox">Some items are sold out today. Please remove them to continue.</div>' : ''}
       ${min && s < min ? `<div class="errbox">Minimum order is ${rs(min)}. Add ${rs(min - s)} more.</div>` : ''}
+      ${grand() > (Number(cfg.maxOrder) || 3000) ? `<div class="errbox">For orders above ${rs(Number(cfg.maxOrder) || 3000)} please call us on ${cfg.phone || REST.phone} — we'll prepare it specially.</div>` : ''}
       ${dMinBad() ? `<div class="errbox">Minimum order for home delivery is ${rs(DLV().minOrder)}. Add ${rs(DLV().minOrder - s)} more, or choose Takeaway.</div>` : ''}
-      </div><div class="foot">${canOrder() ? `<button class="cta em" id="toDetails" ${outs.length || (min && s < min) || dMinBad() ? 'disabled' : ''}><span>Continue</span><span class="amt2">${rs(grand())}</span></button>` : `<a class="cta" href="${waLink()}" target="_blank" rel="noopener">Send order on WhatsApp</a>`}</div>`;
+      </div><div class="foot">${canOrder() ? `<button class="cta em" id="toDetails" ${outs.length || (min && s < min) || dMinBad() || grand() > (Number(cfg.maxOrder) || 3000) ? 'disabled' : ''}><span>Continue</span><span class="amt2">${rs(grand())}</span></button>` : `<a class="cta" href="${waLink()}" target="_blank" rel="noopener">Send order on WhatsApp</a>`}</div>`;
     return;
   }
   if (step === 2){
@@ -666,7 +680,8 @@ function renderCO(){
       <div class="card"><h5>Contact</h5><label class="f" for="cn" style="margin-top:0">Your name</label><input class="in" id="cn" autocomplete="name" maxlength="40" value="${esc(cust.n || '')}" placeholder="Full name"><div class="err" id="en"></div>
       <label class="f" for="cp">Mobile number</label><input class="in" id="cp" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number" value="${esc(cust.p || '')}"><div class="err" id="ep"></div>
       <label class="f" for="cnote">Note for the kitchen <span class="tiny">(optional)</span></label><input class="in" id="cnote" maxlength="120" placeholder="e.g. less spicy, extra onion on the side" value="${esc(cust.note || '')}"></div>
-      <p class="tiny" style="margin:12px 4px 0">We use your number only to call you about this order.</p>
+      <label class="offer"><input type="checkbox" id="coffers"${cust.offers ? ' checked' : ''}><span>Send me Secret Ovens offers on WhatsApp <span class="tiny">(optional — stop any time)</span></span></label>
+      <p class="pv">We use your name, mobile${mode === 'delivery' ? ', address and pin' : ''} only to make and deliver this order${mode === 'delivery' ? ' — our delivery partner sees your name, mobile and address' : ''}. Addresses are deleted after 90 days. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <button type="button" class="cp" id="forgetMe" style="padding:0">Forget my details on this phone</button></p>
       ${mode === 'delivery' ? `<div class="card"><h5>Bill</h5><div id="dbill">${billRows()}</div></div>` : ''}
       </div><div class="foot"><button class="cta em" id="toPay"><span>Choose payment</span><span class="amt2" id="payAmt">${rs(grand())}</span></button></div>`;
     if (mode === 'delivery') setTimeout(initMap, 30);
@@ -675,31 +690,32 @@ function renderCO(){
   /* step 3: payment */
   const M = payMethods(); if (!M.find(m => m[0] === payM)) payM = M.length ? M[0][0] : null;
   if (!payId){ const t = ist(); payId = 'SO' + t.dd + t.mm + String(Math.floor(1000 + Math.random() * 9000)); }
-  const amt = grand(), ico = {upi:'<rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 7l-3 5h3l-2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', qr:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3z" fill="currentColor"/>',card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 10h19" stroke="currentColor" stroke-width="2.4"/>', cash:'<rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>'};
+  const amt = payNow(), ico = {upi:'<rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 7l-3 5h3l-2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', qr:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3z" fill="currentColor"/>',card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 10h19" stroke="currentColor" stroke-width="2.4"/>', cash:'<rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>'};
   let detail = '';
   const link = upiLink(amt, payId), tail = link.slice('upi://pay?'.length);
   const iosApps = `<div class="apps"><a class="app" href="gpay://upi/pay?${tail}"><i style="background:#4285F4">G</i>Google Pay</a><a class="app" href="phonepe://pay?${tail}"><i style="background:#5F259F">Pe</i>PhonePe</a><a class="app" href="paytmmp://pay?${tail}"><i style="background:#00B9F1">P</i>Paytm</a></div>`;
-  const altPay = a => `<details class="alt"${payTry > 1 ? ' open' : ''}><summary>UPI app showing an error? Pay this way ›</summary><ol><li>Copy our UPI ID: <div class="upiid" style="justify-content:flex-start;margin:6px 0">${esc(UPI())}<button data-copy="${esc(UPI())}" data-paytry="1">Copy</button></div></li><li>Open Google Pay / PhonePe / Paytm → <b>Pay UPI ID</b> (or "To UPI ID")</li><li>Paste, check the name says <b>Secret Ovens / Paytm merchant</b>, enter <b>${rs(a)}</b> and pay</li><li>Come back here and tick <b>"I have paid"</b></li></ol>${window.SO_PAY_QR ? `<a class="ghost" href="${esc(window.SO_PAY_QR)}" download="Secret-Ovens-QR.jpg" data-paytry="1" style="margin-top:8px;font-size:13.5px;min-height:46px">⬇ Save QR — then scan it from gallery in your UPI app</a>` : ''}</details>`;
+  const altPay = a => `<details class="alt"${payTry > 1 ? ' open' : ''}><summary>UPI app showing an error? Pay this way ›</summary><ol><li>Copy our UPI ID: <div class="upiid" style="justify-content:flex-start;margin:6px 0">${esc(UPI())}<button data-copy="${esc(UPI())}" data-paytry="1">Copy</button></div></li><li>Open Google Pay / PhonePe / Paytm → <b>Pay UPI ID</b> (or "To UPI ID")</li><li>Paste, check the name says <b>Secret Ovens / Paytm merchant</b>, enter exactly <b>${rs2(a)}</b> and pay</li><li>Come back here and tick <b>"I have paid"</b></li></ol>${window.SO_PAY_QR ? `<a class="ghost" href="${esc(window.SO_PAY_QR)}" download="Secret-Ovens-QR.jpg" data-paytry="1" style="margin-top:8px;font-size:13.5px;min-height:46px">⬇ Save QR — then scan it from gallery in your UPI app</a>` : ''}</details>`;
   if (payM === 'upi'){
-    detail = `<div class="card"><h5>Pay ${rs(amt)} by UPI</h5>
-      ${isIOS ? '<p class="tiny" style="margin:0 0 4px">Tap your UPI app — the amount is already filled in:</p>' + iosApps : `<a class="cta" href="${link}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L4 14h7l-1 7 9-11h-7z" fill="currentColor"/></svg><span>Pay ${rs(amt)} now</span></a><p class="tiny" style="margin:8px 0 0;text-align:center">Opens Google Pay / PhonePe / Paytm with ${rs(amt)} filled in</p>`}
+    detail = `<div class="card"><h5>Pay ${rs2(amt)} by UPI</h5>
+      ${isIOS ? '<p class="tiny" style="margin:0 0 4px">Tap your UPI app — the amount is already filled in:</p>' + iosApps : `<a class="cta" href="${link}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L4 14h7l-1 7 9-11h-7z" fill="currentColor"/></svg><span>Pay ${rs2(amt)} now</span></a><p class="tiny" style="margin:8px 0 0;text-align:center">Opens Google Pay / PhonePe / Paytm with ${rs2(amt)} filled in</p>`}
       ${altPay(amt)}</div>`; }
   else if (payM === 'qr'){
     const qrInner = window.SO_PAY_QR ? `<img src="${esc(window.SO_PAY_QR)}" alt="Secret Ovens Paytm QR" class="payqr">` : `<div class="qrbox" id="qr"><span class="tiny">Loading QR…</span></div>`;
-    detail = `<div class="card"><h5>Pay ${rs(amt)} with our QR</h5>
-      <div class="qrw">${isAndroid ? `<a href="${link}" class="qrtap" aria-label="Tap to pay ${rs(amt)}">${qrInner}<span class="qrhint">👆 Tap the QR to pay ${rs(amt)}</span></a>` : qrInner}
-      <div style="margin-top:10px;font-size:15px">Amount: <b style="font-size:22px">${rs(amt)}</b></div></div>
+    detail = `<div class="card"><h5>Pay ${rs2(amt)} with our QR</h5>
+      <div class="qrw">${isAndroid ? `<a href="${link}" class="qrtap" aria-label="Tap to pay ${rs2(amt)}">${qrInner}<span class="qrhint">👆 Tap the QR to pay ${rs2(amt)}</span></a>` : qrInner}
+      <div style="margin-top:10px;font-size:15px">Amount: <b style="font-size:22px">${rs2(amt)}</b></div></div>
       ${isIOS ? '<p class="tiny" style="margin:10px 0 4px">On this iPhone, tap your UPI app to pay:</p>' + iosApps : ''}
-      <p class="tiny" style="margin:10px 0 0;text-align:center">${isPhone ? 'Paying from another phone? Scan this QR and enter ' + rs(amt) + '.' : 'Scan with any UPI app on your phone and pay ' + rs(amt) + '.'}</p>${altPay(amt)}</div>`; }
+      <p class="tiny" style="margin:10px 0 0;text-align:center">${isPhone ? 'Paying from another phone? Scan this QR and enter exactly ' + rs2(amt) + '.' : 'Scan with any UPI app on your phone and pay exactly ' + rs2(amt) + '.'}</p>${altPay(amt)}</div>`; }
   else if (payM === 'cash') detail = `<div class="card"><h5>💵 Pay when you collect</h5><p class="tiny" style="margin:0;font-size:14px">Pay <b>${rs(amt)}</b> at the counter in cash or UPI when you pick up. Please collect within 30 minutes of the ready time.</p><ol class="howpay"><li>We accept your order (usually within 2 minutes)</li><li>You see the ready time and we tell you when to leave</li><li>Say order no. <b>${payId}</b> at the counter, pay and collect</li></ol></div>`;
   else if (payM) detail = `<div class="card"><h5>🔒 Secure payment by Razorpay</h5><p class="tiny" style="margin:0;font-size:14px">${payM === 'rzp_card' ? 'Pay with any Visa, Mastercard or RuPay credit or debit card.' : 'Pay with any UPI app.'} Your payment is confirmed instantly — the kitchen starts as soon as we accept.</p></div>`;
   const manual = payM === 'upi' || payM === 'qr';
-  const btn = manual ? `<span>Place order</span><span class="amt2">${rs(amt)}</span>` : payM === 'cash' ? `<span>Place order · pay at counter</span><span class="amt2">${rs(amt)}</span>` : `<span>Pay ${rs(amt)} securely</span>`;
+  const btn = manual ? `<span>Place order</span><span class="amt2">${rs2(amt)}</span>` : payM === 'cash' ? `<span>Place order · pay at counter</span><span class="amt2">${rs(amt)}</span>` : `<span>Pay ${rs(amt)} securely</span>`;
   p.innerHTML = head('Payment', 'Order ' + payId) + `<div class="pb">
-    <div class="payHead"><div><span>Amount</span><b>${rs(amt)}</b><span>${lines().reduce((a, l) => a + l.q, 0)} items · ${mode === 'delivery' ? 'home delivery · ' + (dlv().km || '') + ' km' : mode === 'rider' ? 'your rider picks up' : 'takeaway — you collect'}</span></div><span class="lock"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Direct to restaurant</span></div>
+    <div class="payHead"><div><span>Amount</span><b>${rs2(amt)}</b><span>${lines().reduce((a, l) => a + l.q, 0)} items · ${mode === 'delivery' ? 'home delivery · ' + (dlv().km || '') + ' km' : mode === 'rider' ? 'your rider picks up' : 'takeaway — you collect'}</span></div><span class="lock"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Direct to restaurant</span></div>
     ${M.length ? `<div class="card"><h5>How would you like to pay?</h5>${M.map(m => `<label class="radio"><input type="radio" name="pay" value="${m[0]}"${m[0] === payM ? ' checked' : ''}><span style="display:flex;gap:10px;align-items:center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--em);flex:none">${ico[m[3]]}</svg><span>${m[1]}<small class="tiny" style="display:block;font-weight:600">${m[2]}</small></span></span></label>`).join('')}
-      <p class="tiny" style="margin:6px 0 10px">All orders are paid in advance — the kitchen starts only after payment, so your food is fresh and ready on time.</p></div>` : '<div class="errbox">Online payment is not available right now. Please call us.</div>'}
-    ${detail}${manual ? `<label class="paidck"><input type="checkbox" id="paidOk"${paidOk ? ' checked' : ''}><span>I have paid ${rs(amt)} to Secret Ovens<small>We match your payment in our Paytm before cooking. Unpaid orders are not cooked and get cancelled.</small></span></label>` : ''}${coErr ? `<div class="errbox">${esc(coErr)}</div>` : ''}
+      <p class="tiny" style="margin:6px 0 10px">All orders are paid in advance — the kitchen starts only after payment, so your food is fresh and ready on time. ${mode === 'delivery' ? 'Please keep your phone on for our delivery partner.' : 'Please collect within 60 minutes of the ready time — food not collected cannot be refunded.'}</p></div>` : '<div class="errbox">Online payment is not available right now. Please call us.</div>'}
+    ${manual ? `<div class="fee" style="margin:12px 0 0"><b>Please pay exactly ${rs2(amt)}</b> — the extra ${Math.round((amt - grand()) * 100)} paise is your order's match code, so we find your payment in seconds.</div>` : ''}
+    ${detail}${manual ? `<label class="paidck"><input type="checkbox" id="paidOk"${paidOk ? ' checked' : ''}><span>I have paid ${rs2(amt)} to Secret Ovens<small>We match your payment in our Paytm before cooking. Unpaid orders cancel by themselves after ${Number(cfg.payWait) || 20} minutes.</small></span></label>` : ''}${coErr ? `<div class="errbox">${esc(coErr)}</div>` : ''}
     </div><div class="foot"><button class="cta" id="place" ${placing || !payM || (manual && !paidOk) ? 'disabled' : ''}>${placing ? '<span>Please wait…</span>' : btn}</button></div>`;
   if (payM === 'qr' && !window.SO_PAY_QR) drawQR(upiLink(amt, payId));
 }
@@ -728,10 +744,11 @@ function drawQR(link){ const el = $('qr'); if (!el) return; const sv = $('saveQr
   if (window.qrcode) go(); else { let n = 0; const t = setInterval(() => { if (window.qrcode || ++n > 30){ clearInterval(t); go(); } }, 200); } }
 function waLink(){ const L = lines(), s = subT(); const msg = `*Order for Secret Ovens*\n${mode === 'rider' ? 'My rider will pick up' : 'I will pick up'}\n\n` + L.map(l => `• ${l.q} × ${l.it.n}${l.vl ? ' (' + vlNice(l.vl) + ')' : ''} = ${rs(l.amt)}${l.note ? ' [' + l.note + ']' : ''}`).join('\n') + `\n\n*Total: ${rs(s)}*` + (cust.n ? `\nName: ${cust.n}` : '');
   return 'https://wa.me/91' + REST.phone + '?text=' + encodeURIComponent(msg); }
-function keep(){ if ($('cn')) cust.n = $('cn').value.trim(); if ($('cp')) cust.p = $('cp').value.replace(/\D/g, ''); if ($('cnote')) cust.note = $('cnote').value.trim();
+function keep(){ if ($('coffers')) cust.offers = $('coffers').checked; if ($('cn')) cust.n = $('cn').value.trim(); if ($('cp')) cust.p = $('cp').value.replace(/\D/g, ''); if ($('cnote')) cust.note = $('cnote').value.trim();
   if ($('ah')){ addr.house = $('ah').value.trim(); addr.area = $('aa').value.trim(); addr.landmark = $('al').value.trim(); store.set('so_addr', addr); } }
 function validDetails(){ keep(); let bad = false; const se = (id, m) => { if ($(id)) $(id).textContent = m; if (m) bad = true; };
   se('en', /^[\p{L} .'-]{2,40}$/u.test(cust.n || '') ? '' : 'Please enter your name (letters only)'); se('ep', /^[6-9]\d{9}$/.test(cust.p || '') ? '' : 'Enter a valid 10-digit mobile number');
+  if (/[<>]|https?:|www\./i.test([cust.note, addr.house, addr.area, addr.landmark].join(' '))){ bad = true; toast('Please don\'t put links or < > symbols in the address or note'); }
   if (mode === 'delivery'){ const d = dlv();
     se('eah', /[\p{L}\d]/u.test(addr.house || '') ? '' : 'Enter your house / flat number'); se('eaa', (addr.area || '').replace(/[^\p{L}\d]/gu, '').length >= 3 ? '' : 'Enter your street / area');
     if (!d.set){ bad = true; dinfoUI('Please set your location — move the map to your house, or tap “Use my current location”.', 'bad'); }
@@ -747,7 +764,7 @@ async function place(){
   const pay = payM === 'cash' ? 'cash' : (payM === 'upi' || payM === 'qr') ? 'upi' : 'rzp';
 
   const dd = dlv(); if (mode === 'delivery' && (!dd.set || dd.far)){ placing = false; step = 2; renderCO(); return; }
-  const body = {a:'order', pay, id:payId, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:grand(),
+  const body = {a:'order', pay, id:payId, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:payNow(), offers:!!cust.offers,
     ...(mode === 'delivery' ? {lat:+(+addr.lat).toFixed(6), lng:+(+addr.lng).toFixed(6), addr:{house:addr.house || '', area:addr.area || '', landmark:addr.landmark || ''}} : {}),
     items:L.map(l => ({id:l.it.id, n:l.it.n, vl:l.vl, q:l.q, note:l.note}))};
   try{
@@ -761,7 +778,7 @@ async function place(){
       if (['details', 'addr', 'loc', 'far', 'mode'].includes(r.error)){ step = 2; }
       placing = false; renderCO(); return;
     }
-    active = {id:r.id, t:r.t, at:Date.now(), total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', name:cust.n, items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))};
+    active = {id:r.id, t:r.t, at:Date.now(), total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', name:cust.n, items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))};
     store.set('so_active', active); const hist = store.get('so_hist') || []; hist.unshift({id:r.id, t:r.t, at:Date.now(), total:r.total}); store.set('so_hist', hist.slice(0, 10));
     cart = {}; save(); payId = null; placing = false; step = 1; closeSheet('coSheet'); refresh(); openTrack();
   }catch(e){ placing = false; coErr = 'No internet? Your order was not sent. Check your connection and press the button again — you will NOT be charged twice for pressing it.'; renderCO(); }
@@ -775,7 +792,7 @@ function trackBar(){
   const b = $('trackBar'); if (!active){ b.classList.add('hide'); return; }
   b.classList.remove('hide'); const o = last || {st:'new'};
   $('tbT').textContent = 'Order #' + active.id;
-  $('tbS').textContent = o.st === 'new' ? (active.pay === 'upi' || active.pay === 'qr' ? 'Checking your payment…' : 'Waiting for the restaurant to confirm') : o.st === 'accepted' ? (active.mode === 'delivery' ? 'Cooking · at your door ' + (o.ready ? '~' + clock(o.ready + travelMin(active.km || 0) * 60000) : 'soon') : 'Cooking · ready ' + (o.ready ? 'at ' + clock(o.ready) : 'soon')) : o.st === 'ready' ? (active.mode === 'delivery' ? 'Packed — leaving soon' : active.mode === 'rider' ? 'Ready! Send your rider' : 'Ready! Come and collect') : o.st === 'out' ? 'On the way to you 🛵' : o.st === 'done' ? (active.mode === 'delivery' ? 'Delivered · enjoy!' : 'Picked up · enjoy!') : o.st === 'rejected' ? 'Not accepted — tap for details' : o.st === 'cancelled' ? 'Cancelled — tap for details' : o.st === 'unpaid' ? 'Payment not completed' : '';
+  $('tbS').textContent = o.st === 'expired' ? 'Payment not received — cancelled' : o.st === 'new' ? (active.pay === 'upi' || active.pay === 'qr' ? 'Checking your payment…' : 'Waiting for the restaurant to confirm') : o.st === 'accepted' ? (active.mode === 'delivery' ? 'Cooking · at your door ' + (o.ready ? '~' + clock(o.ready + travelMin(active.km || 0) * 60000) : 'soon') : 'Cooking · ready ' + (o.ready ? 'at ' + clock(o.ready) : 'soon')) : o.st === 'ready' ? (active.mode === 'delivery' ? 'Packed — leaving soon' : active.mode === 'rider' ? 'Ready! Send your rider' : 'Ready! Come and collect') : o.st === 'out' ? 'On the way to you 🛵' : o.st === 'done' ? (active.mode === 'delivery' ? 'Delivered · enjoy!' : 'Picked up · enjoy!') : o.st === 'rejected' ? 'Not accepted — tap for details' : o.st === 'cancelled' ? 'Cancelled — tap for details' : o.st === 'unpaid' ? 'Payment not completed' : '';
 }
 async function poll(){
   clearTimeout(trackT); if (!active) return;
@@ -785,7 +802,7 @@ async function poll(){
     if (o){ const changed = !last || last.st !== o.st; last = o; if (changed) notifyChange(o); }
   }catch(e){}
   trackBar(); if ($('trSheet').classList.contains('on')) drawTrack();
-  if (last && ['done', 'rejected', 'cancelled'].includes(last.st) && Date.now() - (last.stAt || Date.now()) > 3 * 3600000){ finishTrack(); return; }
+  if (last && ['done', 'rejected', 'cancelled', 'expired'].includes(last.st) && Date.now() - (last.stAt || Date.now()) > 3 * 3600000){ finishTrack(); return; }
   trackT = setTimeout(poll, document.hidden ? 30000 : (last && last.st === 'new' ? 8000 : 15000));
 }
 async function custCancel(btn){
@@ -808,7 +825,7 @@ function notifyChange(o){
   if (o.st === 'accepted') alertUser('Order confirmed ✓', 'Ready at ' + (o.ready ? clock(o.ready) : 'soon') + ' · Secret Ovens');
   if (o.st === 'out') alertUser('On the way 🛵', 'Your Secret Ovens order has left the kitchen.');
   if (o.st === 'ready' && active.mode !== 'delivery') alertUser('Your food is ready! 🎉', active.mode === 'rider' ? 'Send your rider to Secret Ovens now.' : 'Come and pick it up from Secret Ovens.');
-  if (o.st === 'rejected' || o.st === 'cancelled') alertUser('About your Secret Ovens order', o.reason || 'Please call us');
+  if (o.st === 'rejected' || o.st === 'cancelled' || o.st === 'expired') alertUser('About your Secret Ovens order', o.reason || 'Please call us');
 }
 function riderLinks(){
   const lat = cfg.lat, lng = cfg.lng, web = {rapido:'https://www.rapido.bike/', porter:'https://porter.in/', uber:'https://m.uber.com/ul/?action=setPickup' + (lat && lng ? '&pickup[latitude]=' + lat + '&pickup[longitude]=' + lng + '&pickup[nickname]=Secret%20Ovens&pickup[formatted_address]=' + encodeURIComponent(cfg.address || REST.address) : '')};
@@ -818,10 +835,10 @@ function riderLinks(){
   return {rapido:intent('com.rapido.passenger', web.rapido), uber:web.uber, ola, porter:intent('com.theporter.android.customerapp', web.porter), pre:!!(lat && lng)};
 }
 function mapsLink(){ return cfg.maps || (cfg.lat && cfg.lng ? 'https://www.google.com/maps/search/?api=1&query=' + cfg.lat + ',' + cfg.lng : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Secret Ovens SC-43 Shastri Nagar Ghaziabad')); }
-function riderText(){ return `Pickup from: Secret Ovens, ${cfg.address || REST.address}\nOrder no: ${active.id} (name: ${active.name || ''})\nRestaurant phone: ${cfg.phone || REST.phone}\nMap: ${mapsLink()}`; }
+function riderText(){ return `Pickup from: Secret Ovens, ${cfg.address || REST.address}\nOrder no: ${active.id} (name: ${active.name || ''})${active.code ? '\nPickup code: ' + active.code : ''}\nRestaurant phone: ${cfg.phone || REST.phone}\nMap: ${mapsLink()}`; }
 function drawTrack(){
   if (!active) return; const o = last || {st:'new'}, now = Date.now(), p = $('trPanel'), R = active.mode === 'rider', DL = active.mode === 'delivery', STEPS = DL ? STEPS_D : STEPS_P;
-  const stI = Math.max(0, DL && o.st === 'ready' ? 1 : STEPS.findIndex(s => s[0] === o.st)), bad = o.st === 'rejected' || o.st === 'cancelled' || o.st === 'unpaid';
+  const stI = Math.max(0, DL && o.st === 'ready' ? 1 : STEPS.findIndex(s => s[0] === o.st)), bad = o.st === 'rejected' || o.st === 'cancelled' || o.st === 'unpaid' || o.st === 'expired';
   const left = o.ready ? Math.max(0, Math.ceil((o.ready - now) / 60000)) : null, total = (o.prep || active.prep || 30), frac = left == null ? 0 : Math.min(1, Math.max(0, 1 - left / total));
   const goTime = o.st === 'ready' || (o.st === 'accepted' && left != null && left <= 10);
   if (!DL && o.st === 'accepted' && left != null && left <= 10){ const k = active.id + ':go'; if (!alerted[k]){ alerted[k] = 1; store.set('so_alerted', alerted); alertUser(R ? 'Book your rider now 🛵' : 'Time to leave 🛍', 'Your food will be ready at ' + clock(o.ready) + '.'); } }
@@ -834,7 +851,7 @@ function drawTrack(){
   else if (o.st === 'out') hero = `<div class="tick" style="background:radial-gradient(circle at 30% 30%,#2F8BD8,#155A9A)"><svg width="44" height="44" viewBox="0 0 24 24"><circle cx="6" cy="17" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><circle cx="18" cy="17" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>On the way to you 🛵</h4><p>Arriving around <b>${clock((o.stAt || now) + travelMin(active.km || 0) * 60000)}</b>. Please keep your phone close.</p>`;
   else if (o.st === 'ready') hero = `<div class="tick"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>Your food is ready!</h4><p>${R ? 'Send your rider to Secret Ovens now. They should say order no. <b>' + esc(active.id) + '</b>.' : 'Come and collect it — say order no. <b>' + esc(active.id) + '</b> at the counter' + (active.pay === 'cash' ? ' and pay <b>' + rs(o.total || active.total) + '</b>.' : '.')}</p>`;
   else if (o.st === 'done') hero = `<div class="tick"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>${DL ? 'Delivered — enjoy your meal!' : 'Picked up — enjoy your meal!'}</h4><p>Thank you for ordering direct. Good Food, Good Mood 😊</p>`;
-  else hero = `<div class="tick bad"><svg width="40" height="40" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div><h4>${o.st === 'cancelled' ? 'Order cancelled' : 'We couldn\'t accept this order'}</h4><p>${esc(o.reason || 'Sorry about this.')}${/refund/i.test(o.reason || '') || active.pay === 'cash' ? '' : ' If you already paid, call us and we\'ll return your money.'}</p><a class="cta" href="tel:+91${cfg.phone || REST.phone}" style="max-width:320px;margin:14px auto 0">📞 Call ${cfg.phone || REST.phone}</a>`;
+  else hero = `<div class="tick bad"><svg width="40" height="40" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div><h4>${o.st === 'expired' ? 'Payment not received' : o.st === 'cancelled' ? 'Order cancelled' : 'We couldn\'t accept this order'}</h4><p>${o.st === 'expired' ? 'We did not get your payment in time, so this order was cancelled and nothing was cooked.' : esc(o.reason || 'Sorry about this.')}${/refund/i.test(o.reason || '') || active.pay === 'cash' ? '' : ' If you already paid, call us and we\'ll return your money.'}</p><a class="cta" href="tel:+91${cfg.phone || REST.phone}" style="max-width:320px;margin:14px auto 0">📞 Call ${cfg.phone || REST.phone}</a>`;
   const RL = riderLinks();
   const rider = bad || o.st === 'done' ? '' : DL ? `<div class="card"><h5>🏠 Delivering to</h5><p style="margin:0;font-size:14.5px;font-weight:600;line-height:1.4">${esc(active.addr || '')}</p><p class="tiny" style="margin:6px 0 0">${esc(active.km || '')} km from Secret Ovens · delivery fee ${rs(active.fee || 0)} paid</p><a class="ghost" href="tel:+91${esc(cfg.phone || REST.phone)}">📞 Call the restaurant</a></div>` : R ? `<div class="card rider ${goTime ? 'go' : ''}"><h5>🛵 Your rider${goTime ? '<span class="pill">BOOK NOW</span>' : ''}</h5>
       <p class="tiny" style="margin:0;font-size:13.5px">${o.st === 'new' ? 'Wait until we confirm your order. Then book a parcel / bike delivery (Rapido, Uber, Ola or Porter) with <b>pickup at Secret Ovens</b> and <b>drop at your home</b>.' : goTime ? '<b style="color:#8A4B0E">Book your rider now</b> — set pickup at Secret Ovens and drop at your home. Share the pickup details below with the rider.' : 'Book your rider when <b>10 minutes</b> are left' + (left != null && o.ready ? ' — around <b>' + clock(o.ready - 10 * 60000) + '</b>' : '') + '. We\'ll remind you.'}</p>
@@ -846,7 +863,7 @@ function drawTrack(){
   const items = (o.items && o.items.length ? o.items : active.items) || [];
   p.innerHTML = `<div class="ph2"><button class="ic" data-close="trSheet" aria-label="Close">${icX}</button><h4>Order #${esc(active.id)}<small>${DL ? 'Home delivery' : R ? 'Your rider picks up' : 'Takeaway'} · ${rs(o.total || active.total)} ${active.pay === 'cash' ? 'to pay at counter' : active.pay === 'upi' ? 'paid by UPI' : 'paid online'}</small></h4></div>
     <div class="pb"><div class="trk">${hero}<div><span class="oid">#${esc(active.id)} <button class="cp" data-copy="${esc(active.id)}">Copy</button></span></div></div>
-    ${tl}${rider}
+    ${tl}${!bad && active.code && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code)}</b></div><p>${DL ? 'Tell this code to our delivery partner when he hands you the food.' : R ? 'Share this code with your rider — the counter gives the food only against this code.' : 'Say this code at the counter to collect your food.'} Keep it private.</p></div>` : ''}${rider}
     ${!bad && o.st !== 'done' && !DL ? `<div class="card"><h5>📍 Pickup address</h5>
       <div class="kv"><span><b>Secret Ovens</b><small>${esc(cfg.address || REST.address)}</small></span><button class="cp" data-copy="${esc('Secret Ovens, ' + (cfg.address || REST.address))}">Copy</button></div>
       <div class="kv"><span>Restaurant phone<small>${esc(cfg.phone || REST.phone)}</small></span><a class="cp" href="tel:+91${esc(cfg.phone || REST.phone)}">Call</a></div>
@@ -897,6 +914,7 @@ document.addEventListener('click', e => {
   if (b.id === 'toPay'){ if (validDetails()){ step = 3; coErr = ''; paidOk = false; renderCO(); $('coPanel').scrollTop = 0; } return; }
   if (b.id === 'place'){ if ((payM === 'upi' || payM === 'qr') && !paidOk){ toast('Please pay first, then tick "I have paid"'); return; } place(); return; }
   if (b.id === 'useLoc'){ useLoc(b); return; }
+  if (b.id === 'forgetMe'){ if (!confirm('Remove your saved name, mobile and address from this phone?')) return; ['so_cust', 'so_addr'].forEach(k => { try{ localStorage.removeItem(k); }catch(e){} }); cust = {}; addr = {}; pinSet = false; renderCO(); toast('Done — your details are removed from this phone'); return; }
   if (b.id === 'trackBar'){ openTrack(); return; }
   if (b.id === 'installBar'){ openInstall(); return; }
   if (b.id === 'doInstall'){ doInstall(); return; }

@@ -12,11 +12,11 @@
 // ============================================================
 
 const ORD_SHEET = "Orders";
-const ORD_HEADERS = ["Order no", "Placed at", "Name", "Mobile", "Type", "Items", "Total ₹", "UPI / payment ref", "Note", "Status", "Status time", "Ready by", "Reason", "Token", "Prep min", "Secret", "Items JSON", "Payment", "Razorpay order", "Delivery address", "Distance km", "Delivery fee ₹", "Location", "Packaging ₹"];
-const C = { id: 0, at: 1, name: 2, phone: 3, mode: 4, items: 5, total: 6, utr: 7, note: 8, st: 9, stAt: 10, ready: 11, reason: 12, kot: 13, prep: 14, tok: 15, json: 16, pay: 17, rzp: 18, addr: 19, km: 20, fee: 21, loc: 22, pack: 23 };
+const ORD_HEADERS = ["Order no", "Placed at", "Name", "Mobile", "Type", "Items", "Total ₹", "UPI / payment ref", "Note", "Status", "Status time", "Ready by", "Reason", "Token", "Prep min", "Secret", "Items JSON", "Payment", "Razorpay order", "Delivery address", "Distance km", "Delivery fee ₹", "Location", "Packaging ₹", "Amount to match ₹", "WhatsApp offers", "Pickup code"];
+const C = { id: 0, at: 1, name: 2, phone: 3, mode: 4, items: 5, total: 6, utr: 7, note: 8, st: 9, stAt: 10, ready: 11, reason: 12, kot: 13, prep: 14, tok: 15, json: 16, pay: 17, rzp: 18, addr: 19, km: 20, fee: 21, loc: 22, pack: 23, payAmt: 24, offers: 25, code: 26 };
 const SETUP_SHEET = "Setup";
 const LIVE_MS = 3 * 60 * 1000;               // POS counts as "online" if it called in the last 3 minutes
-const STATUSES = ["new", "accepted", "ready", "out", "done", "rejected", "cancelled"];  // "out" = out for delivery  // "unpaid" = card/UPI payment started but not finished (never shown to the POS)
+const STATUSES = ["new", "accepted", "ready", "out", "done", "rejected", "cancelled", "expired"];  // "expired" = UPI order whose money never came (auto, after PAY_WAIT_MIN)  // "out" = out for delivery  // "unpaid" = card/UPI payment started but not finished (never shown to the POS)
 
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -29,7 +29,8 @@ function ordSheet_() {
     sh.getRange("A:A").setNumberFormat("@"); sh.getRange("D:D").setNumberFormat("@"); sh.getRange("H:H").setNumberFormat("@");
     sh.hideColumns(C.tok + 1, 2);
   }
-  if (String(sh.getRange(1, C.pack + 1).getValue()) !== ORD_HEADERS[C.pack]) sh.getRange(1, C.addr + 1, 1, 5).setValues([ORD_HEADERS.slice(C.addr, C.addr + 5)]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A");
+  if (sh.getMaxColumns() < ORD_HEADERS.length) sh.insertColumnsAfter(sh.getMaxColumns(), ORD_HEADERS.length - sh.getMaxColumns());
+  if (String(sh.getRange(1, C.code + 1).getValue()) !== ORD_HEADERS[C.code]) sh.getRange(1, C.addr + 1, 1, ORD_HEADERS.length - C.addr).setValues([ORD_HEADERS.slice(C.addr)]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A");
   return sh;
 }
 // Setup tab: column A = key, column B = value (long values are split over several cells)
@@ -91,7 +92,7 @@ function prepFor_(cfg, lines) {
 function rowObj_(r, full) {
   const o = { id: String(r[C.id]), st: String(r[C.st]), stAt: Number(r[C.stAt]) || 0, ready: Number(r[C.ready]) || 0, reason: String(r[C.reason] || ""), kot: String(r[C.kot] || ""), prep: Number(r[C.prep]) || 0, total: Number(r[C.total]) || 0, at: r[C.at] instanceof Date ? r[C.at].getTime() : Number(r[C.at]) || 0 };
   o.pay = String(r[C.pay] || "upi");
-  o.km = Number(r[C.km]) || 0; o.fee = Number(r[C.fee]) || 0; o.pack = Number(r[C.pack]) || 0;
+  o.km = Number(r[C.km]) || 0; o.fee = Number(r[C.fee]) || 0; o.pack = Number(r[C.pack]) || 0; o.payAmt = String(r[C.payAmt] || ""); o.code = String(r[C.code] || "").replace(/^'/, "");
   if (full) { o.addr = String(r[C.addr] || ""); o.loc = String(r[C.loc] || ""); o.name = String(r[C.name]); o.phone = String(r[C.phone]).replace(/^'/, ""); o.mode = String(r[C.mode]); o.utr = String(r[C.utr] || "").replace(/^'/, ""); o.note = String(r[C.note] || ""); try { o.items = JSON.parse(r[C.json] || "[]"); } catch (e) { o.items = []; } }
   return o;
 }
@@ -125,7 +126,7 @@ function handleGet_(e) {
   } catch (err) { return json_({ ok: false, error: String(err) }); }
 }
 function publicCfg_(c) {
-  return { delivery: c.delivery || { on: false }, rlat: c.lat || "", rlng: c.lng || "", rzp: !!getVal_(ROW.rzpId) && !!getVal_(ROW.rzpSecret), cashMax: Number(c.cashMax) || 0, load: Number(c.load) || 0, upi: c.upi || "", payee: c.payee || "Secret Ovens", prep: c.prep || { def: 30, rules: [] }, open: c.open || "13:00", close: c.close || "22:45", phone: c.phone || "", address: c.address || "", maps: c.maps || "", lat: c.lat || "", lng: c.lng || "", review: c.review || "", insta: c.insta || "", minOrder: Number(c.minOrder) || 0, notice: c.notice || "" };
+  return { maxOrder: Number(c.maxOrder) || 3000, payWait: Number(c.payWait) || 20, delivery: c.delivery || { on: false }, rlat: c.lat || "", rlng: c.lng || "", rzp: !!getVal_(ROW.rzpId) && !!getVal_(ROW.rzpSecret), cashMax: Number(c.cashMax) || 0, load: Number(c.load) || 0, upi: c.upi || "", payee: c.payee || "Secret Ovens", prep: c.prep || { def: 30, rules: [] }, open: c.open || "13:00", close: c.close || "22:45", phone: c.phone || "", address: c.address || "", maps: c.maps || "", lat: c.lat || "", lng: c.lng || "", review: c.review || "", insta: c.insta || "", minOrder: Number(c.minOrder) || 0, notice: c.notice || "" };
 }
 
 // ---------------- POST ----------------
@@ -152,7 +153,9 @@ function placeOrder_(b) {
   if (!menu || !menu.items) return { ok: false, error: "closed", msg: "Online ordering is not open yet." };
   if (!live || !openNow_(cfg)) return { ok: false, error: "closed", msg: cfg.paused ? "We are not taking app orders right now." : "We are closed right now." };
   const name = String(b.name || "").trim().slice(0, 40), phone = String(b.phone || "").replace(/\D/g, "").slice(-10);
-  if (name.length < 2 || !/^[6-9]\d{9}$/.test(phone)) return { ok: false, error: "details" };
+  if (name.length < 2 || !/^[6-9]\d{9}$/.test(phone) || /[<>]|https?:|www\./i.test(name)) return { ok: false, error: "details" };
+  if ((cfg.block || []).indexOf(phone) >= 0) return { ok: false, error: "blocked", msg: "Please call the restaurant on " + (cfg.phone || "7678490341") + " to place this order." };
+  if (/[<>]|https?:|www\./i.test(String(b.note || "") + " " + JSON.stringify(b.addr || {}))) return { ok: false, error: "addr", msg: "Please don't put links or special symbols in the address or note." };
   const byId = {}; menu.items.forEach(function (it) { byId[it.id] = it; });
   const lines = [], gone = [];
   (b.items || []).slice(0, 40).forEach(function (x) {
@@ -179,7 +182,8 @@ function placeOrder_(b) {
     if (Number(D.minOrder) && itemTotal < Number(D.minOrder)) return { ok: false, error: "min", msg: "Minimum order for home delivery is ₹" + D.minOrder + "." };
     dl = { km: km, fee: deliveryFee_(D, km), pack: Math.max(0, Math.round(Number(D.pack) || 0)), addr: house + ", " + area + (mark ? " (near " + mark + ")" : ""), loc: la.toFixed(6) + "," + lg.toFixed(6) };
   }
-  const total = itemTotal + (dl ? dl.fee + dl.pack : 0);
+  const total = itemTotal + (dl ? dl.fee + dl.pack : 0), maxOrder = Number(cfg.maxOrder) || 3000;
+  if (total > maxOrder) return { ok: false, error: "max", msg: "For orders above ₹" + maxOrder + " please call us on " + (cfg.phone || "7678490341") + "." };
   const pay = b.pay === "cash" ? "cash" : b.pay === "rzp" ? "rzp" : "upi", self = b.mode === "self";
   // owner's rule (6 Dec 2026): every order is paid first — no "pay at counter", so no food is wasted on no-shows
   if (pay === "cash") return { ok: false, error: "pay", msg: "Please pay online (UPI or card) to place the order." };
@@ -188,7 +192,10 @@ function placeOrder_(b) {
   const utr = String(b.utr || "").replace(/\D/g, "");
   // (owner, 6 Dec 2026: UTR is optional — the counter checks the UPI app before Accept)
   if (pay === "rzp" && !(getVal_(ROW.rzpId) && getVal_(ROW.rzpSecret))) return { ok: false, error: "pay", msg: "Card payment is not available right now." };
-  if (Number(b.total) !== total) return { ok: false, error: "price", total: total, msg: "Prices were updated. Please check your cart." };
+  // direct UPI/QR: the phone adds 11–49 paise so every order has its own amount to find in Paytm (₹296.37)
+  const paise = pay === "upi" ? Math.round((Number(b.total) - total) * 100) : 0;
+  if (paise < 0 || paise > 49 || (pay !== "upi" && paise !== 0)) return { ok: false, error: "price", total: total, msg: "Prices were updated. Please check your cart." };
+  const payAmt = pay === "upi" && paise ? (total + paise / 100).toFixed(2) : "";
   if (itemTotal < (Number(cfg.minOrder) || 0)) return { ok: false, error: "min", msg: "Minimum order is ₹" + cfg.minOrder };
 
   const sh = ordSheet_(), n = sh.getLastRow();
@@ -199,11 +206,12 @@ function placeOrder_(b) {
     let dup = false;
     rows.forEach(function (r) { if (String(r[C.st]) === "new") { all++; if (String(r[C.phone]).replace(/^'/, "") === phone) mine++; } if (pay === "upi" && utr.length === 12 && String(r[C.utr]).replace(/\D/g, "") === utr) dup = true; });
     if (dup) return { ok: false, error: "utr", msg: "This UPI reference number was already used for another order." };
-    if (mine >= 3 || all >= 25) return { ok: false, error: "busy", msg: "You already have orders waiting. Please call us." };
+    if (mine >= 2 || all >= 25) return { ok: false, error: "busy", msg: "You already have orders waiting. Please call us." };
   }
   let id = String(b.id || "").replace(/[^A-Z0-9]/g, "").slice(0, 14);
   if (!/^SO\d{8}$/.test(id) || findRow_(sh, id)) id = "SO" + Utilities.formatDate(new Date(), "Asia/Kolkata", "ddMM") + String(Math.floor(1000 + Math.random() * 9000));
   const tok = Utilities.getUuid().replace(/-/g, "").slice(0, 16), prep = prepFor_(cfg, lines), now = Date.now();
+  const code = String(1000 + Math.floor(Math.random() * 9000)), offers = b.offers === true ? "Yes" : "No";
   const txt = lines.map(function (l) { return l.q + " × " + l.n + (l.vl ? " (" + l.vl + ")" : "") + (l.note ? " [" + l.note + "]" : ""); }).join("\n");
   const mode = dl ? "Home delivery" : self ? "Takeaway (customer collects)" : "Customer's rider";
   let rz = null;
@@ -214,8 +222,8 @@ function placeOrder_(b) {
   const payTxt = pay === "cash" ? "Cash at counter" : pay === "rzp" ? "Online (not paid yet)" : "UPI (check app)";
   sh.appendRow([id, new Date(now), name, "'" + phone, mode, txt, total, "'" + String(b.utr || "").replace(/[^\w]/g, "").slice(0, 22), String(b.note || "").trim().slice(0, 120), pay === "rzp" ? "unpaid" : "new", now, "", "", "", prep, tok,
     JSON.stringify(lines.map(function (l) { return { id: l.id, n: l.n, vl: l.vl, p: l.p, q: l.q, note: l.note }; })), payTxt, rz ? rz.id : "",
-    dl ? dl.addr : "", dl ? dl.km : "", dl ? dl.fee : "", dl ? dl.loc : "", dl ? dl.pack : ""]);
-  const out = { ok: true, id: id, t: tok, prep: prep, total: total, fee: dl ? dl.fee : 0, pack: dl ? dl.pack : 0, km: dl ? dl.km : 0 };
+    dl ? dl.addr : "", dl ? dl.km : "", dl ? dl.fee : "", dl ? dl.loc : "", dl ? dl.pack : "", payAmt, offers, "'" + code]);
+  const out = { ok: true, id: id, t: tok, prep: prep, total: total, payAmt: payAmt, code: code, fee: dl ? dl.fee : 0, pack: dl ? dl.pack : 0, km: dl ? dl.km : 0 };
   if (rz) out.rzp = { key: getVal_(ROW.rzpId), order_id: rz.id, amount: total * 100 };
   return out;
 }
@@ -243,13 +251,36 @@ function pos_(b) {
       sh.getRange(r, C.st + 1, 1, 5).setValues([[u.st, Date.now(), u.ready ? new Date(Number(u.ready)) : "", String(u.reason || "").slice(0, 120), String(u.kot || "")]]);
       rows[i][C.st] = u.st; done.push(String(u.id));
     });
+    // UPI order whose money never arrived: cancel it by itself, so no food is cooked for it
+    const waitMs = (Number((cfg_() || {}).payWait) || PAY_WAIT_MIN) * 60000;
+    rows.forEach(function (r, i) { if (String(r[C.st]) === "new" && String(r[C.pay] || "").indexOf("UPI") === 0 && Date.now() - (Number(r[C.stAt]) || 0) > waitMs && Date.now() - (Number(r[C.stAt]) || 0) < 6 * 3600000) {
+      sh.getRange(from + i, C.st + 1, 1, 4).setValues([["expired", Date.now(), "", "Payment not received — order cancelled"]]); rows[i][C.st] = "expired"; rows[i][C.stAt] = Date.now(); } });
     let checks = 0;
     rows.forEach(function (r, i) { if (checks < 3 && String(r[C.st]) === "unpaid" && r[C.rzp] && Date.now() - (Number(r[C.stAt]) || 0) > 60000 && Date.now() - (Number(r[C.stAt]) || 0) < 3600000) { checks++; if (rzpCheck_(sh, from + i)) rows[i] = sh.getRange(from + i, 1, 1, ORD_HEADERS.length).getValues()[0]; } });
     const out = rows.filter(function (r) { return String(r[C.st]) === "new" && Date.now() - (Number(r[C.stAt]) || 0) < 6 * 3600000; }).map(function (r) { return rowObj_(r, true); });
     const cancels = rows.filter(function (r) { return String(r[C.st]) === "cancelled" && isCustCancel_(r[C.reason]) && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return rowObj_(r, true); });
-    return { ok: true, orders: out, cancels: cancels, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
+    const expired = rows.filter(function (r) { return String(r[C.st]) === "expired" && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return String(r[C.id]); });
+    privacySweep_(sh);
+    return { ok: true, orders: out, cancels: cancels, expired: expired, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
   }
   return { ok: true, orders: [], done: done, menuV: getVal_(ROW.mv), now: Date.now() };
+}
+
+// ---------------- privacy: keep customer details only as long as needed (DPDP Act 2023) ----------------
+// After 90 days: address, map location and notes are wiped. After 365 days: name and mobile too,
+// unless the customer ticked "Send me offers on WhatsApp". Item, amount and date stay for the accounts.
+const PAY_WAIT_MIN = 20, KEEP_ADDR_DAYS = 90, KEEP_CONTACT_DAYS = 365;
+function privacySweep_(sh) {
+  const P = PropertiesService.getScriptProperties(), today = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
+  if (P.getProperty("privacySweep") === today) return;
+  P.setProperty("privacySweep", today);
+  const n = sh.getLastRow(); if (n < 2) return;
+  const rows = sh.getRange(2, 1, n - 1, ORD_HEADERS.length).getValues(), now = Date.now();
+  rows.forEach(function (r, i) {
+    const age = (now - new Date(r[C.at]).getTime()) / 86400000; if (!(age > KEEP_ADDR_DAYS)) return;
+    if (r[C.addr] || r[C.loc] || r[C.note]) { sh.getRange(i + 2, C.addr + 1, 1, 1).setValue(""); sh.getRange(i + 2, C.loc + 1, 1, 1).setValue(""); sh.getRange(i + 2, C.note + 1, 1, 1).setValue(""); }
+    if (age > KEEP_CONTACT_DAYS && String(r[C.offers]) !== "Yes" && String(r[C.phone])) sh.getRange(i + 2, C.name + 1, 1, 2).setValues([["(removed)", ""]]);
+  });
 }
 
 // ---------------- Razorpay (cards + UPI, checked automatically) ----------------
