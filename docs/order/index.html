@@ -423,7 +423,7 @@ async function getJSON(u){ const r = await fetch(u, {cache:'no-store'}); if (!r.
 async function postJSON(u, body){ const r = await fetch(u, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 
 /* ================= state ================= */
-const DEF_CFG = {delivery:{on:false, baseKm:2, baseFee:20, perKm:8, maxKm:5, minOrder:0, minsPerKm:4, pack:10}, rlat:'', rlng:'', rzp:false, cashMax:1000, load:0, upi:'', payee:'Secret Ovens', prep:{def:20, rules:[{m:'Momos', min:15}], extra:1, extraMax:5, busy:5, busyMax:10}, open:'13:00', close:'22:45', phone:REST.phone, address:REST.address, maps:'', lat:'', lng:'', review:'', minOrder:0, notice:''};
+const DEF_CFG = {delivery:{on:false, baseKm:1, baseFee:20, perKm:8, maxKm:5, minOrder:0, minsPerKm:4, pack:10}, rlat:'', rlng:'', rzp:false, cashMax:1000, load:0, upi:'', payee:'Secret Ovens', prep:{def:20, rules:[{m:'Momos', min:15}], extra:1, extraMax:5, busy:5, busyMax:10}, open:'13:00', close:'22:45', phone:REST.phone, address:REST.address, maps:'', lat:'', lng:'', review:'', minOrder:0, notice:''};
 let menu = null, cfg = Object.assign({}, DEF_CFG), live = false, isOpen = false, paused = false, loaded = false, netErr = false;
 let cart = store.get('so_cart2') || {}, mode = store.get('so_mode') || 'self', paidOk = false, payTry = 0, addr = store.get('so_addr') || {}, pinSet = !!(store.get('so_addr') || {}).lat, lmap = null, payM = null, rzpBusy = false, cust = store.get('so_cust') || {}, step = 1, q = '', opt = null, payId = null, placing = false, coErr = '';
 let active = store.get('so_active'), trackT = null, last = null, alerted = store.get('so_alerted') || {};
@@ -456,12 +456,13 @@ const cartPrep = () => prepParts().total;
 const fillOf = vl => { const w = String(vl || '').split(/\s+/); return w.length === 2 ? w[0] : ''; };
 const vlNice = vl => String(vl || '').split(/\s+/).map(w => SHORT[w] || w).join(' · ');
 const UPI = () => String(window.SO_UPI || cfg.upi || '').trim();   /* the restaurant's own Paytm Business UPI wins */
-const canOrder = () => (DEMO || (API && isOpen)) && (DEMO || !!UPI() || !!cfg.rzp); /* every order is paid first (owner's rule) */
-function payMethods(){ const s = subT(), out = [];
-  if (cfg.rzp) out.push(['rzp_upi', 'UPI', 'Google Pay, PhonePe, Paytm, BHIM', 'upi']);
-  else if (DEMO || UPI()) out.push(['upi', 'UPI', 'Google Pay, PhonePe, Paytm, BHIM — opens with the amount filled in', 'upi']);
-  if (DEMO || UPI() || window.SO_PAY_QR) out.push(['qr', 'QR code', 'Our Paytm QR — tap it to pay, or scan from another phone', 'qr']);
-  if (cfg.rzp) out.push(['rzp_card', 'Debit card', 'Visa, Mastercard, RuPay', 'card']);
+const canOrder = () => (DEMO || (API && isOpen)) && (DEMO || !!cfg.rzp || manualOK()); /* every order is paid first (owner's rule) */
+/* owner (19 Dec): an order reaches the restaurant only after the money is confirmed — so the secure gateway is the main way.
+   Plain UPI/QR (customer says "I have paid") only if the owner switches it on in the billing app. */
+const manualOK = () => DEMO || (cfg.allowManual === true && !!UPI());
+function payMethods(){ const out = [];
+  if (cfg.rzp){ out.push(['rzp_upi', 'UPI', 'Google Pay, PhonePe, Paytm, BHIM — amount filled in, confirmed instantly', 'upi']); out.push(['rzp_card', 'Debit / credit card', 'Visa, Mastercard, RuPay · net banking', 'card']); }
+  if (manualOK()){ out.push(['upi', cfg.rzp ? 'UPI (direct)' : 'UPI', 'Google Pay, PhonePe, Paytm, BHIM — opens with the amount filled in', 'upi']); if (UPI() || window.SO_PAY_QR) out.push(['qr', 'QR code', 'Our Paytm QR — tap it to pay, or scan from another phone', 'qr']); }
   return out; }
 
 /* ================= shop status ================= */
@@ -474,7 +475,7 @@ function roadKm(a1, o1, a2, o2){ const t = Math.PI / 180, da = (a2 - a1) * t, dn
 function feeFor(km){ const D = DLV(), bk = Number(D.baseKm) || 2, bf = Number(D.baseFee) || 0, pk = Number(D.perKm) || 0; return Math.round(km <= bk ? bf : bf + Math.ceil(km - bk) * pk); }
 function dlv(){ if (!pinSet || !addr.lat || !dlvOn()) return {set:false}; const km = roadKm(RLAT(), RLNG(), +addr.lat, +addr.lng), max = Number(DLV().maxKm) || 5; return {set:true, km, fee:feeFor(km), far:km > max, max}; }
 const feeNow = () => { if (mode !== 'delivery') return 0; const d = dlv(); return d.set && !d.far ? d.fee : 0; };
-const packNow = () => mode === 'delivery' ? Math.max(0, Math.round(Number(DLV().pack) || 0)) : 0;
+const packNow = () => Math.max(0, Math.round(Number(DLV().pack) || 0));  /* owner (19 Dec): ₹10 on every app order */
 const grand = () => subT() + feeNow() + packNow();
 /* direct UPI/QR: 11–49 paise added so every order has its own amount to find in Paytm (e.g. ₹296.37) */
 const paiseOf = id => 11 + [...String(id || '')].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 39;
@@ -489,7 +490,7 @@ function modeUI(){
   if (!on && mode === 'delivery'){ mode = 'self'; store.set('so_mode', mode); }
   document.querySelectorAll('.mode button').forEach(x => x.classList.toggle('on', x.dataset.mode === mode));
   if ($('perkMode')) $('perkMode').classList.toggle('off', !on);
-  const n = $('modeNote'); if (n) n.textContent = mode === 'delivery' ? `Delivery ${rs(D.baseFee)} up to ${D.baseKm} km, then ${rs(D.perKm)}/km · packaging ${rs(D.pack || 0)} · within ${D.maxKm} km` : mode === 'rider' ? 'Book a Rapido / Uber / Ola / Porter parcel — we tell you when' : 'Collect from SC-43, Shastri Nagar — no extra charge';
+  const n = $('modeNote'); if (n) n.textContent = mode === 'delivery' ? `Delivery ${rs(D.baseFee)} up to ${D.baseKm} km, then ${rs(D.perKm)}/km · packaging ${rs(D.pack || 0)} · within ${D.maxKm} km` : mode === 'rider' ? `Book a Rapido / Uber / Ola / Porter parcel — we tell you when · packaging ${rs(D.pack || 0)}` : `Collect from SC-43, Shastri Nagar · packaging ${rs(D.pack || 0)}`;
 }
 function dinfoUI(msg, cls, right){ const e = $('dinfo'); if (e) e.innerHTML = msg ? `<div class="dinfo ${cls}"><span>${msg}</span>${right ? '<b>' + right + '</b>' : ''}</div>` : ''; }
 function dRefresh(){
@@ -551,6 +552,7 @@ function statusUI(){ modeUI();
   else if (paused){ st.classList.add('busy'); tx.textContent = 'Very busy'; notice = `<div class="notice warn"><span>🔥</span><span><b>Our kitchen is full right now.</b>App orders are paused for a little while — please check back soon or call <a href="tel:+91${REST.phone}">${REST.phone}</a>.</span></div>`; }
   else if (!isOpen){ st.classList.add('closed'); const inH = withinHours(); tx.textContent = inH ? 'Not taking orders' : 'Closed · opens ' + ampm(cfg.open).replace(':00', '');
     notice = `<div class="notice warn"><span>🕰</span><span><b>${inH ? 'We are not taking app orders right now.' : 'We are closed right now.'}</b>${inH ? 'Please call us on <a href="tel:+91' + REST.phone + '">' + REST.phone + '</a>.' : 'App orders open daily ' + ampm(cfg.open) + ' – ' + ampm(cfg.close) + '. Browse the menu meanwhile.'}</span></div>`; }
+  else if (!canOrder()){ st.classList.add('closed'); tx.textContent = 'Online payment coming soon'; notice = `<div class="notice info"><span>💳</span><span><b>Online payment is being set up.</b>Browse the menu — until then, order on WhatsApp or call <a href="tel:+91${REST.phone}">${REST.phone}</a>.</span></div>`; }
   else tx.textContent = 'Open now';
   if (cfg.notice && !notice) notice = `<div class="notice info"><span>✨</span><span>${esc(cfg.notice)}</span></div>`;
   else if (cfg.notice) notice += `<div class="notice info"><span>✨</span><span>${esc(cfg.notice)}</span></div>`;

@@ -1,8 +1,8 @@
 {
- "version": "2.39",
- "notes": "App orders: pickup/delivery code check, exact-paise UPI amount, unpaid orders cancel themselves, block fake numbers, max order, privacy clean-up",
+ "version": "2.40",
+ "notes": "App orders: pay first only (Razorpay), ₹10 packaging on every app order, delivery ₹20 for the first 1 km + ₹8/km",
  "files": {
-  "server.js": "6ac6c9d9899a1aa89a1dae9cbf379cb8b34bae7bf4aceea006ea8ac72c5d6ff2",
+  "server.js": "c10d3e0e971199ce8c51d8dd21cfdf4ad78421e111c9ab6049d6f2db1fe97611",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "4c79f144a15226342295ee9795332ac210a44e6448f7e0c64f796e1d4f794ae2",
+  "public/index.html": "ae05700cfcc533fe2ccf21bc892fa9698a9d54478207a9fdd92ff8b500831e82",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }

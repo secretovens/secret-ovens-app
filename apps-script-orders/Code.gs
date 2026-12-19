@@ -126,7 +126,7 @@ function handleGet_(e) {
   } catch (err) { return json_({ ok: false, error: String(err) }); }
 }
 function publicCfg_(c) {
-  return { maxOrder: Number(c.maxOrder) || 3000, payWait: Number(c.payWait) || 20, delivery: c.delivery || { on: false }, rlat: c.lat || "", rlng: c.lng || "", rzp: !!getVal_(ROW.rzpId) && !!getVal_(ROW.rzpSecret), cashMax: Number(c.cashMax) || 0, load: Number(c.load) || 0, upi: c.upi || "", payee: c.payee || "Secret Ovens", prep: c.prep || { def: 30, rules: [] }, open: c.open || "13:00", close: c.close || "22:45", phone: c.phone || "", address: c.address || "", maps: c.maps || "", lat: c.lat || "", lng: c.lng || "", review: c.review || "", insta: c.insta || "", minOrder: Number(c.minOrder) || 0, notice: c.notice || "" };
+  return { allowManual: c.allowManual === true, maxOrder: Number(c.maxOrder) || 3000, payWait: Number(c.payWait) || 20, delivery: c.delivery || { on: false }, rlat: c.lat || "", rlng: c.lng || "", rzp: !!getVal_(ROW.rzpId) && !!getVal_(ROW.rzpSecret), cashMax: Number(c.cashMax) || 0, load: Number(c.load) || 0, upi: c.upi || "", payee: c.payee || "Secret Ovens", prep: c.prep || { def: 30, rules: [] }, open: c.open || "13:00", close: c.close || "22:45", phone: c.phone || "", address: c.address || "", maps: c.maps || "", lat: c.lat || "", lng: c.lng || "", review: c.review || "", insta: c.insta || "", minOrder: Number(c.minOrder) || 0, notice: c.notice || "" };
 }
 
 // ---------------- POST ----------------
@@ -180,14 +180,18 @@ function placeOrder_(b) {
     const a = b.addr || {}, house = String(a.house || "").trim().slice(0, 80), area = String(a.area || "").trim().slice(0, 120), mark = String(a.landmark || "").trim().slice(0, 80);
     if (house.length < 1 || area.length < 3) return { ok: false, error: "addr", msg: "Please enter your house / flat number and area." };
     if (Number(D.minOrder) && itemTotal < Number(D.minOrder)) return { ok: false, error: "min", msg: "Minimum order for home delivery is ₹" + D.minOrder + "." };
-    dl = { km: km, fee: deliveryFee_(D, km), pack: Math.max(0, Math.round(Number(D.pack) || 0)), addr: house + ", " + area + (mark ? " (near " + mark + ")" : ""), loc: la.toFixed(6) + "," + lg.toFixed(6) };
+    dl = { km: km, fee: deliveryFee_(D, km), addr: house + ", " + area + (mark ? " (near " + mark + ")" : ""), loc: la.toFixed(6) + "," + lg.toFixed(6) };
   }
-  const total = itemTotal + (dl ? dl.fee + dl.pack : 0), maxOrder = Number(cfg.maxOrder) || 3000;
+  // owner (19 Dec): flat packaging on every app order — takeaway, rider and home delivery
+  const pack = Math.max(0, Math.round(Number((cfg.delivery || {}).pack) || 0));
+  const total = itemTotal + pack + (dl ? dl.fee : 0), maxOrder = Number(cfg.maxOrder) || 3000;
   if (total > maxOrder) return { ok: false, error: "max", msg: "For orders above ₹" + maxOrder + " please call us on " + (cfg.phone || "7678490341") + "." };
   const pay = b.pay === "cash" ? "cash" : b.pay === "rzp" ? "rzp" : "upi", self = b.mode === "self";
   // owner's rule (6 Dec 2026): every order is paid first — no "pay at counter", so no food is wasted on no-shows
   if (pay === "cash") return { ok: false, error: "pay", msg: "Please pay online (UPI or card) to place the order." };
   if (pay === "upi" && !cfg.upi) return { ok: false, error: "pay", msg: "UPI is not available right now." };
+  // owner (19 Dec): an order may reach the restaurant only after the money is confirmed, so plain UPI/QR orders are off unless the owner switches them on
+  if (pay === "upi" && cfg.allowManual !== true) return { ok: false, error: "pay", msg: "Please pay online with UPI or card in the app." };
   // direct UPI: the 12-digit UPI reference (UTR) is required, and one UTR can be used only once
   const utr = String(b.utr || "").replace(/\D/g, "");
   // (owner, 6 Dec 2026: UTR is optional — the counter checks the UPI app before Accept)
@@ -222,8 +226,8 @@ function placeOrder_(b) {
   const payTxt = pay === "cash" ? "Cash at counter" : pay === "rzp" ? "Online (not paid yet)" : "UPI (check app)";
   sh.appendRow([id, new Date(now), name, "'" + phone, mode, txt, total, "'" + String(b.utr || "").replace(/[^\w]/g, "").slice(0, 22), String(b.note || "").trim().slice(0, 120), pay === "rzp" ? "unpaid" : "new", now, "", "", "", prep, tok,
     JSON.stringify(lines.map(function (l) { return { id: l.id, n: l.n, vl: l.vl, p: l.p, q: l.q, note: l.note }; })), payTxt, rz ? rz.id : "",
-    dl ? dl.addr : "", dl ? dl.km : "", dl ? dl.fee : "", dl ? dl.loc : "", dl ? dl.pack : "", payAmt, offers, "'" + code]);
-  const out = { ok: true, id: id, t: tok, prep: prep, total: total, payAmt: payAmt, code: code, fee: dl ? dl.fee : 0, pack: dl ? dl.pack : 0, km: dl ? dl.km : 0 };
+    dl ? dl.addr : "", dl ? dl.km : "", dl ? dl.fee : "", dl ? dl.loc : "", pack || "", payAmt, offers, "'" + code]);
+  const out = { ok: true, id: id, t: tok, prep: prep, total: total, payAmt: payAmt, code: code, fee: dl ? dl.fee : 0, pack: pack, km: dl ? dl.km : 0 };
   if (rz) out.rzp = { key: getVal_(ROW.rzpId), order_id: rz.id, amount: total * 100 };
   return out;
 }
@@ -261,7 +265,7 @@ function pos_(b) {
     const cancels = rows.filter(function (r) { return String(r[C.st]) === "cancelled" && isCustCancel_(r[C.reason]) && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return rowObj_(r, true); });
     const expired = rows.filter(function (r) { return String(r[C.st]) === "expired" && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return String(r[C.id]); });
     privacySweep_(sh);
-    return { ok: true, orders: out, cancels: cancels, expired: expired, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
+    return { ok: true, rzp: !!getVal_(ROW.rzpId) && !!getVal_(ROW.rzpSecret), orders: out, cancels: cancels, expired: expired, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
   }
   return { ok: true, orders: [], done: done, menuV: getVal_(ROW.mv), now: Date.now() };
 }
