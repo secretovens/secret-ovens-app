@@ -185,7 +185,7 @@ function placeOrder_(b) {
     if (a.forName || a.forPhone) { const fn = String(a.forName || "").trim().slice(0, 40), fp = String(a.forPhone || "").replace(/\D/g, "");
       if (!/^[A-Za-z\u0900-\u097F .'-]{2,40}$/.test(fn) || !/^[6-9]\d{9}$/.test(fp)) return { ok: false, error: "addr", msg: "Please enter the receiver's name and 10-digit mobile number." };
       forWho = " · Deliver to: " + fn + " (" + fp + ")"; }
-    dl = { km: km, fee: deliveryFee_(D, km), addr: house + ", " + area + (mark ? " (near " + mark + ")" : "") + forWho, loc: la.toFixed(6) + "," + lg.toFixed(6) };
+    dl = { km: km, fee: deliveryFee_(D, km), addr: house + ", " + area + (mark ? " (near " + mark + ")" : "") + forWho + (a.pinOk === true ? " · 📍 pin confirmed by customer" : ""), loc: la.toFixed(6) + "," + lg.toFixed(6) };
   }
   // owner (19 Dec): flat packaging on every app order — takeaway, rider and home delivery
   const pack = Math.max(0, Math.round(Number((cfg.delivery || {}).pack) || 0));
