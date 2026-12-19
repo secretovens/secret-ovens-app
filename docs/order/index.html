@@ -127,6 +127,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .lres button:first-child{border-top:0}.lres button i{font-style:normal;flex:none}.lres button span{flex:1;min-width:0}
 .lres button b{display:block;font-size:14.5px}.lres button small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lres button em{font-style:normal;font-size:12px;font-weight:800;color:var(--em2);flex:none}.lres button.far{opacity:.6}.lres button.far em{color:var(--err)}
+.pinat{margin-top:8px;font-size:13px;color:var(--mute);line-height:1.4}.pinat b{color:var(--ink)}
 .pinok{display:block;width:100%;margin-top:10px;min-height:46px;border-radius:12px;border:1.5px dashed #E2C877;background:#FFF9EA;color:#5A4410;font-weight:800;font-size:13.5px;padding:8px 12px}
 .pinok.on{border:1.5px solid var(--ok);background:#EAF6EE;color:var(--ok)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:13px;padding:4px;margin-bottom:12px}
@@ -512,15 +513,17 @@ function dRefresh(){
 function initMap(){
   const el = $('dmap'); if (!el) return;
   if (!window.L){ el.innerHTML = '<p class="tiny" style="position:absolute;left:0;right:0;bottom:14px;margin:0;padding:0 16px;text-align:center">Map is loading… you can still tap “Share my current location”.</p>'; setTimeout(() => { if ($('dmap') && window.L) initMap(); }, 1500); dRefresh(); return; }
-  if (lmap){ try{ lmap.remove(); }catch(e){} lmap = null; }
+  if (lmap){ try{ lmap.remove(); }catch(e){} lmap = null; } gpsCircle = null;
   const c = pinSet && addr.lat ? [+addr.lat, +addr.lng] : [RLAT(), RLNG()];
   lmap = L.map(el, {zoomControl:false, attributionControl:true}).setView(c, pinSet ? 17 : 15);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(lmap);
+  L.control.scale({imperial:false, maxWidth:90, position:'bottomleft'}).addTo(lmap);
+  L.control.zoom({position:'bottomright'}).addTo(lmap);
   L.circleMarker([RLAT(), RLNG()], {radius:7, color:'#C9A23A', weight:3, fillColor:'#0E3B2C', fillOpacity:1}).addTo(lmap).bindTooltip('Secret Ovens');
   lmap.on('movestart', () => { const p = $('dpin'); if (p) p.classList.add('lift'); });
-  lmap.on('moveend', () => { const p = $('dpin'); if (p) p.classList.remove('lift'); const m = lmap.getCenter(); if (lmap._soUser){ addr.lat = +m.lat.toFixed(6); addr.lng = +m.lng.toFixed(6); pinSet = true; addr.pinOk = false; store.set('so_addr', addr); if ($('dhint')) $('dhint').textContent = 'Pin moved — tap “confirm” below when it is on your gate'; pinOkUI(); dRefresh(); } });
+  lmap.on('moveend', () => { const p = $('dpin'); if (p) p.classList.remove('lift'); const m = lmap.getCenter(); if (lmap._soUser){ addr.lat = +m.lat.toFixed(6); addr.lng = +m.lng.toFixed(6); pinSet = true; addr.pinOk = false; store.set('so_addr', addr); if ($('dhint')) $('dhint').textContent = lmap.getZoom() < 17 ? 'Zoom in (+) and put the pin on your gate' : 'Pin moved — tap “confirm” below when it is on your gate'; pinOkUI(); revLabel(); dRefresh(); } });
   el.addEventListener('pointerdown', () => { lmap._soUser = true; }, {passive:true}); el.addEventListener('wheel', () => { lmap._soUser = true; }, {passive:true});
-  dRefresh();
+  dRefresh(); revLabel();
 }
 /* search a place (OpenStreetMap), limited to around the restaurant */
 let lqT = null, lqN = 0;
@@ -580,18 +583,41 @@ function pickPlace(b){ addr.lat = +(+b.dataset.lat).toFixed(6); addr.lng = +(+b.
   if (b.dataset.n && $('aa') && !$('aa').value.trim()){ $('aa').value = (b.dataset.n + (b.dataset.s ? ', ' + b.dataset.s.split(',')[0] : '')).slice(0, 120); addr.area = $('aa').value; }
   store.set('so_addr', addr); if ($('lres')) $('lres').innerHTML = ''; if ($('lq')) $('lq').blur();
   if (lmap){ lmap._soUser = false; lmap.setView([addr.lat, addr.lng], 18); setTimeout(() => { if (lmap) lmap._soUser = true; }, 600); }
-  if ($('dhint')) $('dhint').textContent = 'Now move the map so the pin is exactly on your gate'; pinOkUI(); dRefresh();
+  if ($('dhint')) $('dhint').textContent = 'Now move the map so the pin is exactly on your gate'; pinOkUI(); revLabel(); dRefresh();
   const m = document.querySelector('.dmapw'); if (m) setTimeout(() => m.scrollIntoView({behavior:'smooth', block:'center'}), 150); }
+let gpsCircle = null;
 function useLoc(btn){
   if (!navigator.geolocation){ toast('Location is not available on this phone'); return; }
-  btn.disabled = true; btn.lastChild.textContent = 'Finding your location…';
-  navigator.geolocation.getCurrentPosition(pos => {
-    btn.disabled = false; btn.lastChild.textContent = 'Location shared ✓ — tap to refresh';
-    addr.lat = +pos.coords.latitude.toFixed(6); addr.lng = +pos.coords.longitude.toFixed(6); pinSet = true; addr.pinOk = pos.coords.accuracy <= 30; store.set('so_addr', addr); pinOkUI();
-    if (!addr.pinOk) toast('Location found (±' + Math.round(pos.coords.accuracy) + ' m) — check the pin is on your house and tap confirm');
-    if (lmap){ lmap._soUser = false; lmap.setView([addr.lat, addr.lng], 17); setTimeout(() => { if (lmap) lmap._soUser = true; }, 600); }
-    if ($('dhint')) $('dhint').textContent = 'Pin set ✓ — move the map to adjust'; dRefresh();
-  }, err => { btn.disabled = false; btn.lastChild.textContent = 'Share my current location'; toast(err.code === 1 ? 'Location is blocked for this app — allow it in phone settings, or search your society below' : 'Could not find your location — search your society below or move the map'); }, {enableHighAccuracy:true, timeout:12000, maximumAge:60000});
+  btn.disabled = true; btn.lastChild.textContent = 'Finding your exact location…';
+  let best = null, wid = null; const t0 = Date.now();
+  const done = () => { if (wid != null) navigator.geolocation.clearWatch(wid); wid = null; btn.disabled = false;
+    if (!best){ btn.lastChild.textContent = 'Share my current location'; return; }
+    const acc = Math.round(best.coords.accuracy);
+    btn.lastChild.textContent = 'Location shared ✓ (±' + acc + ' m) — tap to refresh';
+    addr.lat = +best.coords.latitude.toFixed(6); addr.lng = +best.coords.longitude.toFixed(6); pinSet = true; addr.pinOk = acc <= 30; addr.acc = acc; store.set('so_addr', addr); pinOkUI();
+    if (lmap){ lmap._soUser = false; lmap.setView([addr.lat, addr.lng], 18); setTimeout(() => { if (lmap) lmap._soUser = true; }, 600);
+      try{ if (gpsCircle) gpsCircle.remove(); gpsCircle = L.circle([addr.lat, addr.lng], {radius:acc, color:'#1B8A4C', weight:1, fillOpacity:.08}).addTo(lmap); }catch(e){} }
+    if ($('dhint')) $('dhint').textContent = acc <= 30 ? 'Pin set ✓ (±' + acc + ' m) — move the map to fine-tune' : 'Rough location (±' + acc + ' m) — move the map so the pin is on your gate';
+    if (acc > 100) toast('Your phone gave a rough location (±' + acc + ' m). Turn on "Precise location" / GPS, step near a window, and tap again — or move the pin yourself.');
+    revLabel(); dRefresh(); };
+  wid = navigator.geolocation.watchPosition(pos => {
+    if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
+    btn.lastChild.textContent = 'Getting exact location… ±' + Math.round(best.coords.accuracy) + ' m';
+    if (best.coords.accuracy <= 20 || Date.now() - t0 > 12000) done();
+  }, err => { if (best) return done(); if (wid != null) navigator.geolocation.clearWatch(wid); wid = null; btn.disabled = false; btn.lastChild.textContent = 'Share my current location';
+    toast(err.code === 1 ? 'Location is blocked for this app — allow it in phone settings, or search your area below' : 'Could not find your location — search your area below or move the map'); },
+    {enableHighAccuracy:true, timeout:15000, maximumAge:0});
+  setTimeout(() => { if (wid != null) done(); }, 13000);
+}
+/* 2) show which street / block the pin is on, so the customer can check it before confirming */
+let revT = null, revN = 0;
+function revLabel(){
+  clearTimeout(revT); const el = $('pinAt'); if (!el || !pinSet || !addr.lat) return; el.textContent = 'Checking the place under the pin…';
+  revT = setTimeout(async () => { const my = ++revN;
+    try{ const r = await (await fetch('https://photon.komoot.io/reverse?limit=1&lang=en&lat=' + addr.lat + '&lon=' + addr.lng)).json(); if (my !== revN || !$('pinAt')) return;
+      const P = ((r.features || [])[0] || {}).properties || {}; const t = [P.housenumber && P.street ? P.housenumber + ' ' + P.street : '', P.name, P.street, P.locality || P.district, P.city].filter((v, i, A) => v && A.indexOf(v) === i).join(', ');
+      $('pinAt').innerHTML = t ? '📍 Pin is at: <b>' + esc(t) + '</b>' : '';
+    }catch(e){ if ($('pinAt')) $('pinAt').textContent = ''; } }, 600);
 }
 function statusUI(){ modeUI(); if ($('fFssai')) $('fFssai').innerHTML = cfg.fssai ? '<br>FSSAI Lic. No. ' + esc(cfg.fssai) : '';
   const st = $('stat'), tx = $('stxt'); st.classList.remove('closed', 'busy');
@@ -745,6 +771,7 @@ function renderCO(){
         <p class="tiny" style="margin:6px 2px 0;text-align:center">Most accurate — stand at your home and tap.</p>
         <div class="or">or search your area</div>${SEARCHBOX('Search society, sector, street or landmark')}`}
         <div class="dmapw" style="margin-top:12px"><div id="dmap"></div><svg class="dpin" id="dpin" width="38" height="48" viewBox="0 0 38 48" aria-hidden="true"><path d="M19 47C19 47 3 29 3 18a16 16 0 0 1 32 0c0 11-16 29-16 29z" fill="#0E3B2C" stroke="#F0D48A" stroke-width="2"/><circle cx="19" cy="18" r="6" fill="#F0D48A"/></svg><div class="dhint" id="dhint">${pinSet ? 'Pin set ✓ — move the map to adjust' : 'Move the map to put the pin on your house'}</div></div>
+        <div class="pinat" id="pinAt"></div>
         <button type="button" class="pinok${addr.pinOk ? ' on' : ''}" id="pinOk" ${pinSet ? '' : 'hidden'}>${addr.pinOk ? '✓ Pin is on my house — confirmed' : 'Is the pin exactly on your house / gate? Tap to confirm'}</button>
         <div id="dinfo"></div><div class="fee" id="feeWhy" style="display:none"></div>
         <label class="f" for="ah">House / flat no. &amp; floor</label><input class="in" id="ah" maxlength="80" autocomplete="address-line1" placeholder="e.g. H-112, 2nd floor" value="${esc(addr.house || '')}"><div class="err" id="eah"></div>
@@ -975,7 +1002,9 @@ document.addEventListener('click', e => {
   if (d.lat && b.closest('#lres')){ pickPlace(b); return; }
   if (d.for){ keep(); addr.forOther = d.for === 'other'; if (addr.forOther){ pinSet = false; addr.lat = addr.lng = null; } store.set('so_addr', addr); renderCO(); return; }
   if (b.id === 'usePaste'){ pastePlace(); return; }
-  if (b.id === 'pinOk'){ addr.pinOk = !addr.pinOk; store.set('so_addr', addr); pinOkUI(); if (addr.pinOk) dRefresh(); return; }
+  if (b.id === 'pinOk'){
+    if (!addr.pinOk && lmap && lmap.getZoom() < 17){ lmap._soUser = false; lmap.setView([addr.lat, addr.lng], 18); setTimeout(() => { if (lmap) lmap._soUser = true; }, 600); toast('Zoomed in — check the pin is on your gate / building, then tap confirm'); return; }
+    addr.pinOk = !addr.pinOk; store.set('so_addr', addr); pinOkUI(); if (addr.pinOk) dRefresh(); return; }
   if (b.id === 'chgMode'){ keep(); closeSheet('coSheet'); step = 1; setTimeout(() => { const m = document.querySelector('.mode'); if (m) m.scrollIntoView({behavior:'smooth', block:'center'}); toast('Choose Takeaway, Your rider or Home delivery'); }, 250); return; }
   if (d.tab){ const s = $(d.tab); if (s) s.scrollIntoView({behavior:'smooth'}); return; }
   if (d.add){ const it = I.find(i => i.id === d.add); if (!it || it.a === false) return; if (it.v.length === 1) bump(it.id + '|' + it.v[0][0], 1); else openOpt(it.id); return; }
