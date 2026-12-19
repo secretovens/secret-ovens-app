@@ -364,7 +364,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 <nav class="rail" id="rail" aria-label="Menu categories"></nav>
 </div>
 <main id="menu"></main>
-<footer><b style="color:var(--ink)">Secret Ovens</b> · <span id="fAddr">SC-43, Shastri Nagar, Ghaziabad-201002</span><br>Call / WhatsApp <a href="tel:+917678490341" style="color:inherit">7678490341</a> · Instagram <a href="https://instagram.com/secret_ovens_2024" style="color:inherit" target="_blank" rel="noopener">@secret_ovens_2024</a><br>100% pure vegetarian kitchen<br><a href="terms.html" style="color:inherit">Terms</a> · <a href="refund.html" style="color:inherit">Cancellation &amp; Refund</a> · <a href="shipping.html" style="color:inherit">Delivery</a> · <a href="privacy.html" style="color:inherit">Privacy</a> · <a href="contact.html" style="color:inherit">Contact us</a></footer>
+<footer><b style="color:var(--ink)">Secret Ovens</b> · <span id="fAddr">SC-43, Shastri Nagar, Ghaziabad-201002</span><br>Call / WhatsApp <a href="tel:+917678490341" style="color:inherit">7678490341</a> · Instagram <a href="https://instagram.com/secret_ovens_2024" style="color:inherit" target="_blank" rel="noopener">@secret_ovens_2024</a><br>100% pure vegetarian kitchen<br><a href="terms.html" style="color:inherit">Terms</a> · <a href="refund.html" style="color:inherit">Cancellation &amp; Refund</a> · <a href="shipping.html" style="color:inherit">Delivery</a> · <a href="privacy.html" style="color:inherit">Privacy</a> · <a href="contact.html" style="color:inherit">Contact us</a><span id="fFssai"></span></footer>
 </div>
 
 <div class="bar" id="bar"><button id="openCart" type="button"><span class="l"><span id="barCount">0 items</span><b id="barTotal">₹0</b></span><span class="r">View cart <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span></button></div>
@@ -428,7 +428,7 @@ async function getJSON(u){ const r = await fetch(u, {cache:'no-store'}); if (!r.
 async function postJSON(u, body){ const r = await fetch(u, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 
 /* ================= state ================= */
-const DEF_CFG = {delivery:{on:false, baseKm:1, baseFee:20, perKm:8, maxKm:5, minOrder:0, minsPerKm:4, pack:10}, rlat:'', rlng:'', rzp:false, cashMax:1000, load:0, upi:'', payee:'Secret Ovens', prep:{def:20, rules:[{m:'Momos', min:15}], extra:1, extraMax:5, busy:5, busyMax:10}, open:'13:00', close:'22:45', phone:REST.phone, address:REST.address, maps:'', lat:'', lng:'', review:'', minOrder:0, notice:''};
+const DEF_CFG = {delivery:{on:false, baseKm:1, baseFee:20, perKm:8, maxKm:5, minOrder:0, minsPerKm:4, pack:0}, rlat:'', rlng:'', rzp:false, cashMax:1000, load:0, upi:'', payee:'Secret Ovens', prep:{def:20, rules:[{m:'Momos', min:15}], extra:1, extraMax:5, busy:5, busyMax:10}, open:'13:00', close:'22:45', phone:REST.phone, address:REST.address, maps:'', lat:'', lng:'', review:'', minOrder:0, notice:''};
 let menu = null, cfg = Object.assign({}, DEF_CFG), live = false, isOpen = false, paused = false, loaded = false, netErr = false;
 let cart = store.get('so_cart2') || {}, mode = store.get('so_mode') || 'self', paidOk = false, payTry = 0, addr = store.get('so_addr') || {}, pinSet = !!(store.get('so_addr') || {}).lat, lmap = null, payM = null, rzpBusy = false, cust = store.get('so_cust') || {}, step = 1, q = '', opt = null, payId = null, placing = false, coErr = '';
 let active = store.get('so_active'), trackT = null, last = null, alerted = store.get('so_alerted') || {};
@@ -480,7 +480,7 @@ function roadKm(a1, o1, a2, o2){ const t = Math.PI / 180, da = (a2 - a1) * t, dn
 function feeFor(km){ const D = DLV(), bk = Number(D.baseKm) || 2, bf = Number(D.baseFee) || 0, pk = Number(D.perKm) || 0; return Math.round(km <= bk ? bf : bf + Math.ceil(km - bk) * pk); }
 function dlv(){ if (!pinSet || !addr.lat || !dlvOn()) return {set:false}; const km = roadKm(RLAT(), RLNG(), +addr.lat, +addr.lng), max = Number(DLV().maxKm) || 5; return {set:true, km, fee:feeFor(km), far:km > max, max}; }
 const feeNow = () => { if (mode !== 'delivery') return 0; const d = dlv(); return d.set && !d.far ? d.fee : 0; };
-const packNow = () => Math.max(0, Math.round(Number(DLV().pack) || 0));  /* owner (19 Dec): ₹10 on every app order */
+const packNow = () => Math.max(0, Math.round(Number(DLV().pack) || 0));  /* owner (19 Dec, later): no packaging charge — 0 unless set in the billing app */
 const grand = () => subT() + feeNow() + packNow();
 /* direct UPI/QR: 11–49 paise added so every order has its own amount to find in Paytm (e.g. ₹296.37) */
 const paiseOf = id => 11 + [...String(id || '')].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 39;
@@ -495,7 +495,7 @@ function modeUI(){
   if (!on && mode === 'delivery'){ mode = 'self'; store.set('so_mode', mode); }
   document.querySelectorAll('.mode button').forEach(x => x.classList.toggle('on', x.dataset.mode === mode));
   if ($('perkMode')) $('perkMode').classList.toggle('off', !on);
-  const n = $('modeNote'); if (n) n.textContent = mode === 'delivery' ? `Delivery ${rs(D.baseFee)} up to ${D.baseKm} km, then ${rs(D.perKm)}/km · packaging ${rs(D.pack || 0)} · within ${D.maxKm} km` : mode === 'rider' ? `Book a Rapido / Uber / Ola / Porter parcel — we tell you when · packaging ${rs(D.pack || 0)}` : `Collect from SC-43, Shastri Nagar · packaging ${rs(D.pack || 0)}`;
+  const n = $('modeNote'); if (n) n.textContent = mode === 'delivery' ? `Delivery ${rs(D.baseFee)} up to ${D.baseKm} km, then ${rs(D.perKm)}/km · within ${D.maxKm} km${Number(D.pack) ? ' · packaging ' + rs(D.pack) : ''}` : mode === 'rider' ? `Book a Rapido / Uber / Ola / Porter parcel — we tell you when${Number(D.pack) ? ' · packaging ' + rs(D.pack) : ''}` : `Collect from SC-43, Shastri Nagar${Number(D.pack) ? ' · packaging ' + rs(D.pack) : ' — no extra charge'}`;
 }
 function dinfoUI(msg, cls, right){ const e = $('dinfo'); if (e) e.innerHTML = msg ? `<div class="dinfo ${cls}"><span>${msg}</span>${right ? '<b>' + right + '</b>' : ''}</div>` : ''; }
 function dRefresh(){
@@ -570,7 +570,7 @@ function useLoc(btn){
     if ($('dhint')) $('dhint').textContent = 'Pin set ✓ — move the map to adjust'; dRefresh();
   }, err => { btn.disabled = false; btn.lastChild.textContent = 'Share my current location'; toast(err.code === 1 ? 'Location is blocked for this app — allow it in phone settings, or search your society below' : 'Could not find your location — search your society below or move the map'); }, {enableHighAccuracy:true, timeout:12000, maximumAge:60000});
 }
-function statusUI(){ modeUI();
+function statusUI(){ modeUI(); if ($('fFssai')) $('fFssai').innerHTML = cfg.fssai ? '<br>FSSAI Lic. No. ' + esc(cfg.fssai) : '';
   const st = $('stat'), tx = $('stxt'); st.classList.remove('closed', 'busy');
   $('hrs').textContent = ampm(cfg.open).replace(':00', '') + ' – ' + ampm(cfg.close);
   let notice = '';
@@ -684,7 +684,7 @@ function billRows(){ const s = subT(), d = dlv(), D = DLV();
   const del = mode === 'delivery' ? (d.set && !d.far ? `<div class="bill"><span>Delivery fee · your home is ${d.km} km away</span><span>${rs(d.fee)}</span></div>` : `<div class="bill"><span>Delivery fee <small class="tiny">(set your location)</small></span><span>from ${rs(D.baseFee)}</span></div>`)
     : `<div class="bill fr"><span>${mode === 'rider' ? 'Delivery' : 'Takeaway'}</span><span>${mode === 'rider' ? 'Your rider' : 'FREE'}</span></div>`;
   const pk = packNow();
-  return `<div class="bill"><span>Item total <small class="tiny">· restaurant menu prices</small></span><span>${rs(s)}</span></div><div class="bill fr"><span>Platform fee</span><span>₹0</span></div><div class="bill ${pk ? '' : 'fr'}"><span>Packaging</span><span>${pk ? rs(pk) : '₹0'}</span></div>${del}<div class="bill t"><span>To pay</span><span>${rs(grand())}</span></div>`; }
+  return `<div class="bill"><span>Item total <small class="tiny">· restaurant menu prices</small></span><span>${rs(s)}</span></div><div class="bill fr"><span>Platform fee</span><span>₹0</span></div>${pk ? `<div class="bill"><span>Packaging</span><span>${rs(pk)}</span></div>` : ''}${del}<div class="bill t"><span>To pay</span><span>${rs(grand())}</span></div>`; }
 const SEARCHBOX = ph => `<div class="lsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input class="in" id="lq" type="search" maxlength="80" placeholder="${ph}" autocomplete="off" enterkeyhint="search"></div><div id="lres"></div>`;
 const MICO = {self:'<path d="M5 8h14l-1 12H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/>', rider:'<circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', delivery:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'};
 function modeLock(){ const t = {self:['Takeaway', 'You collect from SC-43, Shastri Nagar'], rider:['Your rider', 'You book Rapido / Uber / Ola / Porter after we confirm'], delivery:['Home delivery', 'Our delivery partner brings it to your door']}[mode];
@@ -862,7 +862,7 @@ async function custCancel(btn){
   btn.disabled = true; btn.textContent = 'Cancelling…';
   try{
     const r = DEMO ? {ok:true, refund:true} : await postJSON(API, {a:'cancel', id:active.id, t:active.t});
-    if (r.ok){ last = Object.assign({}, last || {}, {st:'cancelled', reason:'Cancelled by you' + (r.refund || active.pay !== 'cash' ? ' · your ₹' + Math.round(active.total) + ' will be refunded to the same UPI soon' : ''), stAt:Date.now()}); if (DEMO) demo = null; trackBar(); drawTrack(); toast('Order cancelled'); }
+    if (r.ok){ last = Object.assign({}, last || {}, {st:'cancelled', reason:'Cancelled by you' + (r.refund || active.pay !== 'cash' ? (r.auto ? ' · refund of ₹' + Math.round(active.total) + ' started — it reaches the same UPI / card, usually within 1–3 working days (cards up to 5–7)' : ' · your ₹' + Math.round(active.total) + ' will be refunded to the same UPI / card') : ''), stAt:Date.now()}); if (DEMO) demo = null; trackBar(); drawTrack(); toast('Order cancelled'); }
     else { toast(r.msg || 'Could not cancel. Please call us.'); poll(); }
   }catch(e){ toast('No internet — could not cancel. Please call ' + REST.phone); btn.disabled = false; btn.textContent = '✖ Cancel order'; }
 }

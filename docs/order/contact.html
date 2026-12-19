@@ -35,7 +35,18 @@ small{color:var(--mute)}
 <tr><td>Instagram</td><td><a href="https://instagram.com/secret_ovens_2024">@secret_ovens_2024</a></td></tr>
 <tr><td>Hours</td><td>Every day, 1:00 PM – 10:45 PM</td></tr>
 </table>
-<a class="btn" href="https://wa.me/917678490341">Message us on WhatsApp</a>
+<a class="btn" href="https://wa.me/917678490341">Message us on WhatsApp</a></section>
+<section><h2>Grievance Officer</h2>
+<table>
+<tr><td>Name</td><td id="gName">Owner, Secret Ovens</td></tr>
+<tr><td>Designation</td><td>Proprietor &amp; Grievance Officer</td></tr>
+<tr><td>Phone / WhatsApp</td><td><a href="tel:+917678490341">+91 76784 90341</a></td></tr>
+<tr><td>Address</td><td>SC-43, Shastri Nagar, Ghaziabad, Uttar Pradesh – 201002</td></tr>
+<tr><td>FSSAI Lic. No.</td><td id="gFssai">—</td></tr>
+</table>
+<p><small>We acknowledge every complaint within 48 hours and resolve it within one month (Consumer Protection (E-Commerce) Rules, 2020). You can also contact the National Consumer Helpline: 1915 or consumerhelpline.gov.in. Food safety complaints: FSSAI “Food Safety Connect” app.</small></p>
+<script src="config.js"></script>
+<script>try{ if (window.SO_ORDER_API) fetch(window.SO_ORDER_API + '?a=menu').then(r => r.json()).then(d => { const c = (d && d.cfg) || {}; if (c.fssai) document.getElementById('gFssai').textContent = c.fssai; if (c.owner) document.getElementById('gName').textContent = c.owner; }).catch(() => {}); }catch(e){}</script>
 <p><small>For any order, payment or refund question, message us with your order number (for example SO19123456). We reply within the same day during opening hours.</small></p></section>
 <section><h2>More</h2><p><a href="terms.html">Terms &amp; Conditions</a> · <a href="refund.html">Cancellation &amp; Refund</a> · <a href="shipping.html">Delivery policy</a> · <a href="privacy.html">Privacy</a> · <a href="contact.html">Contact us</a></p></section>
 </main>

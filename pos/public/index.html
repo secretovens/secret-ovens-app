@@ -1955,6 +1955,7 @@ function webSettingsHTML(wc){
       <button class="btn light" data-act="weblocate" type="button">📍 Use this laptop's location (sit inside the restaurant)</button>
       <p class="mut" style="font-size:13px">Latitude/longitude let the Uber button open with the pickup already filled. Google Maps → long-press the restaurant → the numbers at the top.</p>
       ${f('minOrder', 'Minimum order ₹ (0 = none)', c.minOrder || 0, '0', 'type="number" min="0"')}
+      ${f('owner', 'Owner / Grievance Officer name (shown on the website, required by e-commerce rules)', c.owner || '', 'Full name of the proprietor')}
       <div class="two">${f('maxOrder', 'Biggest app order ₹ (bigger = customer must call)', c.maxOrder || 3000, '3000', 'type="number" min="500"')}${f('payWait', 'Cancel unpaid UPI orders after (minutes)', c.payWait || 20, '20', 'type="number" min="10" max="60"')}</div>
       <label style="display:block;margin:10px 0;font-weight:700;font-size:14px">🚫 Blocked mobile numbers <span class="mut" style="font-weight:400">· one per line — they cannot order on the app</span><textarea id="w-block" rows="3" style="margin-top:5px">${esc((c.block || []).join('\n'))}</textarea></label>${f('notice', 'Message on the website (optional)', c.notice, 'e.g. Free raita on orders above ₹500 today')}
       <button class="btn gold" data-act="websave">Save</button></div></div>`;
@@ -1963,7 +1964,7 @@ async function webSave(){
   const v = k => { const el = $('#w-' + k); return el ? el.value.trim() : ''; };
   const rules = v('rules').split('\n').map(l => { const m = l.match(/^(.+?)\s*[=:\-]\s*(\d+)/); return m ? {m:m[1].trim(), min:+m[2]} : null; }).filter(Boolean);
   const cfg = {url:v('url'), on:$('#w-on').checked, upi:v('upi'), payee:v('payee'), open:v('open'), close:v('close'), rules, def:+v('def') || 30, extra:+v('extra'), extraMax:+v('extraMax'), busy:+v('busy'), busyMax:+v('busyMax'),  maps:v('maps'), lat:v('lat'), lng:v('lng'), minOrder:+v('minOrder') || 0, notice:v('notice'),
-    dOn:$('#w-dOn') ? $('#w-dOn').checked : false, dBaseKm:+v('dBaseKm'), dBaseFee:+v('dBaseFee'), dPerKm:+v('dPerKm'), dMaxKm:+v('dMaxKm'), dMin:+v('dMin'), dMinsKm:+v('dMinsKm'), dPack:+v('dPack'), allowManual:$('#w-allowManual') ? $('#w-allowManual').checked : false, maxOrder:+v('maxOrder') || 3000, payWait:+v('payWait') || 20, block:v('block')};
+    dOn:$('#w-dOn') ? $('#w-dOn').checked : false, dBaseKm:+v('dBaseKm'), dBaseFee:+v('dBaseFee'), dPerKm:+v('dPerKm'), dMaxKm:+v('dMaxKm'), dMin:+v('dMin'), dMinsKm:+v('dMinsKm'), dPack:+v('dPack'), allowManual:$('#w-allowManual') ? $('#w-allowManual').checked : false, owner:v('owner'), maxOrder:+v('maxOrder') || 3000, payWait:+v('payWait') || 20, block:v('block')};
   if (cfg.dOn && !(Number(cfg.lat) && Number(cfg.lng))) return toast('Home delivery needs the restaurant latitude and longitude (Google Maps → long-press the restaurant)', 'err');
   if (cfg.url && cfg.on && !/^[\w.\-]{2,}@[a-zA-Z][\w.]{1,}$/.test(cfg.upi)) return toast('Enter the UPI ID that receives the money (like name@ybl)', 'err');
   toast('Saving…');

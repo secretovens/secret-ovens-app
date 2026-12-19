@@ -492,7 +492,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.40';
+const APP_VERSION = '2.41';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -587,11 +587,13 @@ setInterval(() => autoUpdateTick().catch(() => {}), 10 * 60 * 1000);
      ← gets new orders, which pop up on the counter screen with a sound.
    Only the counter decides: it checks the UPI payment, then Accept → KOT prints like any other order. */
 const F_WEB = path.join(DATA, 'ownapp.json'), F_WEBO = path.join(DATA, 'weborders.json');
-const WEB_DEF = { url: '', on: true, key: '', upi: '', payee: 'Secret Ovens', prep: { def: 20, rules: [{ m: 'Momos', min: 15 }], extra: 1, extraMax: 5, busy: 5, busyMax: 10 }, cashMax: 1000, delivery: { on: true, baseKm: 1, baseFee: 20, perKm: 8, maxKm: 5, minOrder: 0, minsPerKm: 4, pack: 10 }, allowManual: false, block: [], maxOrder: 3000, payWait: 20, open: '13:00', close: '22:45', paused: false, maps: '', lat: '', lng: '', minOrder: 0, notice: '' };
+const WEB_DEF = { url: '', on: true, key: '', upi: '', payee: 'Secret Ovens', prep: { def: 20, rules: [{ m: 'Momos', min: 15 }], extra: 1, extraMax: 5, busy: 5, busyMax: 10 }, cashMax: 1000, delivery: { on: true, baseKm: 1, baseFee: 20, perKm: 8, maxKm: 5, minOrder: 0, minsPerKm: 4, pack: 0 }, allowManual: false, block: [], maxOrder: 3000, payWait: 20, open: '13:00', close: '22:45', paused: false, maps: '', lat: '', lng: '', minOrder: 0, notice: '' };
 let web = Object.assign({}, WEB_DEF, readJSON(F_WEB, {}));
 if (!web.key) { web.key = crypto.randomBytes(18).toString('hex'); writeJSON(F_WEB, web); }
 /* v2.24 (owner, 6 Dec): ready time momos 15 min, everything else 20 min; small extras only (one-time change of saved settings) */
 // owner, 18 Dec 2026: delivery ₹20 up to 2 km, then ₹8/km, max 5 km, packaging ₹10 — replaces the untouched placeholder prices
+// owner, 19 Dec 2026 (later): no packaging charge at all
+if (!web.migPack0) { web.delivery = Object.assign({}, WEB_DEF.delivery, web.delivery || {}, { pack: 0 }); web.migPack0 = true; writeJSON(F_WEB, web); }
 // owner, 19 Dec 2026: ₹20 covers the first 1 km (not 2); ₹10 packaging on every app order
 if (!web.migDlv19) { const d = web.delivery = Object.assign({}, WEB_DEF.delivery, web.delivery || {}); if (d.baseKm === 2 && d.baseFee === 20) d.baseKm = 1; if (d.pack == null) d.pack = 10; d.minOrder = 0; web.migDlv19 = true; writeJSON(F_WEB, web); }
 if (!web.migDlv18) { const d = web.delivery || {}; if (!d.baseFee || (d.baseFee === 30 && d.perKm === 10)) web.delivery = Object.assign({}, WEB_DEF.delivery, { on: true, maxKm: d.maxKm || 5, minsPerKm: d.minsPerKm || 4 }); if (web.delivery.pack == null) web.delivery.pack = 10; web.migDlv18 = true; writeJSON(F_WEB, web); }
@@ -609,7 +611,7 @@ function webCfg() {
   const s = (db && db.data.settings) || {};
   /* kitchen load = orders whose food is still being cooked (makes the ready time longer when busy) */
   const load = ((db && db.data.orders) || []).filter(o => (o.status === 'open' || (o.status === 'paid' && !o.handedAt && Date.now() - (o.paidAt || 0) < 3 * 3600000)) && o.lines.some(l => l.sentAt && !l.servedAt)).length;
-  return { load, allowManual: web.allowManual === true, delivery: Object.assign({ on: false }, web.delivery || {}), cashMax: Number(web.cashMax) || 0, upi: web.upi, payee: web.payee || s.name || 'Secret Ovens', prep: web.prep, open: web.open, close: web.close, paused: !!web.paused, maps: web.maps, lat: web.lat, lng: web.lng, minOrder: Number(web.minOrder) || 0, notice: web.notice || '', block: web.block || [], maxOrder: Number(web.maxOrder) || 3000, payWait: Number(web.payWait) || 20,
+  return { load, fssai: s.fssai || '', owner: web.owner || '', allowManual: web.allowManual === true, delivery: Object.assign({ on: false }, web.delivery || {}), cashMax: Number(web.cashMax) || 0, upi: web.upi, payee: web.payee || s.name || 'Secret Ovens', prep: web.prep, open: web.open, close: web.close, paused: !!web.paused, maps: web.maps, lat: web.lat, lng: web.lng, minOrder: Number(web.minOrder) || 0, notice: web.notice || '', block: web.block || [], maxOrder: Number(web.maxOrder) || 3000, payWait: Number(web.payWait) || 20,
     phone: s.phone || '', address: s.address || '', review: s.reviewUrl || '', insta: s.insta || '' };
 }
 /* what the customer should see for each accepted order, worked out from the POS order itself */
@@ -662,7 +664,8 @@ async function webSync() {
       if (!w) { w = { id: c.id, at: c.at || Date.now(), got: Date.now(), name: c.name, phone: c.phone, mode: c.mode, items: c.items || [], total: c.total, utr: c.utr, note: c.note, prep: c.prep || 30, pay: 'upi', payTxt: c.pay || '' }; webo.list.push(w); }
       if (w.st === 'custcancel') continue;
       const late = w.st === 'accepted';
-      Object.assign(w, { st: 'custcancel', refund: !/cash/i.test(c.pay || '') && !/not paid/i.test(c.pay || ''), refunded: false, cancAt: Date.now(), late });
+      const autoRef = /refunded online/i.test(c.reason || '');
+      Object.assign(w, { st: 'custcancel', refund: !/cash/i.test(c.pay || '') && !/not paid/i.test(c.pay || ''), refunded: autoRef, refundedAt: autoRef ? Date.now() : undefined, refundedBy: autoRef ? 'Razorpay (automatic)' : undefined, cancAt: Date.now(), late });
       if (webo.pushed[w.id]) delete webo.pushed[w.id];
       cancelled++;
       audit('system', 'app_cancel', 'App order ' + w.id + ' (' + w.name + ', ₹' + w.total + ') CANCELLED by the customer' + (late ? ' after it was accepted — stop cooking and cancel the bill' : '') + (w.refund ? ' — refund ₹' + w.total + ' to ' + w.phone : ''), true);
@@ -849,7 +852,7 @@ const server = http.createServer(async (req, res) => {
         prep: { def: Math.min(180, Math.max(5, Math.round(Number(x.def) || 30))), rules, extra: Math.min(10, Math.max(0, Number(x.extra) || 0)), extraMax: Math.min(60, Math.max(0, Math.round(Number(x.extraMax) || 0))), busy: Math.min(20, Math.max(0, Math.round(Number(x.busy) || 0))), busyMax: Math.min(60, Math.max(0, Math.round(Number(x.busyMax) || 0))) }, cashMax: Math.max(0, Math.round(Number(x.cashMax) || 0)), open: hhmm(x.open) || web.open, close: hhmm(x.close) || web.close,
         delivery: { on: !!x.dOn, baseKm: Math.min(20, Math.max(0, Number(x.dBaseKm) || 0)), baseFee: Math.min(500, Math.max(0, Math.round(Number(x.dBaseFee) || 0))), perKm: Math.min(200, Math.max(0, Math.round(Number(x.dPerKm) || 0))), maxKm: Math.min(30, Math.max(1, Number(x.dMaxKm) || 5)), minOrder: Math.max(0, Math.round(Number(x.dMin) || 0)), minsPerKm: Math.min(15, Math.max(1, Number(x.dMinsKm) || 4)), pack: Math.min(100, Math.max(0, Math.round(Number(x.dPack) || 0))) },
         maps: String(x.maps || '').trim().slice(0, 300), lat: String(x.lat || '').trim().slice(0, 20), lng: String(x.lng || '').trim().slice(0, 20), minOrder: Math.max(0, Math.round(Number(x.minOrder) || 0)), notice: String(x.notice || '').trim().slice(0, 140),
-        block: [...new Set(String(x.block || '').split(/[\s,]+/).map(v => v.replace(/\D/g, '').slice(-10)).filter(v => /^[6-9]\d{9}$/.test(v)))].slice(0, 500), maxOrder: Math.min(50000, Math.max(500, Math.round(Number(x.maxOrder) || 3000))), payWait: Math.min(60, Math.max(10, Math.round(Number(x.payWait) || 20))), allowManual: x.allowManual === true });
+        block: [...new Set(String(x.block || '').split(/[\s,]+/).map(v => v.replace(/\D/g, '').slice(-10)).filter(v => /^[6-9]\d{9}$/.test(v)))].slice(0, 500), maxOrder: Math.min(50000, Math.max(500, Math.round(Number(x.maxOrder) || 3000))), payWait: Math.min(60, Math.max(10, Math.round(Number(x.payWait) || 20))), allowManual: x.allowManual === true, owner: String(x.owner || '').replace(/[<>]/g, '').trim().slice(0, 60) });
       if (b.newKey) web.key = crypto.randomBytes(18).toString('hex');
       saveWeb(); webSt.menuSent = ''; webSt.cfgSent = ''; audit(s.role, 'settings', 'Online orders settings saved' + (url ? '' : ' (no inbox link)'), false); flushAudit();
       const r = url && web.on ? await webSync() : { ok: true };

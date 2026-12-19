@@ -126,7 +126,7 @@ function handleGet_(e) {
   } catch (err) { return json_({ ok: false, error: String(err) }); }
 }
 function publicCfg_(c) {
-  return { allowManual: c.allowManual === true, maxOrder: Number(c.maxOrder) || 3000, payWait: Number(c.payWait) || 20, delivery: c.delivery || { on: false }, rlat: c.lat || "", rlng: c.lng || "", rzp: !!getVal_(ROW.rzpId) && !!getVal_(ROW.rzpSecret), cashMax: Number(c.cashMax) || 0, load: Number(c.load) || 0, upi: c.upi || "", payee: c.payee || "Secret Ovens", prep: c.prep || { def: 30, rules: [] }, open: c.open || "13:00", close: c.close || "22:45", phone: c.phone || "", address: c.address || "", maps: c.maps || "", lat: c.lat || "", lng: c.lng || "", review: c.review || "", insta: c.insta || "", minOrder: Number(c.minOrder) || 0, notice: c.notice || "" };
+  return { fssai: String(c.fssai || ""), owner: String(c.owner || ""), allowManual: c.allowManual === true, maxOrder: Number(c.maxOrder) || 3000, payWait: Number(c.payWait) || 20, delivery: c.delivery || { on: false }, rlat: c.lat || "", rlng: c.lng || "", rzp: !!getVal_(ROW.rzpId) && !!getVal_(ROW.rzpSecret), cashMax: Number(c.cashMax) || 0, load: Number(c.load) || 0, upi: c.upi || "", payee: c.payee || "Secret Ovens", prep: c.prep || { def: 30, rules: [] }, open: c.open || "13:00", close: c.close || "22:45", phone: c.phone || "", address: c.address || "", maps: c.maps || "", lat: c.lat || "", lng: c.lng || "", review: c.review || "", insta: c.insta || "", minOrder: Number(c.minOrder) || 0, notice: c.notice || "" };
 }
 
 // ---------------- POST ----------------
@@ -257,7 +257,9 @@ function pos_(b) {
       const r = from + i;
       // the customer cancelled before the restaurant's "accepted" arrived: keep the cancel, tell the POS
       if (String(rows[i][C.st]) === "cancelled" && isCustCancel_(rows[i][C.reason]) && u.st !== "cancelled") { conflicts.push(String(u.id)); done.push(String(u.id)); return; }
-      sh.getRange(r, C.st + 1, 1, 5).setValues([[u.st, Date.now(), u.ready ? new Date(Number(u.ready)) : "", String(u.reason || "").slice(0, 120), String(u.kot || "")]]);
+      let reason = String(u.reason || "").slice(0, 120);
+      if (u.st === "rejected" && rzpRefund_(sh, r)) reason = (reason ? reason + " · " : "") + "refunded online ✓";   // restaurant declined a paid order → money back automatically
+      sh.getRange(r, C.st + 1, 1, 5).setValues([[u.st, Date.now(), u.ready ? new Date(Number(u.ready)) : "", reason, String(u.kot || "")]]);
       rows[i][C.st] = u.st; done.push(String(u.id));
     });
     // UPI order whose money never arrived: cancel it by itself, so no food is cooked for it
@@ -302,6 +304,13 @@ function rzpApi_(method, path, payload) {
   const res = UrlFetchApp.fetch("https://api.razorpay.com/v1" + path, opt);
   try { return JSON.parse(res.getContentText()); } catch (e) { return null; }
 }
+// automatic refund through Razorpay (online-paid orders only). Money goes back to the same UPI / card.
+function rzpRefund_(sh, r) {
+  const row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0], payId = String(row[C.utr] || "").replace(/^'/, "");
+  if (String(row[C.pay] || "").indexOf("Paid online") !== 0 || payId.indexOf("pay_") !== 0 || /refunded online/i.test(String(row[C.reason] || ""))) return false;
+  const res = rzpApi_("post", "/payments/" + encodeURIComponent(payId) + "/refund", { amount: Math.round(Number(row[C.total]) * 100), speed: "optimum", notes: { order: String(row[C.id]) } }) || {};
+  return !!res.id;
+}
 function hex_(bytes) { return bytes.map(function (b) { return ("0" + (b & 255).toString(16)).slice(-2); }).join(""); }
 function markPaid_(sh, r, payId, method) {
   sh.getRange(r, C.st + 1, 1, 2).setValues([["new", Date.now()]]);
@@ -344,8 +353,9 @@ function cancel_(b) {
   if (st === "cancelled") return { ok: true, already: true };
   if (st !== "new" && st !== "unpaid") return { ok: false, error: "late", msg: "The kitchen has already started your order, so it can't be cancelled here. Please call us." };
   const paid = st === "new" && String(row[C.pay] || "").indexOf("Cash") < 0;
-  sh.getRange(r, C.st + 1, 1, 4).setValues([["cancelled", Date.now(), "", paid ? "Cancelled by customer — refund due" : "Cancelled by customer"]]);
-  return { ok: true, refund: paid };
+  const auto = paid && rzpRefund_(sh, r);   // paid online → refund starts at once, no one has to do it by hand
+  sh.getRange(r, C.st + 1, 1, 4).setValues([["cancelled", Date.now(), "", paid ? (auto ? "Cancelled by customer — refunded online ✓" : "Cancelled by customer — refund due") : "Cancelled by customer"]]);
+  return { ok: true, refund: paid, auto: auto };
 }
 
 // ---------------- home delivery: distance and charge ----------------
