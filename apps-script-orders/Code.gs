@@ -12,8 +12,8 @@
 // ============================================================
 
 const ORD_SHEET = "Orders";
-const ORD_HEADERS = ["Order no", "Placed at", "Name", "Mobile", "Type", "Items", "Total ₹", "UPI / payment ref", "Note", "Status", "Status time", "Ready by", "Reason", "Token", "Prep min", "Secret", "Items JSON", "Payment", "Razorpay order", "Delivery address", "Distance km", "Delivery fee ₹", "Location"];
-const C = { id: 0, at: 1, name: 2, phone: 3, mode: 4, items: 5, total: 6, utr: 7, note: 8, st: 9, stAt: 10, ready: 11, reason: 12, kot: 13, prep: 14, tok: 15, json: 16, pay: 17, rzp: 18, addr: 19, km: 20, fee: 21, loc: 22 };
+const ORD_HEADERS = ["Order no", "Placed at", "Name", "Mobile", "Type", "Items", "Total ₹", "UPI / payment ref", "Note", "Status", "Status time", "Ready by", "Reason", "Token", "Prep min", "Secret", "Items JSON", "Payment", "Razorpay order", "Delivery address", "Distance km", "Delivery fee ₹", "Location", "Packaging ₹"];
+const C = { id: 0, at: 1, name: 2, phone: 3, mode: 4, items: 5, total: 6, utr: 7, note: 8, st: 9, stAt: 10, ready: 11, reason: 12, kot: 13, prep: 14, tok: 15, json: 16, pay: 17, rzp: 18, addr: 19, km: 20, fee: 21, loc: 22, pack: 23 };
 const SETUP_SHEET = "Setup";
 const LIVE_MS = 3 * 60 * 1000;               // POS counts as "online" if it called in the last 3 minutes
 const STATUSES = ["new", "accepted", "ready", "out", "done", "rejected", "cancelled"];  // "out" = out for delivery  // "unpaid" = card/UPI payment started but not finished (never shown to the POS)
@@ -29,7 +29,7 @@ function ordSheet_() {
     sh.getRange("A:A").setNumberFormat("@"); sh.getRange("D:D").setNumberFormat("@"); sh.getRange("H:H").setNumberFormat("@");
     sh.hideColumns(C.tok + 1, 2);
   }
-  if (String(sh.getRange(1, C.addr + 1).getValue()) !== ORD_HEADERS[C.addr]) sh.getRange(1, C.addr + 1, 1, 4).setValues([ORD_HEADERS.slice(C.addr, C.addr + 4)]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A");
+  if (String(sh.getRange(1, C.pack + 1).getValue()) !== ORD_HEADERS[C.pack]) sh.getRange(1, C.addr + 1, 1, 5).setValues([ORD_HEADERS.slice(C.addr, C.addr + 5)]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A");
   return sh;
 }
 // Setup tab: column A = key, column B = value (long values are split over several cells)
@@ -91,7 +91,7 @@ function prepFor_(cfg, lines) {
 function rowObj_(r, full) {
   const o = { id: String(r[C.id]), st: String(r[C.st]), stAt: Number(r[C.stAt]) || 0, ready: Number(r[C.ready]) || 0, reason: String(r[C.reason] || ""), kot: String(r[C.kot] || ""), prep: Number(r[C.prep]) || 0, total: Number(r[C.total]) || 0, at: r[C.at] instanceof Date ? r[C.at].getTime() : Number(r[C.at]) || 0 };
   o.pay = String(r[C.pay] || "upi");
-  o.km = Number(r[C.km]) || 0; o.fee = Number(r[C.fee]) || 0;
+  o.km = Number(r[C.km]) || 0; o.fee = Number(r[C.fee]) || 0; o.pack = Number(r[C.pack]) || 0;
   if (full) { o.addr = String(r[C.addr] || ""); o.loc = String(r[C.loc] || ""); o.name = String(r[C.name]); o.phone = String(r[C.phone]).replace(/^'/, ""); o.mode = String(r[C.mode]); o.utr = String(r[C.utr] || "").replace(/^'/, ""); o.note = String(r[C.note] || ""); try { o.items = JSON.parse(r[C.json] || "[]"); } catch (e) { o.items = []; } }
   return o;
 }
@@ -177,9 +177,9 @@ function placeOrder_(b) {
     const a = b.addr || {}, house = String(a.house || "").trim().slice(0, 80), area = String(a.area || "").trim().slice(0, 120), mark = String(a.landmark || "").trim().slice(0, 80);
     if (house.length < 1 || area.length < 3) return { ok: false, error: "addr", msg: "Please enter your house / flat number and area." };
     if (Number(D.minOrder) && itemTotal < Number(D.minOrder)) return { ok: false, error: "min", msg: "Minimum order for home delivery is ₹" + D.minOrder + "." };
-    dl = { km: km, fee: deliveryFee_(D, km), addr: house + ", " + area + (mark ? " (near " + mark + ")" : ""), loc: la.toFixed(6) + "," + lg.toFixed(6) };
+    dl = { km: km, fee: deliveryFee_(D, km), pack: Math.max(0, Math.round(Number(D.pack) || 0)), addr: house + ", " + area + (mark ? " (near " + mark + ")" : ""), loc: la.toFixed(6) + "," + lg.toFixed(6) };
   }
-  const total = itemTotal + (dl ? dl.fee : 0);
+  const total = itemTotal + (dl ? dl.fee + dl.pack : 0);
   const pay = b.pay === "cash" ? "cash" : b.pay === "rzp" ? "rzp" : "upi", self = b.mode === "self";
   // owner's rule (6 Dec 2026): every order is paid first — no "pay at counter", so no food is wasted on no-shows
   if (pay === "cash") return { ok: false, error: "pay", msg: "Please pay online (UPI or card) to place the order." };
@@ -214,8 +214,8 @@ function placeOrder_(b) {
   const payTxt = pay === "cash" ? "Cash at counter" : pay === "rzp" ? "Online (not paid yet)" : "UPI (check app)";
   sh.appendRow([id, new Date(now), name, "'" + phone, mode, txt, total, "'" + String(b.utr || "").replace(/[^\w]/g, "").slice(0, 22), String(b.note || "").trim().slice(0, 120), pay === "rzp" ? "unpaid" : "new", now, "", "", "", prep, tok,
     JSON.stringify(lines.map(function (l) { return { id: l.id, n: l.n, vl: l.vl, p: l.p, q: l.q, note: l.note }; })), payTxt, rz ? rz.id : "",
-    dl ? dl.addr : "", dl ? dl.km : "", dl ? dl.fee : "", dl ? dl.loc : ""]);
-  const out = { ok: true, id: id, t: tok, prep: prep, total: total, fee: dl ? dl.fee : 0, km: dl ? dl.km : 0 };
+    dl ? dl.addr : "", dl ? dl.km : "", dl ? dl.fee : "", dl ? dl.loc : "", dl ? dl.pack : ""]);
+  const out = { ok: true, id: id, t: tok, prep: prep, total: total, fee: dl ? dl.fee : 0, pack: dl ? dl.pack : 0, km: dl ? dl.km : 0 };
   if (rz) out.rzp = { key: getVal_(ROW.rzpId), order_id: rz.id, amount: total * 100 };
   return out;
 }
