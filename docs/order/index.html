@@ -105,6 +105,9 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .dinfo.ok{background:var(--soft);color:var(--em)}.dinfo.bad{background:#FDEDEA;color:#8A2418}.dinfo.wait{background:#FFF7E3;color:#6B4D0B}
 .dinfo b{font-size:16px;white-space:nowrap}
 .leaflet-container{font:inherit}
+.lvc{padding:14px}.etaTop{display:flex;align-items:center;gap:12px}.etaTop span{display:block;font-size:13px;font-weight:700;color:var(--mut,#6b6b6b)}.etaTop b{display:block;font-size:30px;line-height:1.1;color:#0E3B2C}.etaTop small{font-size:13px;color:#555}.etaTop i{margin-left:auto;font-style:normal;font-size:38px}
+.lmap,.lmapph{height:230px;border-radius:14px;margin-top:12px;overflow:hidden;isolation:isolate;z-index:0;background:#eef0ea}
+.lmk{display:flex!important;align-items:center;justify-content:center;font-size:20px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0004;border:2px solid #0E3B2C}.lmk.bike{border-color:#E8742A;font-size:22px}.lmk.shop{border-color:#C9A23A}
 .codec{display:flex;flex-direction:column;gap:6px;border:2px dashed var(--gold);background:#FFFCF2}
 .codec div{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .codec span{font-weight:800;font-size:14px;color:#6B4D0B;text-transform:uppercase;letter-spacing:1px}
@@ -880,7 +883,7 @@ async function place(){
       if (['details', 'addr', 'loc', 'far', 'mode'].includes(r.error)){ step = 2; }
       placing = false; renderCO(); return;
     }
-    active = {id:r.id, t:r.t, at:Date.now(), total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', forName:mode === 'delivery' && addr.forOther ? addr.forName : '', forPhone:mode === 'delivery' && addr.forOther ? addr.forPhone : '', name:cust.n, items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))};
+    active = {id:r.id, t:r.t, at:Date.now(), total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', forName:mode === 'delivery' && addr.forOther ? addr.forName : '', forPhone:mode === 'delivery' && addr.forOther ? addr.forPhone : '', name:cust.n, loc:mode === 'delivery' && addr.lat ? (+addr.lat).toFixed(6) + ',' + (+addr.lng).toFixed(6) : '', items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))};
     store.set('so_active', active); const hist = store.get('so_hist') || []; hist.unshift({id:r.id, t:r.t, at:Date.now(), total:r.total}); store.set('so_hist', hist.slice(0, 10));
     cart = {}; save(); payId = null; placing = false; step = 1; closeSheet('coSheet'); refresh(); openTrack();
   }catch(e){ placing = false; coErr = 'No internet? Your order was not sent. Check your connection and press the button again — you will NOT be charged twice for pressing it.'; renderCO(); }
@@ -888,22 +891,61 @@ async function place(){
 
 /* ================= order tracking ================= */
 const STEPS_P = [['new', 'Placed'], ['accepted', 'Cooking'], ['ready', 'Ready'], ['done', 'Picked up']];
-/* our own delivery boy is on the way: his name and how far he is (from the rider app, updated every ~15 s) */
-function riderLive(o){
-  if (o.st !== 'out' || !o.rider) return '';
-  const m = String(o.loc || '').match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/), r = o.rider, fresh = r.at && (o.now || Date.now()) - r.at < 5 * 60000;
-  let far = '';
-  if (m && fresh && r.lat){ const t = Math.PI / 180, a = Math.sin((+m[1] - r.lat) * t / 2) ** 2 + Math.cos(r.lat * t) * Math.cos(+m[1] * t) * Math.sin((+m[2] - r.lng) * t / 2) ** 2, km = 12742 * Math.asin(Math.sqrt(a)) * 1.3;
-    far = km < 0.15 ? '<b>He is almost at your door</b> — keep your delivery code ready.' : 'About <b>' + km.toFixed(1) + ' km</b> away · around <b>' + Math.max(2, Math.round(km * 4)) + ' min</b>'; }
-  const ago = r.at ? Math.max(0, Math.round(((o.now || Date.now()) - r.at) / 60000)) : null;
-  return `<div class="card"><h5>🛵 ${esc(r.name)} is bringing your order</h5><p style="margin:0;font-size:14.5px">${far || 'He has left with your food.'}</p>${r.lat && fresh ? `<p class="tiny" style="margin:6px 0 0">Location updated ${ago < 1 ? 'just now' : ago + ' min ago'} · <a href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}" target="_blank" rel="noopener">See on map</a></p>` : ''}</div>`;
+/* ===== live delivery tracking (like Zomato): our rider's position from his app every ~10 s, minutes left, live map ===== */
+const homeOf = o => { const m = String((o && o.loc) || (active && active.loc) || '').match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/); return m ? [+m[1], +m[2]] : null; };
+function hav(a, b){ const t = Math.PI / 180, x = Math.sin((b[0] - a[0]) * t / 2) ** 2 + Math.cos(a[0] * t) * Math.cos(b[0] * t) * Math.sin((b[1] - a[1]) * t / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); }
+/* minutes left: from the rider's live position when we have it, else from the time he left */
+function etaOf(o){
+  const home = homeOf(o), r = o.rider || {}, now = o.now || Date.now(), mpk = Number(DLV().minsPerKm) || 4;
+  if (home && r.lat && r.at && now - r.at < 3 * 60000){ const km = hav([r.lat, r.lng], home) * 1.3; return {live:true, km, min:km < 0.15 ? 0 : Math.max(1, Math.ceil(km * mpk + (now - r.at) / 60000 * 0))}; }
+  const left = Math.ceil(((o.stAt || now) + travelMin(active.km || 0) * 60000 - Date.now()) / 60000);
+  return {live:false, km:null, min:Math.max(1, left)};
 }
+function riderLive(o){
+  if (o.st !== 'out') return '';
+  const r = o.rider || {}, e = etaOf(o), nm = r.name ? esc(r.name) : 'Our delivery partner';
+  const ago = r.at ? Math.max(0, Math.round(((o.now || Date.now()) - r.at) / 60000)) : null;
+  return `<div class="card lvc"><div class="etaTop"><div><span>${e.min === 0 ? 'Arriving' : 'Arriving in'}</span><b>${e.min === 0 ? 'now' : e.min + ' min'}</b><small>${e.min === 0 ? 'Keep your delivery code ready' : 'by ' + clock(Date.now() + e.min * 60000)}${e.km != null && e.min ? ' · ' + e.km.toFixed(1) + ' km away' : ''}</small></div><i>🛵</i></div>
+    <div id="liveMapPh" class="lmapph"></div>
+    <p class="tiny" style="margin:8px 0 0"><b>${nm}</b> is bringing your order. ${e.live ? 'Live location · updated ' + (ago < 1 ? 'just now' : ago + ' min ago') : r.name ? 'Live location will show in a moment.' : 'Time is estimated.'}</p></div>`;
+}
+const LM = {el:null, map:null, rider:null, home:null, line:null, cur:null, raf:0, fitted:false};
+const pinIcon = (txt, cls) => L.divIcon({className:'lmk ' + cls, html:txt, iconSize:[36, 36], iconAnchor:[18, 18]});
+function liveMap(o){
+  const ph = $('liveMapPh'); if (!ph) return;
+  if (!window.L){ ph.remove(); return; }
+  if (!LM.el){ LM.el = document.createElement('div'); LM.el.className = 'lmap'; }
+  ph.replaceWith(LM.el);
+  const home = homeOf(o), shop = RLAT() && RLNG() ? [RLAT(), RLNG()] : null, r = o.rider || {}, rp = r.lat && r.at && (o.now || Date.now()) - r.at < 10 * 60000 ? [r.lat, r.lng] : null;
+  if (!LM.map){
+    LM.map = L.map(LM.el, {zoomControl:false, attributionControl:true, dragging:true, scrollWheelZoom:false});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(LM.map);
+    if (shop) L.marker(shop, {icon:pinIcon('🍳', 'shop'), interactive:false}).addTo(LM.map);
+    if (home) LM.home = L.marker(home, {icon:pinIcon('🏠', 'home'), interactive:false}).addTo(LM.map);
+    LM.line = L.polyline([], {color:'#155A42', weight:4, opacity:.75, dashArray:'2 9', lineCap:'round'}).addTo(LM.map);
+    LM.map.setView(home || shop || [28.67, 77.44], 15);
+  }
+  setTimeout(() => { try{ LM.map.invalidateSize(); }catch(e){} }, 60);
+  const target = rp || (!LM.cur && shop) || null;
+  if (target){
+    if (!LM.rider){ LM.rider = L.marker(target, {icon:pinIcon('🛵', 'bike'), interactive:false, zIndexOffset:1000}).addTo(LM.map); LM.cur = target; }
+    else if (LM.cur[0] !== target[0] || LM.cur[1] !== target[1]){ /* glide smoothly to the new point */
+      const from = LM.cur.slice(), t0 = performance.now(); cancelAnimationFrame(LM.raf);
+      const step = n => { const k = Math.min(1, (n - t0) / 2500), p = [from[0] + (target[0] - from[0]) * k, from[1] + (target[1] - from[1]) * k]; LM.rider.setLatLng(p); if (home) LM.line.setLatLngs([p, home]); if (k < 1) LM.raf = requestAnimationFrame(step); };
+      LM.raf = requestAnimationFrame(step); LM.cur = target;
+    }
+    if (home) LM.line.setLatLngs([LM.rider.getLatLng(), home]);
+  }
+  if (!LM.fitted || rp){ const pts = [home, LM.cur].filter(Boolean); if (pts.length === 2) LM.map.fitBounds(pts, {padding:[46, 46], maxZoom:17, animate:LM.fitted}); LM.fitted = true; }
+}
+function liveMapReset(){ if (LM.map){ try{ LM.map.remove(); }catch(e){} } cancelAnimationFrame(LM.raf); Object.assign(LM, {el:null, map:null, rider:null, home:null, line:null, cur:null, fitted:false}); }
 const STEPS_D = [['new', 'Placed'], ['accepted', 'Cooking'], ['out', 'On the way'], ['done', 'Delivered']];
-function openTrack(){ if (!active) return; $('trSheet').classList.add('on'); document.body.style.overflow = 'hidden'; drawTrack(); poll(); }
+function openTrack(){ if (!active) return; $('trSheet').classList.add('on'); document.body.style.overflow = 'hidden'; drawTrack(); if (last) liveMap(last); poll(); }
 function trackBar(){
   const b = $('trackBar'); if (!active){ b.classList.add('hide'); return; }
   b.classList.remove('hide'); const o = last || {st:'new'};
   $('tbT').textContent = 'Order #' + active.id;
+  if (o.st === 'out' && active.mode === 'delivery'){ const e = etaOf(o); $('tbS').textContent = '🛵 On the way · ' + (e.min === 0 ? 'arriving now' : 'arriving in ' + e.min + ' min'); return; }
   $('tbS').textContent = o.st === 'expired' ? 'Payment not received — cancelled' : o.st === 'new' ? (active.pay === 'upi' || active.pay === 'qr' ? 'Checking your payment…' : 'Waiting for the restaurant to confirm') : o.st === 'accepted' ? (active.mode === 'delivery' ? 'Cooking · at your door ' + (o.ready ? '~' + clock(o.ready + travelMin(active.km || 0) * 60000) : 'soon') : 'Cooking · ready ' + (o.ready ? 'at ' + clock(o.ready) : 'soon')) : o.st === 'ready' ? (active.mode === 'delivery' ? 'Packed — leaving soon' : active.mode === 'rider' ? 'Ready! Send your rider' : 'Ready! Come and collect') : o.st === 'out' ? 'On the way to you 🛵' : o.st === 'done' ? (active.mode === 'delivery' ? 'Delivered · enjoy!' : 'Picked up · enjoy!') : o.st === 'rejected' ? 'Not accepted — tap for details' : o.st === 'cancelled' ? 'Cancelled — tap for details' : o.st === 'unpaid' ? 'Payment not completed' : '';
 }
 async function poll(){
@@ -913,9 +955,10 @@ async function poll(){
     if (DEMO) o = demoState(); else { const r = await getJSON(API + '?a=st&id=' + encodeURIComponent(active.id) + '&t=' + encodeURIComponent(active.t) + '&_=' + Date.now()); if (r.ok) o = r.order; else if (r.error === 'notfound'){ finishTrack(); return; } }
     if (o){ const changed = !last || last.st !== o.st; last = o; if (changed) notifyChange(o); }
   }catch(e){}
-  trackBar(); if ($('trSheet').classList.contains('on')) drawTrack();
+  trackBar(); if ($('trSheet').classList.contains('on')){ drawTrack(); if (last) liveMap(last); }
+  if (last && last.st === 'out' && active.mode === 'delivery'){ const e = etaOf(last), k = active.id + ':near'; if (e.live && e.km < 0.4 && !alerted[k]){ alerted[k] = 1; store.set('so_alerted', alerted); alertUser('Your rider is almost there 🛵', 'Keep your delivery code ' + (active.code || '') + ' ready.'); } }
   if (last && ['done', 'rejected', 'cancelled', 'expired'].includes(last.st) && Date.now() - (last.stAt || Date.now()) > 3 * 3600000){ finishTrack(); return; }
-  trackT = setTimeout(poll, document.hidden ? 30000 : (last && last.st === 'new' ? 8000 : 15000));
+  trackT = setTimeout(poll, document.hidden ? 30000 : (last && (last.st === 'new' || last.st === 'out') ? 8000 : 15000));
 }
 async function custCancel(btn){
   if (!active || !confirm('Cancel this order?' + (active.pay === 'cash' ? '' : ' Your ₹' + Math.round(active.total) + ' will be returned to the same UPI.'))) return;
@@ -926,7 +969,7 @@ async function custCancel(btn){
     else { toast(r.msg || 'Could not cancel. Please call us.'); poll(); }
   }catch(e){ toast('No internet — could not cancel. Please call ' + REST.phone); btn.disabled = false; btn.textContent = '✖ Cancel order'; }
 }
-function finishTrack(){ active = null; last = null; store.del('so_active'); trackBar(); closeSheet('trSheet'); }
+function finishTrack(){ liveMapReset(); active = null; last = null; store.del('so_active'); trackBar(); closeSheet('trSheet'); }
 function beep(){ try{ const A = new (window.AudioContext || window.webkitAudioContext)(), t = A.currentTime; [[784, 0], [1047, .18], [1319, .36]].forEach(([f, d]) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.4, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + .35); o.connect(g).connect(A.destination); o.start(t + d); o.stop(t + d + .4); }); }catch(e){} }
 function alertUser(title, body){
   beep(); if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
@@ -960,7 +1003,7 @@ function drawTrack(){
   else if (o.st === 'new') hero = `<div class="spin"></div><h4>${active.pay === 'upi' || active.pay === 'qr' ? 'Checking your payment…' : 'Sending to the kitchen…'}</h4><p>${active.pay === 'upi' || active.pay === 'qr' ? 'We are matching your ' + rs(active.total) + ' in our Paytm. Cooking starts right after — usually within 2 minutes.' : 'We\'ll confirm in about 2 minutes.'} Keep this page open — your phone will ring when it's confirmed.</p>${now - active.at > 8 * 60000 ? `<a class="ghost" href="tel:+91${cfg.phone || REST.phone}" style="max-width:320px;margin:14px auto 0">📞 Taking long? Call ${cfg.phone || REST.phone}</a>` : ''}${cancelBtn}`;
   else if (o.st === 'accepted') hero = `<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ECE6D8" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="url(#gr)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 52).toFixed(1)}" stroke-dashoffset="${(2 * Math.PI * 52 * (1 - frac)).toFixed(1)}"/><defs><linearGradient id="gr"><stop offset="0" stop-color="#155A42"/><stop offset="1" stop-color="#C9A23A"/></linearGradient></defs></svg><div class="c"><b>${left != null ? left : '–'}</b><span>min left</span></div></div><h4>${DL ? 'Cooking now · at your door around ' + (o.ready ? clock(o.ready + travelMin(active.km || 0) * 60000) : 'soon') : 'Cooking now · ready at ' + (o.ready ? clock(o.ready) : 'soon')}</h4><p>${o.kot ? 'Token <b>' + esc(o.kot) + '</b> · ' : ''}Freshly made for you.</p>`;
   else if (DL && o.st === 'ready') hero = `<div class="tick"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>Packed &amp; ready</h4><p>Our delivery partner is leaving with your food in a moment.</p>`;
-  else if (o.st === 'out') hero = `<div class="tick" style="background:radial-gradient(circle at 30% 30%,#2F8BD8,#155A9A)"><svg width="44" height="44" viewBox="0 0 24 24"><circle cx="6" cy="17" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><circle cx="18" cy="17" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>On the way to you 🛵</h4><p>Arriving around <b>${clock((o.stAt || now) + travelMin(active.km || 0) * 60000)}</b>. Please keep your phone close.</p>`;
+  else if (o.st === 'out') hero = `<div class="tick" style="background:radial-gradient(circle at 30% 30%,#2F8BD8,#155A9A)"><svg width="44" height="44" viewBox="0 0 24 24"><circle cx="6" cy="17" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><circle cx="18" cy="17" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>On the way to you 🛵</h4><p>Arriving in about <b>${etaOf(o).min} min</b>. Please keep your phone close.</p>`;
   else if (o.st === 'ready') hero = `<div class="tick"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>Your food is ready!</h4><p>${R ? 'Send your rider to Secret Ovens now. They should say order no. <b>' + esc(active.id) + '</b>.' : 'Come and collect it — say order no. <b>' + esc(active.id) + '</b> at the counter' + (active.pay === 'cash' ? ' and pay <b>' + rs(o.total || active.total) + '</b>.' : '.')}</p>`;
   else if (o.st === 'done') hero = `<div class="tick"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>${DL ? 'Delivered — enjoy your meal!' : 'Picked up — enjoy your meal!'}</h4><p>Thank you for ordering direct. Good Food, Good Mood 😊</p>`;
   else hero = `<div class="tick bad"><svg width="40" height="40" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div><h4>${o.st === 'expired' ? 'Payment not received' : o.st === 'cancelled' ? 'Order cancelled' : 'We couldn\'t accept this order'}</h4><p>${o.st === 'expired' ? 'We did not get your payment in time, so this order was cancelled and nothing was cooked.' : esc(o.reason || 'Sorry about this.')}${/refund/i.test(o.reason || '') || active.pay === 'cash' ? '' : ' If you already paid, call us and we\'ll return your money.'}</p><a class="cta" href="tel:+91${cfg.phone || REST.phone}" style="max-width:320px;margin:14px auto 0">📞 Call ${cfg.phone || REST.phone}</a>`;
@@ -974,8 +1017,8 @@ function drawTrack(){
   const tl = bad ? '' : `<div class="card"><div class="tl">${STEPS.map((s, i) => `<div class="${i <= stI ? 'on' : ''} ${i === stI ? 'now' : ''}"><i>${i < stI || o.st === 'done' ? '✓' : i + 1}</i>${s[1]}</div>`).join('')}</div></div>`;
   const items = (o.items && o.items.length ? o.items : active.items) || [];
   p.innerHTML = `<div class="ph2"><button class="ic" data-close="trSheet" aria-label="Close">${icX}</button><h4>Order #${esc(active.id)}<small>${DL ? 'Home delivery' : R ? 'Your rider picks up' : 'Takeaway'} · ${rs(o.total || active.total)} ${active.pay === 'cash' ? 'to pay at counter' : active.pay === 'upi' ? 'paid by UPI' : 'paid online'}</small></h4></div>
-    <div class="pb"><div class="trk">${hero}<div><span class="oid">#${esc(active.id)} <button class="cp" data-copy="${esc(active.id)}">Copy</button></span></div></div>
-    ${tl}${!bad && active.code && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code)}</b></div><p>${DL ? 'Tell this code to our delivery partner when he hands you the food.' : R ? 'Share this code with your rider — the counter gives the food only against this code.' : 'Say this code at the counter to collect your food.'} Keep it private.</p></div>` : ''}${riderLive(o)}${rider}
+    <div class="pb">${DL && o.st === 'out' ? riderLive(o) : ''}<div class="trk">${DL && o.st === 'out' ? '' : hero}<div><span class="oid">#${esc(active.id)} <button class="cp" data-copy="${esc(active.id)}">Copy</button></span></div></div>
+    ${tl}${!bad && active.code && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code)}</b></div><p>${DL ? 'Tell this code to our delivery partner when he hands you the food.' : R ? 'Share this code with your rider — the counter gives the food only against this code.' : 'Say this code at the counter to collect your food.'} Keep it private.</p></div>` : ''}${rider}
     ${!bad && o.st !== 'done' && !DL ? `<div class="card"><h5>📍 Pickup address</h5>
       <div class="kv"><span><b>Secret Ovens</b><small>${esc(cfg.address || REST.address)}</small></span><button class="cp" data-copy="${esc('Secret Ovens, ' + (cfg.address || REST.address))}">Copy</button></div>
       <div class="kv"><span>Restaurant phone<small>${esc(cfg.phone || REST.phone)}</small></span><a class="cp" href="tel:+91${esc(cfg.phone || REST.phone)}">Call</a></div>
@@ -994,7 +1037,7 @@ function demoState(){ if (last && last.st === 'cancelled') return last; if (!dem
   if (t < 15) return {st:'new', total:demo.total};
   const ready = demo.at + 15000 + demo.prep * 60000 / 20; /* demo runs 20× faster */
   if (Date.now() < ready) return {st:'accepted', ready:Date.now() + Math.ceil((ready - Date.now()) * 20 / 60000) * 60000, prep:demo.prep, kot:'12', total:demo.total};
-  if (active.mode === 'delivery'){ if (Date.now() < ready + 8000) return {st:'ready', kot:'12', total:demo.total}; if (Date.now() < ready + 40000) return {st:'out', stAt:ready + 8000, kot:'12', total:demo.total}; return {st:'done', total:demo.total}; }
+  if (active.mode === 'delivery'){ if (Date.now() < ready + 8000) return {st:'ready', kot:'12', total:demo.total}; if (Date.now() < ready + 60000){ const h = homeOf({}) || [RLAT() + .008, RLNG() + .006], k = Math.min(1, (Date.now() - ready - 8000) / 45000), ri = {name:'Ramesh', lat:RLAT() + (h[0] - RLAT()) * k, lng:RLNG() + (h[1] - RLNG()) * k, at:Date.now()}; return {st:'out', stAt:ready + 8000, kot:'12', total:demo.total, rider:ri, loc:h.join(','), now:Date.now()}; } return {st:'done', total:demo.total}; }
   if (Date.now() < ready + 25000) return {st:'ready', kot:'12', total:demo.total};
   return {st:'done', total:demo.total}; }
 

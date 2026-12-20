@@ -210,7 +210,7 @@ async function sync(){
       if (ids !== old || !$('#jobs')) render(); else paintTop();
     }
   } catch (e) { S.online = false; paintTop(); }
-  S.timer = setTimeout(sync, S.duty || S.jobs.length ? 15000 : 30000);
+  S.timer = setTimeout(sync, S.jobs.length ? 10000 : S.duty ? 20000 : 30000);
 }
 
 /* ---------- screens ---------- */
@@ -232,6 +232,7 @@ function jobHTML(j){
     <div class="btns"><a class="big ok" href="tel:${esc(callNo)}">${j.to ? t('callTo') : t('call')}</a>${j.to ? `<a class="big gr" href="tel:${esc(j.phone)}">${t('callOrderer')}</a>` : ''}</div>
     <p class="addr">🏠 ${esc(j.addr)}</p>
     <p><span class="km">${esc(j.km)} km</span><span class="km" data-far="${esc(j.id)}"></span></p>
+    ${!dest ? `<div class="btns"><a class="big" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(j.addr + ', Ghaziabad')}&travelmode=two-wheeler" target="_blank" rel="noopener">${t('nav')}</a></div>` : ''}
     ${dest ? `<div class="btns"><a class="big" href="https://www.google.com/maps/dir/?api=1&destination=${dest[0]},${dest[1]}&travelmode=two-wheeler" target="_blank" rel="noopener">${t('nav')}</a><button class="big gr" data-map="${esc(j.id)}">${S.maps[j.id] ? t('mapHide') : t('map')}</button></div><div class="mapbox ${S.maps[j.id] ? 'show' : ''}" id="map-${esc(j.id)}"></div>` : ''}
     <div class="pay ${j.cash ? 'cash' : 'paid'}">${j.cash ? t('cash') + ' ₹' + esc(j.cash) : t('paid')}</div>
     ${j.note ? `<div class="note">📝 ${t('note')}: ${esc(j.note)}</div>` : ''}
