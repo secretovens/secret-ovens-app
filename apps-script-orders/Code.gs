@@ -12,8 +12,8 @@
 // ============================================================
 
 const ORD_SHEET = "Orders";
-const ORD_HEADERS = ["Order no", "Placed at", "Name", "Mobile", "Type", "Items", "Total ₹", "UPI / payment ref", "Note", "Status", "Status time", "Ready by", "Reason", "Token", "Prep min", "Secret", "Items JSON", "Payment", "Razorpay order", "Delivery address", "Distance km", "Delivery fee ₹", "Location", "Packaging ₹", "Amount to match ₹", "WhatsApp offers", "Pickup code"];
-const C = { id: 0, at: 1, name: 2, phone: 3, mode: 4, items: 5, total: 6, utr: 7, note: 8, st: 9, stAt: 10, ready: 11, reason: 12, kot: 13, prep: 14, tok: 15, json: 16, pay: 17, rzp: 18, addr: 19, km: 20, fee: 21, loc: 22, pack: 23, payAmt: 24, offers: 25, code: 26 };
+const ORD_HEADERS = ["Order no", "Placed at", "Name", "Mobile", "Type", "Items", "Total ₹", "UPI / payment ref", "Note", "Status", "Status time", "Ready by", "Reason", "Token", "Prep min", "Secret", "Items JSON", "Payment", "Razorpay order", "Delivery address", "Distance km", "Delivery fee ₹", "Location", "Packaging ₹", "Amount to match ₹", "WhatsApp offers", "Pickup code", "Rider"];
+const C = { id: 0, at: 1, name: 2, phone: 3, mode: 4, items: 5, total: 6, utr: 7, note: 8, st: 9, stAt: 10, ready: 11, reason: 12, kot: 13, prep: 14, tok: 15, json: 16, pay: 17, rzp: 18, addr: 19, km: 20, fee: 21, loc: 22, pack: 23, payAmt: 24, offers: 25, code: 26, rider: 27 };
 const SETUP_SHEET = "Setup";
 const LIVE_MS = 3 * 60 * 1000;               // POS counts as "online" if it called in the last 3 minutes
 const STATUSES = ["new", "accepted", "ready", "out", "done", "rejected", "cancelled", "expired"];  // "expired" = UPI order whose money never came (auto, after PAY_WAIT_MIN)  // "out" = out for delivery  // "unpaid" = card/UPI payment started but not finished (never shown to the POS)
@@ -30,7 +30,7 @@ function ordSheet_() {
     sh.hideColumns(C.tok + 1, 2);
   }
   if (sh.getMaxColumns() < ORD_HEADERS.length) sh.insertColumnsAfter(sh.getMaxColumns(), ORD_HEADERS.length - sh.getMaxColumns());
-  if (String(sh.getRange(1, C.code + 1).getValue()) !== ORD_HEADERS[C.code]) sh.getRange(1, C.addr + 1, 1, ORD_HEADERS.length - C.addr).setValues([ORD_HEADERS.slice(C.addr)]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A");
+  if (String(sh.getRange(1, C.rider + 1).getValue()) !== ORD_HEADERS[C.rider]) sh.getRange(1, C.addr + 1, 1, ORD_HEADERS.length - C.addr).setValues([ORD_HEADERS.slice(C.addr)]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A");
   return sh;
 }
 // Setup tab: column A = key, column B = value (long values are split over several cells)
@@ -120,6 +120,7 @@ function handleGet_(e) {
       if (String(row[C.tok]) !== String(p.t || "")) return json_({ ok: false, error: "notfound" });
       if (String(row[C.st]) === "unpaid" && row[C.rzp]) { const lock = LockService.getScriptLock(); if (lock.tryLock(10000)) { try { rzpCheck_(sh, r); row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0]; } finally { lock.releaseLock(); } } }
       const o = rowObj_(row, true); o.live = Date.now() - hb_() < LIVE_MS; o.now = Date.now();
+      if (o.st === "out" && row[C.rider]) { const rd = riderById_(String(row[C.rider])); if (rd) { const ps = riderPos_(rd.id); o.rider = { name: rd.name }; if (ps && Date.now() - ps.at < 10 * 60000) { o.rider.lat = ps.lat; o.rider.lng = ps.lng; o.rider.at = ps.at; } } }
       return json_({ ok: true, order: o });
     }
     return json_({ ok: true, app: "secret-ovens-orders", v: 1, now: Date.now() });
@@ -134,6 +135,7 @@ function doPost(e) { return handlePost_(e); }
 function handlePost_(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: "bad" }); }
+  if (b.a === "rsync") { try { return json_(riderSync_(b)); } catch (err) { return json_({ ok: false, error: String(err) }); } }
   const lock = LockService.getScriptLock();
   try { lock.waitLock(20000); } catch (err) { return json_({ ok: false, error: "busy" }); }
   try {
@@ -141,6 +143,8 @@ function handlePost_(e) {
     if (b.a === "pos") return json_(pos_(b));
     if (b.a === "rzp_verify") return json_(rzpVerify_(b));
     if (b.a === "cancel") return json_(cancel_(b));
+    if (b.a === "rlogin") return json_(riderLogin_(b));
+    if (b.a === "rdone") return json_(riderDone_(b));
     return json_({ ok: false, error: "unknown" });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -257,6 +261,9 @@ function pos_(b) {
       const r = from + i;
       // the customer cancelled before the restaurant's "accepted" arrived: keep the cancel, tell the POS
       if (String(rows[i][C.st]) === "cancelled" && isCustCancel_(rows[i][C.reason]) && u.st !== "cancelled") { conflicts.push(String(u.id)); done.push(String(u.id)); return; }
+      const cur = String(rows[i][C.st]);
+      if (cur === "done" && (u.st === "out" || u.st === "done")) { done.push(String(u.id)); return; }   // the rider already delivered it from his app
+      if (u.rider !== undefined && String(u.rider) !== String(rows[i][C.rider] || "")) { sh.getRange(r, C.rider + 1).setValue(String(u.rider || "")); rows[i][C.rider] = String(u.rider || ""); }
       let reason = String(u.reason || "").slice(0, 120);
       if (u.st === "rejected" && rzpRefund_(sh, r)) reason = (reason ? reason + " · " : "") + "refunded online ✓";   // restaurant declined a paid order → money back automatically
       sh.getRange(r, C.st + 1, 1, 5).setValues([[u.st, Date.now(), u.ready ? new Date(Number(u.ready)) : "", reason, String(u.kot || "")]]);
@@ -271,8 +278,9 @@ function pos_(b) {
     const out = rows.filter(function (r) { return String(r[C.st]) === "new" && Date.now() - (Number(r[C.stAt]) || 0) < 6 * 3600000; }).map(function (r) { return rowObj_(r, true); });
     const cancels = rows.filter(function (r) { return String(r[C.st]) === "cancelled" && isCustCancel_(r[C.reason]) && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return rowObj_(r, true); });
     const expired = rows.filter(function (r) { return String(r[C.st]) === "expired" && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return String(r[C.id]); });
+    const rdone = rows.filter(function (r) { return String(r[C.st]) === "done" && String(r[C.reason]).indexOf("Delivered by ") === 0 && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return { id: String(r[C.id]), by: String(r[C.reason]).slice(13), at: Number(r[C.stAt]) || Date.now() }; });
     privacySweep_(sh);
-    return { ok: true, rzp: !!getVal_(ROW.rzpId) && !!getVal_(ROW.rzpSecret), orders: out, cancels: cancels, expired: expired, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
+    return { ok: true, riders: ridersLive_(), rdone: rdone, rzp: !!getVal_(ROW.rzpId) && !!getVal_(ROW.rzpSecret), orders: out, cancels: cancels, expired: expired, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
   }
   return { ok: true, orders: [], done: done, menuV: getVal_(ROW.mv), now: Date.now() };
 }
@@ -369,4 +377,84 @@ function roadKm_(a1, o1, a2, o2) {
 function deliveryFee_(D, km) {
   const baseKm = Number(D.baseKm) || 2, baseFee = Number(D.baseFee) || 0, perKm = Number(D.perKm) || 0;
   return Math.round(km <= baseKm ? baseFee : baseFee + Math.ceil(km - baseKm) * perKm);
+}
+
+// ============================================================
+//  RIDER APP (docs/rider): our own delivery boys
+//  Riders are added in the billing app (Settings → Delivery riders) with a 4-digit PIN.
+//  Only a hash of the PIN reaches this sheet. A rider sees ONLY the orders the counter gave him,
+//  and only while they are out for delivery. His location is kept only as "last seen"
+//  (one point, overwritten), and only while his duty is ON.
+// ============================================================
+function ridersCfg_() { return ((cfg_() || {}).riders || []).filter(function (r) { return r && r.id && r.on !== false; }); }
+function riderById_(id) { return ridersCfg_().filter(function (r) { return String(r.id) === String(id); })[0] || null; }
+function riderPos_(id) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("rpos_" + id) || "null"); } catch (e) { return null; } }
+function ridersLive_() { return ridersCfg_().map(function (r) { const p = riderPos_(r.id) || {}; return { id: r.id, lat: p.lat || null, lng: p.lng || null, acc: p.acc || null, at: p.at || 0, duty: !!p.duty, seen: p.seen || 0 }; }); }
+function sha256hex_(t) { return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8)); }
+function riderAuth_(b) {
+  const rd = riderById_(String(b.rid || "")); if (!rd) return null;
+  const tok = PropertiesService.getScriptProperties().getProperty("rtok_" + rd.id);
+  return tok && String(b.t || "") === tok ? rd : null;
+}
+function riderLogin_(b) {
+  const P = PropertiesService.getScriptProperties(), phone = String(b.phone || "").replace(/\D/g, "").slice(-10), pin = String(b.pin || "");
+  const rd = ridersCfg_().filter(function (r) { return String(r.phone || "").replace(/\D/g, "").slice(-10) === phone; })[0];
+  if (!rd || !/^\d{4}$/.test(pin)) return { ok: false, error: "login", msg: "Wrong mobile number or PIN" };
+  const fk = "rfail_" + rd.id, f = JSON.parse(P.getProperty(fk) || '{"n":0,"until":0}');
+  if (f.until > Date.now()) return { ok: false, error: "locked", msg: "Too many wrong tries. Try after " + Math.ceil((f.until - Date.now()) / 60000) + " min, or ask the restaurant." };
+  if (sha256hex_(rd.id + ":" + pin) !== String(rd.pinH || "")) {
+    f.n++; if (f.n >= 5) { f.n = 0; f.until = Date.now() + 15 * 60000; }
+    P.setProperty(fk, JSON.stringify(f));
+    return { ok: false, error: "login", msg: "Wrong mobile number or PIN" };
+  }
+  P.deleteProperty(fk);
+  const tok = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+  P.setProperty("rtok_" + rd.id, tok);   // one phone at a time: logging in on a new phone logs the old one out
+  const c = cfg_();
+  return { ok: true, rid: rd.id, t: tok, name: rd.name, shop: { phone: c.phone || "", lat: c.lat || "", lng: c.lng || "", name: c.payee || "Secret Ovens" } };
+}
+function riderJobs_(rd) {
+  const sh = ordSheet_(), n = sh.getLastRow(); if (n < 2) return { jobs: [], today: 0 };
+  const from = Math.max(2, n - 400), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues();
+  const day = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd"); let today = 0;
+  const jobs = [];
+  rows.forEach(function (r) {
+    if (String(r[C.rider]) !== String(rd.id)) return;
+    const st = String(r[C.st]), at = Number(r[C.stAt]) || 0;
+    if (st === "done" && Utilities.formatDate(new Date(at), "Asia/Kolkata", "yyyy-MM-dd") === day) today++;
+    if (st !== "out" || Date.now() - at > 8 * 3600000) return;
+    const addr = String(r[C.addr] || ""), m = addr.match(/ · Deliver to: (.+?) \((\d{10})\)/);
+    let items = []; try { items = JSON.parse(r[C.json] || "[]").map(function (i) { return { n: i.n, vl: i.vl || "", q: i.q }; }); } catch (e) {}
+    const pay = String(r[C.pay] || "");
+    jobs.push({ id: String(r[C.id]), kot: String(r[C.kot] || ""), name: String(r[C.name]), phone: String(r[C.phone]).replace(/^'/, ""),
+      to: m ? { name: m[1], phone: m[2] } : null, addr: addr.replace(/ · Deliver to: .+?\(\d{10}\)/, "").replace(/ · 📍 pin confirmed by customer/, ""),
+      loc: String(r[C.loc] || ""), km: Number(r[C.km]) || 0, items: items, note: String(r[C.note] || ""), total: Number(r[C.total]) || 0,
+      cash: /cash/i.test(pay) ? Number(r[C.total]) || 0 : 0, since: at });
+  });
+  return { jobs: jobs, today: today };
+}
+function riderSync_(b) {
+  const rd = riderAuth_(b); if (!rd) return { ok: false, error: "auth" };
+  const P = PropertiesService.getScriptProperties(), old = riderPos_(rd.id) || {}, duty = b.duty === true;
+  const lat = Number(b.lat), lng = Number(b.lng), good = duty && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0);
+  P.setProperty("rpos_" + rd.id, JSON.stringify(good ? { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, acc: Math.round(Number(b.acc) || 0), at: Date.now(), duty: true, seen: Date.now() }
+    : { lat: duty ? old.lat || null : null, lng: duty ? old.lng || null : null, acc: duty ? old.acc || null : null, at: duty ? old.at || 0 : 0, duty: duty, seen: Date.now() }));   // duty OFF = location removed
+  const j = riderJobs_(rd), c = cfg_();
+  return { ok: true, name: rd.name, jobs: j.jobs, today: j.today, live: Date.now() - hb_() < LIVE_MS, shop: { phone: c.phone || "", lat: c.lat || "", lng: c.lng || "" }, now: Date.now() };
+}
+function riderDone_(b) {
+  const rd = riderAuth_(b); if (!rd) return { ok: false, error: "auth" };
+  const sh = ordSheet_(), r = findRow_(sh, String(b.id || ""));
+  if (!r) return { ok: false, error: "notfound", msg: "Order not found" };
+  const row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0];
+  if (String(row[C.rider]) !== String(rd.id)) return { ok: false, error: "notyours", msg: "This order is not given to you" };
+  if (String(row[C.st]) === "done") return { ok: true, already: true };
+  if (String(row[C.st]) !== "out") return { ok: false, error: "state", msg: "This order is not out for delivery any more. Call the restaurant." };
+  const P = PropertiesService.getScriptProperties(), ck = "rcode_" + row[C.id], tries = Number(P.getProperty(ck) || 0);
+  if (tries >= 5) return { ok: false, error: "locked", msg: "Too many wrong codes. Call the restaurant." };
+  const want = String(row[C.code] || "").replace(/^'/, "");
+  if (want && String(b.code || "") !== want) { P.setProperty(ck, String(tries + 1)); return { ok: false, error: "code", msg: "Wrong code. Ask the customer again.", left: 4 - tries }; }
+  P.deleteProperty(ck);
+  sh.getRange(r, C.st + 1, 1, 4).setValues([["done", Date.now(), row[C.ready] || "", "Delivered by " + String(rd.name).slice(0, 40)]]);
+  return { ok: true };
 }

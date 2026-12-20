@@ -804,7 +804,7 @@ function viewFloor(){ loadPopular(); /* v2.37: ready before the first order */
     return `<div class="rcard acard ${allR ? 'allready' : ''} ${left != null && left < 0 && !allR ? 'late' : ''}" role="button" tabindex="0" data-act="odetail" data-id="${o.id}" title="Tap to see the full order" style="--c:var(--own)">
       <div class="ah"><b>📱 Token ${o.kot}</b><span class="atag ${cash ? 'due' : 'pd'}">${cash ? 'CASH ' + rs(total(o).net) + ' DUE' : 'PAID ' + rs(total(o).net)}</span></div>
       <div class="cn">👤 ${esc(o.custName ? o.custName.replace(/^App \S+ · /, '') : '')}${o.phone ? ' · ' + esc(o.phone) : ''}</div>
-      ${w.delivery ? `<div class="dlv">🏠 <b>Home delivery</b> · ${esc(w.km)} km · fee ${rs(w.fee)}<br>${esc(w.addr || '')} ${w.loc ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(w.loc)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📍 Map</a>` : ''}</div>` : ''}
+      ${w.delivery ? `<div class="dlv">🏠 <b>Home delivery</b> · ${esc(w.km)} km · fee ${rs(w.fee)}<br>${esc(w.addr || '')} ${w.loc ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(w.loc)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📍 Map</a>` : ''}</div>${o.handedAt ? riderLine(o) : ''}` : ''}
       <div class="meta">${w.delivery ? '🏠 Our delivery' : /rider/i.test(w.mode || '') ? '🛵 Customer\'s rider' : '🛍 Takeaway'} · #${esc(w.id || '')}${w.ready ? ' · ready by <b>' + hm(w.ready) + '</b>' + (allR ? '' : left >= 0 ? ' (' + left + ' min)' : ' <b style="color:var(--red)">(' + (-left) + ' min late)</b>') : ''}</div>
       <ul class="ilist">${mergeLines(o.lines).map(g => { const l = g.main, q = g.lines.reduce((a, x) => a + x.qty, 0), done = g.lines.every(x => x.servedAt); return `<li class="${done ? 'done' : ''}"><i class="dot d-${l.station}"></i><b>${q} ×</b><span>${lnm(l)}${l.note ? `<i class="lnt">📝 ${esc(l.note)}</i>` : ''}</span><em>${done ? '✔ ready' : '⏳ ' + mins(l.sentAt || o.createdAt) + 'm'}</em></li>`; }).join('')}</ul>
       <div class="pbtns"><button class="btn sm gold" data-act="odetail" data-id="${o.id}">👁 View order</button>${w.delivery && o.handedAt ? `<button class="btn sm handbtn" data-act="odelivered" data-id="${o.id}">✔ Delivered</button>` : allR ? `<button class="btn sm handbtn" data-act="handed" data-id="${o.id}">${w.delivery ? '🛵 Out for delivery' : 'Handed over ✔'}</button>` : `<button class="btn sm light" data-act="oready" data-id="${o.id}">✔ All ready</button>`}</div></div>`; };
@@ -822,7 +822,7 @@ function viewFloor(){ loadPopular(); /* v2.37: ready before the first order */
       if (!o) return `<button class="tcard" data-act="table" data-t="${t}"><span class="tn">${i + 1}</span><span class="ts">Free · tap to start</span></button>`;
       const st = orderState(o);
       return `<div class="tcard busy ${st.k}" role="button" tabindex="0" data-act="table" data-t="${t}"><span class="st">${esc(st.t)}</span><span class="tn">${i + 1}</span><span><span class="amt">${rs(total(o).net)}</span><span class="ts"> · ${itemsTxt(o)} · ${mins(o.createdAt)} min</span></span>${ilist(o)}</div>`; }).join('')}</div>
-    ${appNew.length || appRun.length || appRef.length || (WEB.data && WEB.data.url) ? `<div class="sechead"><h2>📱 App orders</h2><span class="mut">${appNew.length ? '<b style="color:var(--red)">' + appNew.length + ' new — accept now</b>' : ''}${appNew.length && appRun.length ? ' · ' : ''}${appRun.length ? appRun.length + ' cooking / waiting for pickup' : ''}${!appNew.length && !appRun.length ? 'Orders from the Secret Ovens website show here' : ''}</span><span class="sp"></span><button class="btn sm light" data-act="webopen">App orders window</button></div>
+    ${appNew.length || appRun.length || appRef.length || (WEB.data && WEB.data.url) ? `<div class="sechead"><h2>📱 App orders</h2><span class="mut">${appNew.length ? '<b style="color:var(--red)">' + appNew.length + ' new — accept now</b>' : ''}${appNew.length && appRun.length ? ' · ' : ''}${appRun.length ? appRun.length + ' cooking / waiting for pickup' : ''}${!appNew.length && !appRun.length ? 'Orders from the Secret Ovens website show here' : ''}</span><span class="sp"></span><button class="btn sm light" data-act="ridersmap">🛵 Riders</button><button class="btn sm light" data-act="webopen">App orders window</button></div>
     ${appNew.length || appRun.length || appRef.length ? `<div class="runlist">${appRef.map(rfcard).join('')}${appNew.map(ncard).join('')}${appRun.map(acard).join('')}</div>` : '<div class="card empty">No app orders right now.</div>'}` : ''}
     <div class="sechead"><h2>Takeaway &amp; online</h2><span class="mut">${parcels.length ? parcels.length + ' paid · waiting to hand over' : ''}${parcels.length && others.length ? ' · ' : ''}${others.length ? others.length + ' in progress' : ''}</span></div>
     ${parcels.length || others.length ? `<div class="runlist">${parcels.map(pcard).join('')}${others.map(o => { const st = orderState(o); return `<div class="rcard ${o.lines.length && o.lines.every(l => l.servedAt) ? 'allready' : ''}" role="button" tabindex="0" style="--c:${TYPE_COLOR[o.type]}" data-act="openorder" data-id="${o.id}"><b>${tIcon(o.type)}${esc(TYPES[o.type])} · Token ${o.kot}</b>${o.parent ? ' <i class="b gold">add-on</i>' : ''}${o.custName ? `<div class="cn">👤 ${esc(o.custName)}</div>` : ''}<div class="meta">${rs(total(o).net)} · ${itemsTxt(o)} · ${o.lines.length && o.lines.every(l => l.servedAt) ? '<b class="okc">✔ All ready</b>' : esc(st.t)}</div>${ilist(o)}${(o.type === 'zomato' || o.type === 'swiggy') && o.lines.length ? (o.lines.every(l => l.servedAt) ? `<div class="pbtns" style="grid-template-columns:1fr;margin-top:8px"><button class="btn sm handbtn" data-act="aggdone" data-id="${o.id}">✔ Handed to rider</button></div>` : o.lines.every(l => l.sentAt) ? `<div class="pbtns" style="grid-template-columns:1fr;margin-top:8px"><button class="btn sm light" disabled>Tap each item when ready</button></div>` : `<div class="pbtns" style="grid-template-columns:1fr;margin-top:8px"><button class="btn sm light" data-act="openorder" data-id="${o.id}">Send to kitchen first →</button></div>`) : ''}</div>`; }).join('')}</div>`
@@ -1958,7 +1958,7 @@ function webSettingsHTML(wc){
       ${f('owner', 'Owner / Grievance Officer name (shown on the website, required by e-commerce rules)', c.owner || '', 'Full name of the proprietor')}
       <div class="two">${f('maxOrder', 'Biggest app order ₹ (bigger = customer must call)', c.maxOrder || 3000, '3000', 'type="number" min="500"')}${f('payWait', 'Cancel unpaid UPI orders after (minutes)', c.payWait || 20, '20', 'type="number" min="10" max="60"')}</div>
       <label style="display:block;margin:10px 0;font-weight:700;font-size:14px">🚫 Blocked mobile numbers <span class="mut" style="font-weight:400">· one per line — they cannot order on the app</span><textarea id="w-block" rows="3" style="margin-top:5px">${esc((c.block || []).join('\n'))}</textarea></label>${f('notice', 'Message on the website (optional)', c.notice, 'e.g. Free raita on orders above ₹500 today')}
-      <button class="btn gold" data-act="websave">Save</button></div></div>`;
+      <button class="btn gold" data-act="websave">Save</button></div></div>${ridersHTML(wc)}`;
 }
 async function webSave(){
   const v = k => { const el = $('#w-' + k); return el ? el.value.trim() : ''; };
@@ -1977,7 +1977,7 @@ function orderDetail(id){
   const w = o.web, t = total(o), allR = o.lines.length && o.lines.every(l => l.sentAt && l.servedAt), pays = (o.payments || []).map(p => p.mode + ' ' + rs(p.amount)).join(' + ');
   const rows = mergeLines(o.lines).map(g => { const l = g.main, q = g.lines.reduce((a, x) => a + x.qty, 0), done = g.lines.every(x => x.servedAt); return `<tr class="${done ? 'done' : ''}"><td><b>${q} ×</b></td><td>${esc(l.name)}${l.note ? `<i>📝 ${esc(l.note)}</i>` : ''}</td><td class="r">${rs(q * l.price)}</td><td class="r">${!l.sentAt ? 'not sent' : done ? '✔ ready' : '⏳ cooking'}</td></tr>`; }).join('');
   modal(`<h2 style="margin-top:0">${w ? '📱 App order' : esc(TYPES[o.type])} · Token ${o.kot}</h2>
-    ${w ? `<p style="margin:4px 0;font-size:16px"><b>👤 ${esc((o.custName || '').replace(/^App \S+ · /, ''))}</b>${o.phone ? ` · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>` : ''}</p>${w.delivery ? `<div class="dlv" style="font-size:15px;margin:6px 0">🏠 <b>Deliver to:</b> ${esc(w.addr)} · ${esc(w.km)} km ${w.loc ? `· <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(w.loc)}" target="_blank" rel="noopener">📍 Directions</a>` : ''}${o.handedAt ? ' · <b>out for delivery since ' + hm(o.handedAt) + '</b>' : ''}</div>` : ''}<p class="mut" style="margin:2px 0">#${esc(w.id)} · ${w.delivery ? '🏠 Our home delivery' : /rider/i.test(w.mode || '') ? '🛵 Customer\'s rider will collect' : '🛍 Takeaway — customer collects'} · placed ${hm(o.createdAt)}${w.ready ? ' · <b>ready by ' + hm(w.ready) + '</b>' : ''}</p>`
+    ${w ? `<p style="margin:4px 0;font-size:16px"><b>👤 ${esc((o.custName || '').replace(/^App \S+ · /, ''))}</b>${o.phone ? ` · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>` : ''}</p>${w.delivery ? `<div class="dlv" style="font-size:15px;margin:6px 0">🏠 <b>Deliver to:</b> ${esc(w.addr)} · ${esc(w.km)} km ${w.loc ? `· <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(w.loc)}" target="_blank" rel="noopener">📍 Directions</a>` : ''}${o.handedAt ? ' · <b>out for delivery since ' + hm(o.handedAt) + '</b>' : ''}</div>${o.handedAt && !o.deliveredAt ? riderLine(o) : ''}` : ''}<p class="mut" style="margin:2px 0">#${esc(w.id)} · ${w.delivery ? '🏠 Our home delivery' : /rider/i.test(w.mode || '') ? '🛵 Customer\'s rider will collect' : '🛍 Takeaway — customer collects'} · placed ${hm(o.createdAt)}${w.ready ? ' · <b>ready by ' + hm(w.ready) + '</b>' : ''}</p>`
       : `${o.custName ? `<p style="margin:4px 0;font-size:16px"><b>👤 ${esc(o.custName)}</b>${o.phone ? ' · ' + esc(o.phone) : ''}</p>` : ''}<p class="mut" style="margin:2px 0">Started ${hm(o.createdAt)}</p>`}
     <table class="odl">${rows}${(o.charges || []).map(c => `<tr><td></td><td>${esc(c.name)}</td><td class="r">${rs(c.amount)}</td><td></td></tr>`).join('')}<tr><td></td><td><b>Total</b></td><td class="r"><b>${rs(t.net)}</b></td><td></td></tr></table>
     <p style="margin:6px 0">${o.status === 'paid' ? `✅ <b>Paid</b> · ${esc(pays)}${o.billNo ? ' · Bill #' + o.billNo : ''}` : `💵 <b>Not paid yet</b> — collect ${rs(t.net)} at pickup`}${w && w.utr ? ` <span class="mut">· ref ${esc(w.utr)}</span>` : ''}</p>
@@ -2062,6 +2062,90 @@ function showDown(){ if ($('#downbar')) return; const b = document.createElement
       (e.dataset.k === 'del' ? delivered0 : handed0)({dataset:{id:o.id}}); }
   });
 })();
+
+/* ---------------- v2.42 DELIVERY RIDERS (rider app: secretovens.github.io/secret-ovens-app/rider/) ----------------
+   Counter presses "Out for delivery" → picks the rider → the order appears in his phone with the customer's
+   name, call button, address and map. He takes the customer's 4-digit code and presses Delivered in his app.
+   His live location shows here while his duty is ON. */
+const RIDER_SITE = 'https://secretovens.github.io/secret-ovens-app/rider/';
+const riderList = () => (WEB.data && WEB.data.riders) || [];
+function kmBetween(a, b){ const t = Math.PI / 180, R = 6371, dl = (b[0] - a[0]) * t, dn = (b[1] - a[1]) * t, h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * t) * Math.cos(b[0] * t) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+const locOf = s => { const m = String(s || '').match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/); return m ? [+m[1], +m[2]] : null; };
+function riderLine(o){
+  const w = o.web || {}, stop = 'onclick="event.stopPropagation()"';
+  if (!w.rider) return `<div class="rdl">🛵 ${w.riderName ? esc(w.riderName) : 'Rider not chosen'} · <span class="mut">not using the rider app — press ✔ Delivered here</span> <button class="btn sm light" data-act="rchange" data-id="${o.id}">Choose rider</button></div>`;
+  const r = riderList().find(x => x.id === w.rider), nm = esc((r && r.name) || w.riderName || 'Rider');
+  if (!r) return `<div class="rdl">🛵 <b>${nm}</b> <button class="btn sm light" data-act="rchange" data-id="${o.id}">Change</button></div>`;
+  const fresh = r.at && Date.now() - r.at < 3 * 60000, dest = locOf(w.loc);
+  let st;
+  if (!r.duty) st = `<b style="color:var(--red)">⚠ his app is OFF</b> — <a href="tel:${esc(r.phone)}" ${stop}>📞 call ${nm}</a>`;
+  else if (!r.at) st = `<span style="color:var(--wait);font-weight:700">waiting for his location…</span>`;
+  else if (!fresh) st = `<b style="color:var(--wait)">⚠ location ${esc(webAgo(r.at))}</b> (app closed or no internet) — <a href="tel:${esc(r.phone)}" ${stop}>📞 call</a>`;
+  else st = `${dest ? '<b>' + kmBetween([r.lat, r.lng], dest).toFixed(1) + ' km</b> from the customer · ' : ''}<span class="mut">${esc(webAgo(r.at))}</span>`;
+  return `<div class="rdl">🛵 <b>${nm}</b> · ${st}${r.lat ? ` · <a href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}" target="_blank" rel="noopener" ${stop}>📍 Where is he?</a>` : ''} <button class="btn sm light" data-act="rchange" data-id="${o.id}">Change</button></div>`;
+}
+function riderRowHTML(r){
+  const own = S.role === 'owner';
+  return `<div class="rrow" data-rid="${esc(r.id || '')}"><input class="r-name" placeholder="Name" value="${esc(r.name || '')}" ${own ? '' : 'disabled'}><input class="r-phone" placeholder="Mobile (10 digits)" inputmode="numeric" maxlength="10" value="${esc(r.phone || '')}" ${own ? '' : 'disabled'}><input class="r-pin" placeholder="${r.id ? 'New PIN (blank = same)' : '4-digit PIN'}" inputmode="numeric" maxlength="4" autocomplete="off" ${own ? '' : 'disabled'}><label class="r-onl"><input type="checkbox" class="r-on" ${r.on !== false ? 'checked' : ''} ${own ? '' : 'disabled'}> Active</label>${own ? `<button class="btn sm light" data-act="rdelrow" type="button">✖</button>` : ''}
+    ${r.id ? `<div class="rinfo">${r.duty ? '🟢 On duty' : '⚪ Duty off'} · last seen ${esc(r.seen ? webAgo(r.seen) : 'never')} · <a href="https://wa.me/91${esc(r.phone)}?text=${encodeURIComponent('Secret Ovens rider app: ' + RIDER_SITE + '\nOpen in Chrome → Install. Login: your mobile number + the PIN the owner gave you.')}" target="_blank" rel="noopener">📲 Send app link on WhatsApp</a></div>` : ''}</div>`;
+}
+function ridersHTML(wc){
+  const R = (wc && wc.riders) || [], own = S.role === 'owner', row = riderRowHTML;
+  return `<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🛵 Delivery riders (rider app)</h3>
+    <p class="mut" style="margin-top:0">Each delivery boy installs <b>${esc(RIDER_SITE)}</b> on his Android phone (Chrome → Install) and logs in with <b>his mobile number + 4-digit PIN</b>. When you press <b>🛵 Out for delivery</b> you choose the rider; the order goes to his phone with the customer's name, call button, address and map. He enters the customer's 4-digit code and presses Delivered — it shows here and in the customer's app by itself. While his duty is ON you see where he is. Only the owner can add riders. The PIN is saved only as a secret hash.</p>
+    <div id="rrows">${R.map(row).join('') || '<p class="mut" id="rnone">No riders yet.</p>'}</div>
+    ${own ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn light" data-act="raddrow" type="button">+ Add rider</button><button class="btn gold" data-act="rsave" type="button">Save riders</button></div>` : '<p class="mut">Only the owner can change riders.</p>'}
+    <p class="mut" style="font-size:13px">Rider left the job? Untick <b>Active</b> (or ✖) and Save — his app stops working at once. Lost phone? Give a new PIN and Save; the old phone is logged out when he logs in on the new one.</p></div>`;
+}
+(() => {
+  const ord = id => Store.data.orders.find(z => z.id === id), handedPrev = ACT.handed;
+  function riderPick(id){
+    const o = ord(id); if (!o) return; const R = riderList().filter(r => r.on);
+    modal(`<h2 style="margin-top:0">🛵 Who is taking this order?</h2>
+      <p class="mut" style="margin-top:0">Token <b>${o.kot}</b> · #${esc(o.web.id)} · ${esc(o.web.addr || '')} · ${esc(o.web.km)} km</p>
+      <div class="rpick">${R.map(r => `<button class="btn ${r.duty ? 'gold' : 'light'}" data-act="rgive" data-id="${o.id}" data-r="${esc(r.id)}"><b>${esc(r.name)}</b><small>${r.duty ? '🟢 On duty' : '⚪ App off'} · ${r.jobs.length ? r.jobs.length + ' order(s) with him now' : 'free'}</small></button>`).join('')}</div>
+      ${R.length ? '' : '<p style="font-weight:700">No riders added yet — Owner → Settings → 📱 Online orders → 🛵 Delivery riders.</p>'}
+      <div class="actions"><button class="btn light" data-act="rgive" data-id="${o.id}" data-r="">Without rider app</button><button class="btn light" data-act="close">Cancel</button></div>`);
+  }
+  Object.assign(ACT, {
+    handed: e => { const o = ord(e.dataset.id); if (o && o.web && o.web.delivery && !o.handedAt) return riderPick(o.id); return handedPrev(e); },
+    rchange: e => riderPick(e.dataset.id),
+    rgive: async e => {
+      const id = e.dataset.id, rid = e.dataset.r || '', r = riderList().find(x => x.id === rid), o = ord(id); if (!o) return;
+      if (r && !r.duty && !confirm(r.name + "'s rider app is OFF. Give the order to him anyway? (Tell him to open the app and switch duty ON.)")) return;
+      const out = !!o.handedAt;
+      await Store.tx(d => { const x = d.orders.find(z => z.id === id); if (x && x.web){ x.web.rider = rid; x.web.riderName = r ? r.name : ''; x.web.riderAt = Date.now(); logIn(d, 'app_rider', `App order ${x.web.id} (token ${x.kot}) ${r ? 'given to rider ' + r.name : 'sent without the rider app'}`, false); } });
+      if (out){ closeModal(); toast(r ? '🛵 Now with ' + r.name : 'Rider removed'); render(); return; }
+      await handedPrev({dataset:{id}}); if (r) toast('🛵 Sent to ' + r.name + "'s phone");
+    },
+    raddrow: () => { const n = $('#rnone'); if (n) n.remove(); const box = $('#rrows'); box.insertAdjacentHTML('beforeend', riderRowHTML({})); const ins = box.querySelectorAll('.r-name'); ins[ins.length - 1].focus(); },
+    rdelrow: e => { const r = e.closest('.rrow'); if (r && (!r.dataset.rid || confirm('Remove this rider? His app stops working.'))) r.remove(); },
+    rsave: async () => {
+      const riders = [...document.querySelectorAll('#rrows .rrow')].map(x => ({ id: x.dataset.rid || undefined, name: x.querySelector('.r-name').value.trim(), phone: x.querySelector('.r-phone').value.trim(), pin: x.querySelector('.r-pin').value.trim(), on: x.querySelector('.r-on').checked })).filter(r => r.name || r.phone || r.pin);
+      try{ await API.call('/api/web/riders', {riders}); toast('Riders saved ✔'); webRefresh(); viewSettings(); }catch(err){ toast(err.message, 'err'); }
+    },
+    ridersmap: async () => {
+      try{ WEB.data = await API.call('/api/web'); }catch(err){ return toast(err.message, 'err'); }
+      const R = riderList().filter(r => r.on);
+      modal(`<h2 style="margin-top:0">🛵 Riders live</h2>
+        <div id="rmap" style="height:330px;border-radius:12px;background:#eee;margin-bottom:10px;display:flex;align-items:center;justify-content:center" class="mut">Loading map…</div>
+        ${R.map(r => `<div class="rdl" style="margin:6px 0"><b>${esc(r.name)}</b> · ${r.duty ? '🟢 On duty' : '⚪ Duty off'} · ${r.at ? 'location ' + esc(webAgo(r.at)) : 'no location'}${r.jobs.length ? ' · carrying token ' + r.jobs.map(j => j.kot).join(', ') : ' · free'} · <a href="tel:${esc(r.phone)}">📞 ${esc(r.phone)}</a>${r.lat ? ` · <a href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}" target="_blank" rel="noopener">📍 Google Maps</a>` : ''}</div>`).join('') || '<p>No riders yet — add them in Settings → 📱 Online orders.</p>'}
+        <div class="actions"><button class="btn light" data-act="close">Close</button></div>`, null, true);
+      const go = () => { const el = $('#rmap'); if (!el || !window.L) return; el.textContent = '';         const m = L.map(el), pts = []; L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(m);
+        R.forEach(r => { if (r.lat){ pts.push([r.lat, r.lng]); L.marker([r.lat, r.lng]).addTo(m).bindTooltip('🛵 ' + r.name, {permanent:true}); }
+          r.jobs.forEach(j => { const d = locOf(j.loc); if (d){ pts.push(d); L.circleMarker(d, {radius:8, color:'#0E3B2C', fillColor:'#F0D48A', fillOpacity:1}).addTo(m).bindTooltip('🏠 Token ' + j.kot); } }); });
+        if (pts.length) m.fitBounds(pts, {padding:[30, 30], maxZoom:16}); else { m.setView([28.6746, 77.4448], 13); } };
+      if (window.L) go(); else { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
+        const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; sc.onload = go; sc.onerror = () => { const el = $('#rmap'); if (el) el.textContent = 'Map needs internet — use the Google Maps links below.'; }; document.head.appendChild(sc); }
+    }
+  });
+  /* keep rider positions fresh on the main screen while a delivery is out */
+  setInterval(() => { if (S.role && S.role !== 'staff' && (Store.data && Store.data.orders || []).some(o => o.web && o.web.delivery && o.handedAt && !o.deliveredAt)) webRefresh(); }, 20000);
+  const st = document.createElement('style');
+  st.textContent = '.rdl{font-size:14px;margin:6px 0;padding:7px 10px;border-radius:10px;background:#eef6f1;border:1px solid #cfe4d8;line-height:1.5}.rdl .btn.sm{padding:3px 9px;font-size:12px;margin-left:4px}.rpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:12px 0}.rpick .btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;font-size:17px;text-align:left}.rpick small{font-size:12.5px;font-weight:600;opacity:.85}.rrow{display:grid;grid-template-columns:1.3fr 1.2fr 1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed #ddd}.rrow input{margin:0}.r-onl{display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px;white-space:nowrap}.r-onl input{width:18px;height:18px}.rinfo{grid-column:1/-1;font-size:12.5px;color:#666}@media(max-width:700px){.rrow{grid-template-columns:1fr 1fr}}';
+  document.head.appendChild(st);
+})();
+
 }
 </script>
 </body>

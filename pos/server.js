@@ -249,6 +249,7 @@ function validate(role, oldD, newD) {
       if (isOwnerRole(role) && o.status === 'paid' && n.status === 'cancelled') { b.status = 'paid'; delete b.cancel; delete a.cancel; }
       if (!o.handedAt) { delete b.handedAt; delete b.handedBy; } // marking a parcel 'handed over' once is allowed
       if (!o.deliveredAt) { delete b.deliveredAt; delete b.deliveredBy; } // v2.36: marking a home delivery 'delivered' once is allowed
+      if (!o.deliveredAt && a.web && b.web) { a.web = { ...a.web }; b.web = { ...b.web }; for (const k of ['rider', 'riderName', 'riderAt']) { delete a.web[k]; delete b.web[k]; } } // v2.42: choosing / changing the delivery rider is allowed until delivered
       const noServe = l => { const c = { ...l }; delete c.servedAt; return c; }; a.lines = (a.lines || []).map(noServe); b.lines = (b.lines || []).map(noServe); // ticking served/ready is allowed
       if (J(a) !== J(b)) return 'A finished bill cannot be edited';
     }
@@ -492,7 +493,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.41';
+const APP_VERSION = '2.42';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -612,6 +613,7 @@ function webCfg() {
   /* kitchen load = orders whose food is still being cooked (makes the ready time longer when busy) */
   const load = ((db && db.data.orders) || []).filter(o => (o.status === 'open' || (o.status === 'paid' && !o.handedAt && Date.now() - (o.paidAt || 0) < 3 * 3600000)) && o.lines.some(l => l.sentAt && !l.servedAt)).length;
   return { load, fssai: s.fssai || '', owner: web.owner || '', allowManual: web.allowManual === true, delivery: Object.assign({ on: false }, web.delivery || {}), cashMax: Number(web.cashMax) || 0, upi: web.upi, payee: web.payee || s.name || 'Secret Ovens', prep: web.prep, open: web.open, close: web.close, paused: !!web.paused, maps: web.maps, lat: web.lat, lng: web.lng, minOrder: Number(web.minOrder) || 0, notice: web.notice || '', block: web.block || [], maxOrder: Number(web.maxOrder) || 3000, payWait: Number(web.payWait) || 20,
+    riders: (web.riders || []).filter(r => r.on !== false).map(r => ({ id: r.id, name: r.name, phone: r.phone, pinH: r.pinH })),
     phone: s.phone || '', address: s.address || '', review: s.reviewUrl || '', insta: s.insta || '' };
 }
 /* what the customer should see for each accepted order, worked out from the POS order itself */
@@ -623,8 +625,9 @@ function webStatusOf(w) {
   if (!o) return { st: 'accepted', ready: w.ready, kot: w.kot };
   if (o.status === 'cancelled') return { st: 'cancelled', reason: (o.cancel && o.cancel.reason) || 'Cancelled by the restaurant', kot: w.kot };
   if (w.delivery) { /* home delivery: handed to our delivery boy = out for delivery; then delivered */
-    if (o.deliveredAt) return { st: 'done', ready: w.ready, kot: w.kot };
-    if (o.handedAt) return { st: 'out', ready: w.ready, kot: w.kot };
+    const rider = (o.web && o.web.rider) || '';
+    if (o.deliveredAt) return { st: 'done', ready: w.ready, kot: w.kot, rider };
+    if (o.handedAt) return { st: 'out', ready: w.ready, kot: w.kot, rider };
   }
   if (o.handedAt) return { st: 'done', ready: w.ready, kot: w.kot };
   if (o.lines.length && o.lines.every(l => l.servedAt)) return { st: 'ready', ready: w.ready, kot: w.kot };
@@ -671,6 +674,18 @@ async function webSync() {
       audit('system', 'app_cancel', 'App order ' + w.id + ' (' + w.name + ', ₹' + w.total + ') CANCELLED by the customer' + (late ? ' after it was accepted — stop cooking and cancel the bill' : '') + (w.refund ? ' — refund ₹' + w.total + ' to ' + w.phone : ''), true);
     }
     webSt.rzp = !!r.rzp;
+    /* v2.42 rider app: live positions, and orders the rider delivered himself (customer's code checked by the inbox) */
+    if (Array.isArray(r.riders)) webSt.riders = r.riders;
+    let rd = 0;
+    for (const x of r.rdone || []) {
+      const w = webo.list.find(z => z.id === x.id), o = w && db && (db.data.orders || []).find(z => z.id === w.orderId);
+      if (!o || o.deliveredAt) continue;
+      const t = Math.min(Date.now(), Number(x.at) || Date.now());
+      if (!o.handedAt) { o.handedAt = t; o.handedBy = 'rider'; }
+      o.deliveredAt = t; o.deliveredBy = 'rider: ' + String(x.by || '').slice(0, 40); o.web.codeOk = true; rd++;
+      audit('system', 'app_delivered', 'App order ' + x.id + ' (token ' + o.kot + ') delivered by ' + String(x.by || 'rider') + ' — code checked in the rider app', false);
+    }
+    if (rd) { db.version++; persist(); flushAudit(); }
     /* UPI orders whose money never came: the inbox cancelled them by itself */
     for (const id of r.expired || []) { const w = webo.list.find(x => x.id === id); if (w && (w.st === 'new' || w.st === 'accepting')) { w.st = 'expired'; w.expAt = Date.now(); cancelled++; audit('system', 'app_expired', 'App order ' + w.id + ' (' + w.name + ', ₹' + w.total + ') cancelled — payment not received in time', false); } }
     if (cancelled) flushAudit();
@@ -693,6 +708,13 @@ async function webSync() {
     if (Date.now() - webSt.alertAt > 3600000 && Date.now() - (webSt.lastOk || 0) > 10 * 60000) { webSt.alertAt = Date.now(); audit('system', 'app_offline', 'Online orders could not connect: ' + e.message + ' — customers see "closed" until this works again', true); flushAudit(); }
     return { ok: false, error: e.message };
   } finally { webSt.busy = false; }
+}
+/* riders for the counter screen: who is on duty, where, and which orders he carries */
+function ridersView() {
+  const live = webSt.riders || [], orders = (db && db.data.orders) || [];
+  return (web.riders || []).map(r => { const p = live.find(x => x.id === r.id) || {};
+    const jobs = orders.filter(o => o.web && o.web.rider === r.id && o.handedAt && !o.deliveredAt && o.status !== 'cancelled').map(o => ({ id: o.id, kot: o.kot, wid: o.web.id, loc: o.web.loc || '', addr: o.web.addr || '', since: o.handedAt }));
+    return { id: r.id, name: r.name, phone: r.phone, on: r.on !== false, duty: !!p.duty, lat: p.lat || null, lng: p.lng || null, acc: p.acc || null, at: p.at || 0, seen: p.seen || 0, jobs }; });
 }
 setInterval(() => { webSync().catch(() => {}); }, 20000);
 setTimeout(() => { webSync().catch(() => {}); }, 5000);
@@ -772,7 +794,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/web' && req.method === 'GET') {
       const now = Date.now();
       for (const w of webo.list) if (w.st === 'accepting' && now - (w.claimAt || 0) > 120000) w.st = 'new'; /* a device that claimed and then failed */
-      return send(res, 200, { rzp: !!webSt.rzp, payWait: Number(web.payWait) || 20, on: !!(web.url && web.on), url: !!web.url, paused: !!web.paused, lastOk: webSt.lastOk, error: webSt.lastErr, pending: webPending(), refunds: webo.list.filter(w => w.st === 'custcancel' && w.refund && !w.refunded), recent: webo.list.filter(w => w.st !== 'new').slice(-15).reverse() });
+      return send(res, 200, { riders: ridersView(), rzp: !!webSt.rzp, payWait: Number(web.payWait) || 20, on: !!(web.url && web.on), url: !!web.url, paused: !!web.paused, lastOk: webSt.lastOk, error: webSt.lastErr, pending: webPending(), refunds: webo.list.filter(w => w.st === 'custcancel' && w.refund && !w.refunded), recent: webo.list.filter(w => w.st !== 'new').slice(-15).reverse() });
     }
     if (p === '/api/web/act' && req.method === 'POST') {
       const b = await body(req), w = webo.list.find(x => x.id === String(b.id || ''));
@@ -843,7 +865,27 @@ const server = http.createServer(async (req, res) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return send(res, 400, { error: 'Bad date' });
       return send(res, 200, { orders: readJSON(path.join(ARCHIVE, 'orders-' + day + '.json'), []) });
     }
-    if (p === '/api/web/config' && req.method === 'GET') return send(res, 200, { cfg: Object.assign({}, web, { key: undefined }), lastOk: webSt.lastOk, error: webSt.lastErr, menuItems: webMenu().items.length });
+    if (p === '/api/web/riders' && req.method === 'POST') { /* v2.42: owner adds / changes delivery riders (PIN is stored only as a hash) */
+      if (s.role !== 'owner') return send(res, 403, { error: 'Only the owner can change riders' });
+      const b = await body(req), list = Array.isArray(b.riders) ? b.riders.slice(0, 30) : null;
+      if (!list) return send(res, 400, { error: 'bad' });
+      const old = web.riders || [], out = [], phones = new Set();
+      for (const x of list) {
+        const name = String(x.name || '').replace(/[<>"]/g, '').trim().slice(0, 30), phone = String(x.phone || '').replace(/\D/g, '').slice(-10), pin = String(x.pin || '').trim();
+        if (name.length < 2) return send(res, 400, { error: 'Rider name is missing' });
+        if (!/^[6-9]\d{9}$/.test(phone)) return send(res, 400, { error: name + ': enter a 10-digit mobile number' });
+        if (phones.has(phone)) return send(res, 400, { error: 'Two riders have the same mobile number' }); phones.add(phone);
+        const was = old.find(r => r.id === x.id), id = was ? was.id : 'r' + crypto.randomBytes(4).toString('hex');
+        if (pin && !/^\d{4}$/.test(pin)) return send(res, 400, { error: name + ': PIN must be 4 digits' });
+        if (pin && /^(\d)\1{3}$|^(1234|0123|2345|4321|9876)$/.test(pin)) return send(res, 400, { error: name + ': PIN is too easy (like 1111 or 1234). Choose another.' });
+        if (!pin && !was) return send(res, 400, { error: name + ': set a 4-digit PIN' });
+        out.push({ id, name, phone, on: x.on !== false, pinH: pin ? crypto.createHash('sha256').update(id + ':' + pin).digest('hex') : was.pinH });
+      }
+      web.riders = out; saveWeb(); webSt.cfgSent = ''; audit(s.role, 'settings', 'Delivery riders saved (' + out.length + ')', false); flushAudit();
+      webSync().catch(() => {});
+      return send(res, 200, { ok: true, riders: ridersView() });
+    }
+    if (p === '/api/web/config' && req.method === 'GET') return send(res, 200, { riders: ridersView(), cfg: Object.assign({}, web, { key: undefined, riders: undefined }), lastOk: webSt.lastOk, error: webSt.lastErr, menuItems: webMenu().items.length });
     if (p === '/api/web/config' && req.method === 'POST') {
       const b = await body(req), x = b.cfg || {}, url = String(x.url || '').trim();
       if (url && !/^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) return send(res, 400, { error: 'The inbox link should look like https://script.google.com/macros/s/…/exec' });

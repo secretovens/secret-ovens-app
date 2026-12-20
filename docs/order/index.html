@@ -888,6 +888,16 @@ async function place(){
 
 /* ================= order tracking ================= */
 const STEPS_P = [['new', 'Placed'], ['accepted', 'Cooking'], ['ready', 'Ready'], ['done', 'Picked up']];
+/* our own delivery boy is on the way: his name and how far he is (from the rider app, updated every ~15 s) */
+function riderLive(o){
+  if (o.st !== 'out' || !o.rider) return '';
+  const m = String(o.loc || '').match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/), r = o.rider, fresh = r.at && (o.now || Date.now()) - r.at < 5 * 60000;
+  let far = '';
+  if (m && fresh && r.lat){ const t = Math.PI / 180, a = Math.sin((+m[1] - r.lat) * t / 2) ** 2 + Math.cos(r.lat * t) * Math.cos(+m[1] * t) * Math.sin((+m[2] - r.lng) * t / 2) ** 2, km = 12742 * Math.asin(Math.sqrt(a)) * 1.3;
+    far = km < 0.15 ? '<b>He is almost at your door</b> — keep your delivery code ready.' : 'About <b>' + km.toFixed(1) + ' km</b> away · around <b>' + Math.max(2, Math.round(km * 4)) + ' min</b>'; }
+  const ago = r.at ? Math.max(0, Math.round(((o.now || Date.now()) - r.at) / 60000)) : null;
+  return `<div class="card"><h5>🛵 ${esc(r.name)} is bringing your order</h5><p style="margin:0;font-size:14.5px">${far || 'He has left with your food.'}</p>${r.lat && fresh ? `<p class="tiny" style="margin:6px 0 0">Location updated ${ago < 1 ? 'just now' : ago + ' min ago'} · <a href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}" target="_blank" rel="noopener">See on map</a></p>` : ''}</div>`;
+}
 const STEPS_D = [['new', 'Placed'], ['accepted', 'Cooking'], ['out', 'On the way'], ['done', 'Delivered']];
 function openTrack(){ if (!active) return; $('trSheet').classList.add('on'); document.body.style.overflow = 'hidden'; drawTrack(); poll(); }
 function trackBar(){
@@ -965,7 +975,7 @@ function drawTrack(){
   const items = (o.items && o.items.length ? o.items : active.items) || [];
   p.innerHTML = `<div class="ph2"><button class="ic" data-close="trSheet" aria-label="Close">${icX}</button><h4>Order #${esc(active.id)}<small>${DL ? 'Home delivery' : R ? 'Your rider picks up' : 'Takeaway'} · ${rs(o.total || active.total)} ${active.pay === 'cash' ? 'to pay at counter' : active.pay === 'upi' ? 'paid by UPI' : 'paid online'}</small></h4></div>
     <div class="pb"><div class="trk">${hero}<div><span class="oid">#${esc(active.id)} <button class="cp" data-copy="${esc(active.id)}">Copy</button></span></div></div>
-    ${tl}${!bad && active.code && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code)}</b></div><p>${DL ? 'Tell this code to our delivery partner when he hands you the food.' : R ? 'Share this code with your rider — the counter gives the food only against this code.' : 'Say this code at the counter to collect your food.'} Keep it private.</p></div>` : ''}${rider}
+    ${tl}${!bad && active.code && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code)}</b></div><p>${DL ? 'Tell this code to our delivery partner when he hands you the food.' : R ? 'Share this code with your rider — the counter gives the food only against this code.' : 'Say this code at the counter to collect your food.'} Keep it private.</p></div>` : ''}${riderLive(o)}${rider}
     ${!bad && o.st !== 'done' && !DL ? `<div class="card"><h5>📍 Pickup address</h5>
       <div class="kv"><span><b>Secret Ovens</b><small>${esc(cfg.address || REST.address)}</small></span><button class="cp" data-copy="${esc('Secret Ovens, ' + (cfg.address || REST.address))}">Copy</button></div>
       <div class="kv"><span>Restaurant phone<small>${esc(cfg.phone || REST.phone)}</small></span><a class="cp" href="tel:+91${esc(cfg.phone || REST.phone)}">Call</a></div>
