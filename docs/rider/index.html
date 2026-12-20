@@ -278,7 +278,7 @@ async function deliver(id){
   if (code.length !== 4) { err.textContent = t('codeNeed'); return; }
   btn.disabled = true; err.textContent = '';
   try {
-    const r = await post({ a:'rdone', rid:ME.rid, t:ME.t, id, code });
+    const r = await post(Object.assign({ a:'rdone', rid:ME.rid, t:ME.t, id, code }, S.pos && Date.now() - S.pos.at < 120000 && S.pos.acc < 300 ? { lat:S.pos.lat, lng:S.pos.lng } : {}));
     if (r.ok) { delete S.codes[id]; S.jobs = S.jobs.filter(j => j.id !== id); S.today++; const d = $('#done'); d.classList.add('show'); try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} setTimeout(() => d.classList.remove('show'), 2600); render(); setTimeout(sync, 1500); return; }
     if (r.error === 'auth') { ME = null; localStorage.removeItem('rMe'); return viewLogin(t('loggedOut')); }
     err.textContent = r.error === 'code' ? t('wrong') : (r.msg || 'Error');

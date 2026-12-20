@@ -120,7 +120,7 @@ function handleGet_(e) {
       if (String(row[C.tok]) !== String(p.t || "")) return json_({ ok: false, error: "notfound" });
       if (String(row[C.st]) === "unpaid" && row[C.rzp]) { const lock = LockService.getScriptLock(); if (lock.tryLock(10000)) { try { rzpCheck_(sh, r); row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0]; } finally { lock.releaseLock(); } } }
       const o = rowObj_(row, true); o.live = Date.now() - hb_() < LIVE_MS; o.now = Date.now();
-      if (o.st === "out" && row[C.rider]) { const rd = riderById_(String(row[C.rider])); if (rd) { const ps = riderPos_(rd.id); o.rider = { name: rd.name }; if (ps && Date.now() - ps.at < 10 * 60000) { o.rider.lat = ps.lat; o.rider.lng = ps.lng; o.rider.at = ps.at; } } }
+      if (o.st === "out" && row[C.rider]) { const rd = riderById_(String(row[C.rider])); if (rd) { const ps = riderPos_(rd.id); o.rider = { name: rd.name, phone: String(rd.phone || "") }; if (ps && Date.now() - ps.at < 10 * 60000) { o.rider.lat = ps.lat; o.rider.lng = ps.lng; o.rider.at = ps.at; } } }
       return json_({ ok: true, order: o });
     }
     return json_({ ok: true, app: "secret-ovens-orders", v: 1, now: Date.now() });
@@ -460,10 +460,16 @@ function riderDone_(b) {
   const P = PropertiesService.getScriptProperties(), ck = "rcode_" + row[C.id], tries = Number(P.getProperty(ck) || 0);
   if (tries >= 5) return { ok: false, error: "locked", msg: "Too many wrong codes. Call the restaurant." };
   const want = String(row[C.code] || "").replace(/^'/, "");
-  if (want && String(b.code || "") !== want) { P.setProperty(ck, String(tries + 1)); return { ok: false, error: "code", msg: "Wrong code. Ask the customer again.", left: 4 - tries }; }
+  if (!/^\d{4}$/.test(want)) return { ok: false, error: "nocode", msg: "This order has no delivery code. Call the restaurant." };
+  // the rider must be at the customer's place (checked with his phone's location, when we have it)
+  const home = String(row[C.loc] || "").match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/), la = Number(b.lat), lo = Number(b.lng);
+  let far = null;
+  if (home && isFinite(la) && isFinite(lo) && (la || lo)) far = roadKm_(la, lo, Number(home[1]), Number(home[2])) / 1.3;
+  if (far !== null && far > 0.5) return { ok: false, error: "far", msg: "You are " + far.toFixed(1) + " km away from the customer. Mark Delivered only at the customer's door." };
+  if (String(b.code || "") !== want) { P.setProperty(ck, String(tries + 1)); return { ok: false, error: "code", msg: "Wrong code. Ask the customer again.", left: 4 - tries }; }
   P.deleteProperty(ck);
   sh.getRange(r, C.st + 1, 1, 4).setValues([["done", Date.now(), row[C.ready] || "", "Delivered by " + String(rd.name).slice(0, 40)]]);
-  try { logDelivery_(row, "Rider app (code checked)"); logCustomer_(row); } catch (e) {}
+  try { logDelivery_(row, "Rider app (code checked" + (far === null ? ", no location" : ", " + Math.round(far * 1000) + " m from door") + ")"); logCustomer_(row); } catch (e) {}
   return { ok: true };
 }
 
