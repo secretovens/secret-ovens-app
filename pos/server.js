@@ -493,7 +493,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.45';
+const APP_VERSION = '2.46';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -711,7 +711,8 @@ async function webSync() {
   } finally { webSt.busy = false; }
 }
 /* v2.44 AUTO-ASSIGN (like Zomato's queue): when a home-delivery app order is all ready, it goes to a FREE rider
-   whose app is open with duty ON — the one who has been waiting longest (duty on / last delivery) gets it first.
+   whose app is open with duty ON. v2.46 (owner: "equal deliveries"): the rider with the FEWEST deliveries today goes first;
+   if equal, the one who has been waiting longest (duty on / last delivery).
    No free rider → it waits; the counter can still choose by hand. Owner can switch this off in Settings. */
 function autoDispatch() {
   try {
@@ -720,12 +721,14 @@ function autoDispatch() {
     const todo = orders.filter(o => o.web && o.web.delivery && !o.handedAt && !o.deliveredAt && o.status !== 'cancelled' && !o.web.rider && !o.web.manualRider && o.lines.length && o.lines.every(l => l.sentAt && l.servedAt));
     if (!todo.length) return;
     const busy = id => orders.some(z => z.web && z.web.rider === id && z.handedAt && !z.deliveredAt && z.status !== 'cancelled');
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    const todayCount = id => orders.filter(o => o.web && o.web.rider === id && o.handedAt >= d0.getTime() && o.status !== 'cancelled').length;
     const lastDel = id => orders.reduce((m, o) => o.web && o.web.rider === id && o.deliveredAt > m ? o.deliveredAt : m, 0);
     let n = 0;
     for (const o of todo) {
       const free = (web.riders || []).filter(r => r.on !== false).map(r => ({ r, p: live.find(x => x.id === r.id) || {} }))
         .filter(x => x.p.duty && now - (x.p.seen || 0) < 120000 && !busy(x.r.id))
-        .sort((a, b) => Math.max(a.p.since || 0, lastDel(a.r.id)) - Math.max(b.p.since || 0, lastDel(b.r.id)));
+        .sort((a, b) => (todayCount(a.r.id) - todayCount(b.r.id)) || (Math.max(a.p.since || 0, lastDel(a.r.id)) - Math.max(b.p.since || 0, lastDel(b.r.id))));   // fewest deliveries today first, then whoever waited longest
       if (!free.length) break;
       const r = free[0].r;
       Object.assign(o.web, { rider: r.id, riderName: r.name, riderAt: now, riderAuto: true }); o.handedAt = now; o.handedBy = 'auto: ' + r.name; n++;

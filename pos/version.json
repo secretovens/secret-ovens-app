@@ -1,8 +1,8 @@
 {
- "version": "2.45",
- "notes": "App orders arrive faster (checks every 6 s); riders get orders faster",
+ "version": "2.46",
+ "notes": "Riders get an equal share: fewest deliveries today goes first",
  "files": {
-  "server.js": "70481ca56d5e9f1705b6d948499f2d6cc9ed99b68f00a177a6c03df773b91c2d",
+  "server.js": "aa3afca1c75b214df6bb6780061f8437b23758e767acfe0eb92ad1927a967342",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "db0e55c00b53da2846957074429020cd873960d1b4251df1cfd9e179f63b027c",
+  "public/index.html": "5017d07fac33f0ec61486820e24f6b63eb048f8e154acb867952079c7e0dea59",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }

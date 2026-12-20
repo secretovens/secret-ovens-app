@@ -2074,6 +2074,7 @@ const locOf = s => { const m = String(s || '').match(/(-?\d+\.\d+)\s*,\s*(-?\d+\
 function riderWait(){
   const on = riderList().filter(r => r.on && r.duty), free = on.filter(r => !r.jobs.length);
   if (WEB.data && WEB.data.autoAssign === false) return '';
+  free.sort((a, b) => (a.today || 0) - (b.today || 0));
   return `<div class="rdl">🛵 ${free.length ? 'Giving it to <b>' + esc(free[0].name) + '</b>…' : on.length ? 'All riders are out — it goes to the first one who comes back free' : '<b style="color:var(--red)">No rider on duty</b> — press Out for delivery to choose'}</div>`;
 }
 function riderLine(o){
@@ -2098,7 +2099,7 @@ function ridersHTML(wc){
   const R = (wc && wc.riders) || [], own = S.role === 'owner', row = riderRowHTML;
   return `<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🛵 Delivery riders (rider app)</h3>
     <p class="mut" style="margin-top:0">Each delivery boy installs <b>${esc(RIDER_SITE)}</b> on his Android phone (Chrome → Install) and logs in with <b>his mobile number + 4-digit PIN</b>. When you press <b>🛵 Out for delivery</b> you choose the rider; the order goes to his phone with the customer's name, call button, address and map. He enters the customer's 4-digit code and presses Delivered — it shows here and in the customer's app by itself. While his duty is ON you see where he is. Only the owner can add riders. The PIN is saved only as a secret hash.</p>
-    <label style="display:flex;gap:10px;align-items:center;font-weight:700;margin:4px 0 10px"><input type="checkbox" id="rauto" style="width:20px;height:20px" ${wc && wc.autoAssign === false ? '' : 'checked'} ${own ? '' : 'disabled'}> Give ready delivery orders to a free rider automatically (whoever has waited longest goes first)</label>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:700;margin:4px 0 10px"><input type="checkbox" id="rauto" style="width:20px;height:20px" ${wc && wc.autoAssign === false ? '' : 'checked'} ${own ? '' : 'disabled'}> Give ready delivery orders to a free rider automatically (equal share: fewest deliveries today first, then whoever waited longest)</label>
     <div id="rrows">${R.map(row).join('') || '<p class="mut" id="rnone">No riders yet.</p>'}</div>
     ${own ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn light" data-act="raddrow" type="button">+ Add rider</button><button class="btn gold" data-act="rsave" type="button">Save riders</button></div>` : '<p class="mut">Only the owner can change riders.</p>'}
     <p style="font-size:13.5px;background:#eef6f1;border-radius:10px;padding:8px 12px">📒 <b>All records</b> are in your order Google Sheet (open it in the Google Sheets app on your phone): <b>Orders</b> tab = every app order · <b>Deliveries</b> tab = every home delivery with rider, out/delivered time and minutes taken · <b>Customers</b> tab = every customer with number of orders and total spent.</p>
