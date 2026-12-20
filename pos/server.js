@@ -493,7 +493,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.47';
+const APP_VERSION = '2.48';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -595,6 +595,7 @@ if (!web.key) { web.key = crypto.randomBytes(18).toString('hex'); writeJSON(F_WE
 // owner, 18 Dec 2026: delivery ₹20 up to 2 km, then ₹8/km, max 5 km, packaging ₹10 — replaces the untouched placeholder prices
 // owner, 19 Dec 2026 (later): no packaging charge at all
 if (!web.migPack0) { web.delivery = Object.assign({}, WEB_DEF.delivery, web.delivery || {}, { pack: 0 }); web.migPack0 = true; writeJSON(F_WEB, web); }
+if (!web.mig248) { web.autoAssign = false; web.mig248 = true; writeJSON(F_WEB, web); }   // owner 20 Dec: the counter chooses the rider (auto-assign off; can be turned on in Settings)
 // owner, 19 Dec 2026: ₹20 covers the first 1 km (not 2); ₹10 packaging on every app order
 if (!web.migDlv19) { const d = web.delivery = Object.assign({}, WEB_DEF.delivery, web.delivery || {}); if (d.baseKm === 2 && d.baseFee === 20) d.baseKm = 1; if (d.pack == null) d.pack = 10; d.minOrder = 0; web.migDlv19 = true; writeJSON(F_WEB, web); }
 if (!web.migDlv18) { const d = web.delivery || {}; if (!d.baseFee || (d.baseFee === 30 && d.perKm === 10)) web.delivery = Object.assign({}, WEB_DEF.delivery, { on: true, maxKm: d.maxKm || 5, minsPerKm: d.minsPerKm || 4 }); if (web.delivery.pack == null) web.delivery.pack = 10; web.migDlv18 = true; writeJSON(F_WEB, web); }
@@ -766,7 +767,7 @@ function pushNewJobs(ups) {   /* after the inbox has the order as "out" with thi
    No free rider → it waits; the counter can still choose by hand. Owner can switch this off in Settings. */
 function autoDispatch() {
   try {
-    if (!db || web.autoAssign === false || !(web.riders || []).length) return;
+    if (!db || web.autoAssign !== true || !(web.riders || []).length) return;   // v2.48: OFF unless the owner turns it on (counter chooses the rider)
     const live = webSt.riders || [], orders = db.data.orders || [], now = Date.now();
     const todo = orders.filter(o => o.web && o.web.delivery && !o.handedAt && !o.deliveredAt && o.status !== 'cancelled' && !o.web.rider && !o.web.manualRider && o.lines.length && o.lines.every(l => l.sentAt && l.servedAt));
     if (!todo.length) return;
@@ -777,7 +778,7 @@ function autoDispatch() {
     let n = 0;
     for (const o of todo) {
       const free = (web.riders || []).filter(r => r.on !== false).map(r => ({ r, p: live.find(x => x.id === r.id) || {} }))
-        .filter(x => x.p.duty && now - (x.p.seen || 0) < 120000 && !busy(x.r.id))
+        .filter(x => x.p.duty && riderReachable(x.p, now) && !busy(x.r.id))
         .sort((a, b) => (todayCount(a.r.id) - todayCount(b.r.id)) || (Math.max(a.p.since || 0, lastDel(a.r.id)) - Math.max(b.p.since || 0, lastDel(b.r.id))));   // fewest deliveries today first, then whoever waited longest
       if (!free.length) break;
       const r = free[0].r;
@@ -788,6 +789,8 @@ function autoDispatch() {
   } catch (e) { console.error('autoDispatch', e); }
 }
 setInterval(autoDispatch, 8000);
+/* a rider can take an order if his duty is ON and either his app is open now, or his phone can get our push alert */
+function riderReachable(p, now) { return now - (p.seen || 0) < 120000 || (!!p.sub && now - (p.seen || 0) < 12 * 3600000); }
 function webSyncSoon(n) { if (webSt.busy) { if ((n || 0) < 10) setTimeout(() => webSyncSoon((n || 0) + 1), 1500); return; } webSync().catch(() => {}); }
 /* riders for the counter screen: who is on duty, where, and which orders he carries */
 function ridersView() {
@@ -795,7 +798,7 @@ function ridersView() {
   return (web.riders || []).map(r => { const p = live.find(x => x.id === r.id) || {};
     const jobs = orders.filter(o => o.web && o.web.rider === r.id && o.handedAt && !o.deliveredAt && o.status !== 'cancelled').map(o => ({ id: o.id, kot: o.kot, wid: o.web.id, loc: o.web.loc || '', addr: o.web.addr || '', since: o.handedAt }));
     const d0 = new Date(); d0.setHours(0, 0, 0, 0); const today = orders.filter(o => o.web && o.web.rider === r.id && o.deliveredAt >= d0.getTime()).length;
-    return { id: r.id, name: r.name, phone: r.phone, on: r.on !== false, duty: !!p.duty, lat: p.lat || null, lng: p.lng || null, acc: p.acc || null, at: p.at || 0, seen: p.seen || 0, jobs, today }; });
+    return { id: r.id, name: r.name, phone: r.phone, on: r.on !== false, duty: !!p.duty, appOpen: Date.now() - (p.seen || 0) < 120000, alert: !!p.sub, reach: !!p.duty && riderReachable(p, Date.now()), since: p.since || 0, lat: p.lat || null, lng: p.lng || null, acc: p.acc || null, at: p.at || 0, seen: p.seen || 0, jobs, today }; });
 }
 setInterval(() => { webSync().catch(() => {}); }, 3000);   // v2.45: new paid orders reach the counter within seconds
 setTimeout(() => { webSync().catch(() => {}); }, 5000);
@@ -876,7 +879,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/web' && req.method === 'GET') {
       const now = Date.now();
       for (const w of webo.list) if (w.st === 'accepting' && now - (w.claimAt || 0) > 120000) w.st = 'new'; /* a device that claimed and then failed */
-      return send(res, 200, { riders: ridersView(), autoAssign: web.autoAssign !== false, rzp: !!webSt.rzp, payWait: Number(web.payWait) || 20, on: !!(web.url && web.on), url: !!web.url, paused: !!web.paused, lastOk: webSt.lastOk, error: webSt.lastErr, pending: webPending(), refunds: webo.list.filter(w => w.st === 'custcancel' && w.refund && !w.refunded), recent: webo.list.filter(w => w.st !== 'new').slice(-15).reverse() });
+      return send(res, 200, { riders: ridersView(), autoAssign: web.autoAssign === true, rzp: !!webSt.rzp, payWait: Number(web.payWait) || 20, on: !!(web.url && web.on), url: !!web.url, paused: !!web.paused, lastOk: webSt.lastOk, error: webSt.lastErr, pending: webPending(), refunds: webo.list.filter(w => w.st === 'custcancel' && w.refund && !w.refunded), recent: webo.list.filter(w => w.st !== 'new').slice(-15).reverse() });
     }
     if (p === '/api/web/act' && req.method === 'POST') {
       const b = await body(req), w = webo.list.find(x => x.id === String(b.id || ''));

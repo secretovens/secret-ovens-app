@@ -2073,7 +2073,7 @@ function kmBetween(a, b){ const t = Math.PI / 180, R = 6371, dl = (b[0] - a[0]) 
 const locOf = s => { const m = String(s || '').match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/); return m ? [+m[1], +m[2]] : null; };
 function riderWait(){
   const on = riderList().filter(r => r.on && r.duty), free = on.filter(r => !r.jobs.length);
-  if (WEB.data && WEB.data.autoAssign === false) return '';
+  if (!WEB.data || WEB.data.autoAssign !== true) return '';
   free.sort((a, b) => (a.today || 0) - (b.today || 0));
   return `<div class="rdl">🛵 ${free.length ? 'Giving it to <b>' + esc(free[0].name) + '</b>…' : on.length ? 'All riders are out — it goes to the first one who comes back free' : '<b style="color:var(--red)">No rider on duty</b> — press Out for delivery to choose'}</div>`;
 }
@@ -2099,7 +2099,7 @@ function ridersHTML(wc){
   const R = (wc && wc.riders) || [], own = S.role === 'owner', row = riderRowHTML;
   return `<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🛵 Delivery riders (rider app)</h3>
     <p class="mut" style="margin-top:0">Each delivery boy installs <b>${esc(RIDER_SITE)}</b> on his Android phone (Chrome → Install) and logs in with <b>his mobile number + 4-digit PIN</b>. When you press <b>🛵 Out for delivery</b> you choose the rider; the order goes to his phone with the customer's name, call button, address and map. He enters the customer's 4-digit code and presses Delivered — it shows here and in the customer's app by itself. While his duty is ON you see where he is. Only the owner can add riders. The PIN is saved only as a secret hash.</p>
-    <label style="display:flex;gap:10px;align-items:center;font-weight:700;margin:4px 0 10px"><input type="checkbox" id="rauto" style="width:20px;height:20px" ${wc && wc.autoAssign === false ? '' : 'checked'} ${own ? '' : 'disabled'}> Give ready delivery orders to a free rider automatically (equal share: fewest deliveries today first, then whoever waited longest)</label>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:700;margin:4px 0 10px"><input type="checkbox" id="rauto" style="width:20px;height:20px" ${wc && wc.autoAssign === true ? 'checked' : ''} ${own ? '' : 'disabled'}> Give ready delivery orders to a free rider automatically (equal share: fewest deliveries today first, then whoever waited longest)</label>
     <div id="rrows">${R.map(row).join('') || '<p class="mut" id="rnone">No riders yet.</p>'}</div>
     ${own ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn light" data-act="raddrow" type="button">+ Add rider</button><button class="btn gold" data-act="rsave" type="button">Save riders</button></div>` : '<p class="mut">Only the owner can change riders.</p>'}
     <p style="font-size:13.5px;background:#eef6f1;border-radius:10px;padding:8px 12px">📒 <b>All records</b> are in your order Google Sheet (open it in the Google Sheets app on your phone): <b>Orders</b> tab = every app order · <b>Deliveries</b> tab = every home delivery with rider, out/delivered time and minutes taken · <b>Customers</b> tab = every customer with number of orders and total spent.</p>
@@ -2108,10 +2108,13 @@ function ridersHTML(wc){
 (() => {
   const ord = id => Store.data.orders.find(z => z.id === id), handedPrev = ACT.handed;
   function riderPick(id){
-    const o = ord(id); if (!o) return; const R = riderList().filter(r => r.on);
+    const o = ord(id); if (!o) return;
+    /* suggested order: can be reached & free first, then fewest deliveries today, then waited longest */
+    const R = riderList().filter(r => r.on).sort((a, b) => (b.reach - a.reach) || (!a.jobs.length ? 0 : 1) - (!b.jobs.length ? 0 : 1) || (a.today || 0) - (b.today || 0) || (a.since || 0) - (b.since || 0));
+    const stOf = r => !r.duty ? '⚪ Duty off' : r.appOpen ? '🟢 App open' : r.alert ? '🔔 App closed — will get an alert' : '⚠ App closed, no alerts — call him';
     modal(`<h2 style="margin-top:0">🛵 Who is taking this order?</h2>
       <p class="mut" style="margin-top:0">Token <b>${o.kot}</b> · #${esc(o.web.id)} · ${esc(o.web.addr || '')} · ${esc(o.web.km)} km</p>
-      <div class="rpick">${R.map(r => `<button class="btn ${r.duty ? 'gold' : 'light'}" data-act="rgive" data-id="${o.id}" data-r="${esc(r.id)}"><b>${esc(r.name)}</b><small>${r.duty ? '🟢 On duty' : '⚪ App off'} · ${r.jobs.length ? r.jobs.length + ' order(s) with him now' : 'free'}</small></button>`).join('')}</div>
+      <div class="rpick">${R.map((r, i) => `<button class="btn ${r.reach ? 'gold' : 'light'}" data-act="rgive" data-id="${o.id}" data-r="${esc(r.id)}"><b>${esc(r.name)}${i === 0 && r.reach ? ' <span class="sugg">Suggested</span>' : ''}</b><small>${stOf(r)}</small><small>${r.jobs.length ? r.jobs.length + ' order(s) with him now' : 'Free'} · ${r.today || 0} delivered today</small></button>`).join('')}</div>
       ${R.length ? '' : '<p style="font-weight:700">No riders added yet — Owner → Settings → 📱 Online orders → 🛵 Delivery riders.</p>'}
       <div class="actions"><button class="btn light" data-act="rgive" data-id="${o.id}" data-r="">Without rider app</button><button class="btn light" data-act="close">Cancel</button></div>`);
   }
@@ -2120,7 +2123,7 @@ function ridersHTML(wc){
     rchange: e => riderPick(e.dataset.id),
     rgive: async e => {
       const id = e.dataset.id, rid = e.dataset.r || '', r = riderList().find(x => x.id === rid), o = ord(id); if (!o) return;
-      if (r && !r.duty && !confirm(r.name + "'s rider app is OFF. Give the order to him anyway? (Tell him to open the app and switch duty ON.)")) return;
+      if (r && !r.reach && !confirm(r.name + (r.duty ? "'s app is closed and his phone cannot get alerts." : "'s duty is OFF.") + ' Give the order to him anyway? (Call him to open the rider app.)')) return;
       const out = !!o.handedAt;
       await Store.tx(d => { const x = d.orders.find(z => z.id === id); if (x && x.web){ x.web.rider = rid; x.web.riderName = r ? r.name : ''; x.web.riderAt = Date.now(); x.web.manualRider = !rid; x.web.riderAuto = false; logIn(d, 'app_rider', `App order ${x.web.id} (token ${x.kot}) ${r ? 'given to rider ' + r.name : 'sent without the rider app'}`, false); } });
       if (out){ closeModal(); toast(r ? '🛵 Now with ' + r.name : 'Rider removed'); render(); API.call('/api/web/kick', {}).catch(() => {}); return; }
@@ -2150,7 +2153,7 @@ function ridersHTML(wc){
   /* keep rider positions fresh on the main screen while a delivery is out */
   setInterval(() => { if (S.role && S.role !== 'staff' && (Store.data && Store.data.orders || []).some(o => o.web && o.web.delivery && o.handedAt && !o.deliveredAt)) webRefresh(); }, 20000);
   const st = document.createElement('style');
-  st.textContent = '.rdl{font-size:14px;margin:6px 0;padding:7px 10px;border-radius:10px;background:#eef6f1;border:1px solid #cfe4d8;line-height:1.5}.rdl .btn.sm{padding:3px 9px;font-size:12px;margin-left:4px}.rpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:12px 0}.rpick .btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;font-size:17px;text-align:left}.rpick small{font-size:12.5px;font-weight:600;opacity:.85}.rrow{display:grid;grid-template-columns:1.3fr 1.2fr 1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed #ddd}.rrow input{margin:0}.r-onl{display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px;white-space:nowrap}.r-onl input{width:18px;height:18px}.rinfo{grid-column:1/-1;font-size:12.5px;color:#666}@media(max-width:700px){.rrow{grid-template-columns:1fr 1fr}}';
+  st.textContent = '.rdl{font-size:14px;margin:6px 0;padding:7px 10px;border-radius:10px;background:#eef6f1;border:1px solid #cfe4d8;line-height:1.5}.rdl .btn.sm{padding:3px 9px;font-size:12px;margin-left:4px}.rpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:12px 0}.rpick .btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;font-size:17px;text-align:left}.rpick small{font-size:12.5px;font-weight:600;opacity:.85}.sugg{font-size:11px;background:#0E3B2C;color:#F0D48A;border-radius:10px;padding:2px 7px;margin-left:4px;vertical-align:middle}.rrow{display:grid;grid-template-columns:1.3fr 1.2fr 1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed #ddd}.rrow input{margin:0}.r-onl{display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px;white-space:nowrap}.r-onl input{width:18px;height:18px}.rinfo{grid-column:1/-1;font-size:12.5px;color:#666}@media(max-width:700px){.rrow{grid-template-columns:1fr 1fr}}';
   document.head.appendChild(st);
 })();
 
