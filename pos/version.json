@@ -1,8 +1,8 @@
 {
- "version": "2.44",
- "notes": "Riders: ready delivery orders go automatically to the free rider who waited longest; faster ring",
+ "version": "2.45",
+ "notes": "App orders arrive faster (checks every 6 s); riders get orders faster",
  "files": {
-  "server.js": "e0b43257db1c60840cd0572cffebcfa5396ae32b2fe21f8ec119e5c0a760eaf0",
+  "server.js": "70481ca56d5e9f1705b6d948499f2d6cc9ed99b68f00a177a6c03df773b91c2d",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
