@@ -1,8 +1,8 @@
 {
- "version": "2.46",
- "notes": "Riders get an equal share: fewest deliveries today goes first",
+ "version": "2.47",
+ "notes": "Rider phone gets a push alert even when his app is closed; app orders checked every 3 s",
  "files": {
-  "server.js": "aa3afca1c75b214df6bb6780061f8437b23758e767acfe0eb92ad1927a967342",
+  "server.js": "709db5a44843499db34b4269fd56dbb5e9fcfe146feb0c8f2748dad405a215e0",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",

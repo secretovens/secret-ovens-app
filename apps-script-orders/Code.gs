@@ -396,7 +396,8 @@ function ridersAll_() { return ((cfg_() || {}).riders || []).filter(function (r)
 function ridersCfg_() { return ((cfg_() || {}).riders || []).filter(function (r) { return r && r.id && r.on !== false; }); }
 function riderById_(id) { return ridersCfg_().filter(function (r) { return String(r.id) === String(id); })[0] || null; }
 function riderPos_(id) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("rpos_" + id) || "null"); } catch (e) { return null; } }
-function ridersLive_() { return ridersCfg_().map(function (r) { const p = riderPos_(r.id) || {}; return { id: r.id, lat: p.lat || null, lng: p.lng || null, acc: p.acc || null, at: p.at || 0, duty: !!p.duty, seen: p.seen || 0, since: p.since || 0 }; }); }
+function ridersLive_() { return ridersCfg_().map(function (r) { const p = riderPos_(r.id) || {}; return { id: r.id, lat: p.lat || null, lng: p.lng || null, acc: p.acc || null, at: p.at || 0, duty: !!p.duty, seen: p.seen || 0, since: p.since || 0, sub: riderSub_(r.id) }; }); }
+function riderSub_(id) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("rsub_" + id) || "null"); } catch (e) { return null; } }
 function sha256hex_(t) { return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8)); }
 function riderAuth_(b) {
   const rd = riderById_(String(b.rid || "")); if (!rd) return null;
@@ -446,8 +447,10 @@ function riderSync_(b) {
   const lat = Number(b.lat), lng = Number(b.lng), good = duty && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0);
   P.setProperty("rpos_" + rd.id, JSON.stringify(good ? { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, acc: Math.round(Number(b.acc) || 0), at: Date.now(), duty: true, seen: Date.now(), since: since }
     : { lat: duty ? old.lat || null : null, lng: duty ? old.lng || null : null, acc: duty ? old.acc || null : null, at: duty ? old.at || 0 : 0, duty: duty, seen: Date.now(), since: since }));   // duty OFF = location removed
+  if (b.sub) { try { const sb = typeof b.sub === "string" ? JSON.parse(b.sub) : b.sub;   // his phone's push address (for order alerts when the app is closed)
+    if (sb && /^https:\/\//.test(sb.endpoint || "") && sb.keys && sb.keys.p256dh && sb.keys.auth && JSON.stringify(sb).length < 1500) P.setProperty("rsub_" + rd.id, JSON.stringify({ endpoint: sb.endpoint, keys: { p256dh: sb.keys.p256dh, auth: sb.keys.auth } })); } catch (e) {} }
   const j = riderJobs_(rd), c = cfg_();
-  return { ok: true, name: rd.name, jobs: j.jobs, today: j.today, live: Date.now() - hb_() < LIVE_MS, shop: { phone: c.phone || "", lat: c.lat || "", lng: c.lng || "" }, now: Date.now() };
+  return { ok: true, vapid: c.vapid || "", name: rd.name, jobs: j.jobs, today: j.today, live: Date.now() - hb_() < LIVE_MS, shop: { phone: c.phone || "", lat: c.lat || "", lng: c.lng || "" }, now: Date.now() };
 }
 function riderDone_(b) {
   const rd = riderAuth_(b); if (!rd) return { ok: false, error: "auth" };

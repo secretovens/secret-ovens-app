@@ -198,7 +198,7 @@ function setDuty(on, quiet){
     if (!navigator.geolocation) { S.gpsErr = true; }
     else if (S.watch == null) S.watch = navigator.geolocation.watchPosition(p => { S.pos = { lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy, at:Date.now() }; S.gpsErr = false; paintGps(); moveMaps(); },
       () => { if (DEMO) { S.pos = { lat:28.6740, lng:77.4460, acc:15, at:Date.now() }; S.gpsErr = false; } else S.gpsErr = true; paintGps(); moveMaps(); }, { enableHighAccuracy:true, maximumAge:10000, timeout:30000 });
-    keepAwake();
+    keepAwake(); pushSetup();
   } else {
     if (S.watch != null) navigator.geolocation.clearWatch(S.watch); S.watch = null; S.pos = null;
     if (S.wake) { try { S.wake.release(); } catch (e) {} S.wake = null; }
@@ -214,8 +214,10 @@ let AC = null, BELL = null, RING = 0, SOUND_OK = false;
 function bellUrl(){ /* build a short ding-dong WAV once (no file to download) */
   const sr = 22050, n = Math.floor(sr * 1.6), b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
   w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
-  const notes = [[0, 1319], [.22, 1047], [.55, 1319], [.77, 1047]];
-  for (let i = 0; i < n; i++) { const tt = i / sr; let x = 0; notes.forEach(([st, f]) => { const d = tt - st; if (d >= 0 && d < .5) x += Math.sin(2 * Math.PI * f * d) * Math.exp(-d * 6); }); v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x * .6)) * 32767, true); }
+  /* loud two-tone alarm (like a delivery-app order ring): 960 Hz / 1280 Hz, 8 short beeps */
+  for (let i = 0; i < n; i++) { const tt = i / sr, k = Math.floor(tt / .2), d = tt - k * .2, f = k % 2 ? 1280 : 960, on = d < .16;
+    let x = on ? Math.sin(2 * Math.PI * f * tt) + .35 * Math.sin(2 * Math.PI * f * 2 * tt) : 0; if (on) x *= Math.min(1, d / .005, (.16 - d) / .005);
+    v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x * .95)) * 32767, true); }
   return URL.createObjectURL(new Blob([b], { type:'audio/wav' }));
 }
 function unlockAudio(){
@@ -230,10 +232,25 @@ function bell(jobs){
     $('#ringTxt').innerHTML = `<div class="rt"><div class="rtl"><i class="dot a"></i><div><small>${t('pickup')}</small><b>Secret Ovens</b><span>${t('token')} ${esc(j.kot || '—')} · ${t('readyNow')}</span></div></div>
       <div class="rtl"><i class="dot b"></i><div><small>${t('drop')}</small><b>${esc(j.to ? j.to.name : j.name)}</b><span>${esc(j.addr)}</span></div></div></div>
       <div class="rchips"><span>📍 ${esc(j.km)} km</span><span>🛍 ${n} ${t('itemsW')}</span><span>${j.cash ? '💵 ₹' + esc(j.cash) + ' ' + t('cashW') : '✅ ' + t('paidW')}</span></div>`; }
-  a.classList.add('show'); clearInterval(RING); ding(); let k = 0; RING = setInterval(() => { if (++k > 40) return stopRing(); ding(); }, 3000);
+  a.classList.add('show'); clearInterval(RING); ding(); let k = 0; RING = setInterval(() => { if (++k > 60) return stopRing(); ding(); }, 2000);
   try { if (document.visibilityState !== 'visible' && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('Secret Ovens — ' + t('newOrder'), { body:j ? t('token') + ' ' + j.kot + ' · ' + j.addr : '', icon:'icon-192.png', tag:'neworder', renotify:true, requireInteraction:true, vibrate:[500, 200, 500, 200, 800] })); } catch (e) {}
 }
 function stopRing(){ clearInterval(RING); RING = 0; $('#ring').classList.remove('show'); try { BELL && BELL.pause(); } catch (e) {} window.scrollTo(0, 0); render(); }
+
+/* ---------- push alerts: the restaurant's computer rings this phone even when the app is closed ---------- */
+async function pushSetup(){
+  try {
+    if (!S.vapid || !S.duty || !('serviceWorker' in navigator) || !('PushManager' in window) || DEMO) return;
+    if (Notification.permission === 'default') await Notification.requestPermission();
+    if (Notification.permission !== 'granted') return;
+    const reg = await navigator.serviceWorker.ready, key = Uint8Array.from(atob(S.vapid.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && sub.options && sub.options.applicationServerKey && btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') !== S.vapid) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:key });
+    S.subJson = JSON.stringify(sub); sync();
+  } catch (e) {}
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'job' && ME) sync(); });
 
 /* ---------- sync every 15 seconds ---------- */
 async function sync(){
@@ -241,6 +258,7 @@ async function sync(){
   if (!ME) return;
   if (S.syncing) return; S.syncing = true; S.lastSync = Date.now();
   const body = { a:'rsync', rid:ME.rid, t:ME.t, duty:S.duty };
+  if (S.subJson && S.subJson !== S.subSent) body.sub = S.subJson;
   if (S.duty && S.pos) Object.assign(body, { lat:S.pos.lat, lng:S.pos.lng, acc:S.pos.acc });
   try {
     const r = await post(body);
@@ -248,6 +266,8 @@ async function sync(){
     if (!r.ok && r.error === 'auth') { setDuty(false, true); ME = null; localStorage.removeItem('rMe'); return viewLogin(t('loggedOut')); }
     if (r.ok) {
       S.live = r.live !== false; S.today = r.today || 0; if (r.shop) ME.shop = r.shop;
+      if (body.sub) S.subSent = body.sub;
+      if (r.vapid && r.vapid !== S.vapid) { S.vapid = r.vapid; pushSetup(); }
       const fresh = (r.jobs || []).filter(j => !S.seen.has(j.id));
       if (fresh.length) { fresh.forEach(j => S.seen.add(j.id)); localStorage.setItem('rSeen', JSON.stringify([...S.seen].slice(-60))); S.focus = fresh[0].id; bell(fresh); }
       const ids = (r.jobs || []).map(j => j.id).join(), old = S.jobs.map(j => j.id).join();
@@ -256,7 +276,7 @@ async function sync(){
     }
   } catch (e) { S.online = false; paintTop(); }
   S.syncing = false;
-  S.timer = setTimeout(sync, S.duty || S.jobs.length ? 6000 : 30000);
+  S.timer = setTimeout(sync, S.duty || S.jobs.length ? 4000 : 30000);
 }
 
 /* ---------- screens ---------- */

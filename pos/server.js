@@ -493,7 +493,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.46';
+const APP_VERSION = '2.47';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -613,7 +613,7 @@ function webCfg() {
   /* kitchen load = orders whose food is still being cooked (makes the ready time longer when busy) */
   const load = ((db && db.data.orders) || []).filter(o => (o.status === 'open' || (o.status === 'paid' && !o.handedAt && Date.now() - (o.paidAt || 0) < 3 * 3600000)) && o.lines.some(l => l.sentAt && !l.servedAt)).length;
   return { load, fssai: s.fssai || '', owner: web.owner || '', allowManual: web.allowManual === true, delivery: Object.assign({ on: false }, web.delivery || {}), cashMax: Number(web.cashMax) || 0, upi: web.upi, payee: web.payee || s.name || 'Secret Ovens', prep: web.prep, open: web.open, close: web.close, paused: !!web.paused, maps: web.maps, lat: web.lat, lng: web.lng, minOrder: Number(web.minOrder) || 0, notice: web.notice || '', block: web.block || [], maxOrder: Number(web.maxOrder) || 3000, payWait: Number(web.payWait) || 20,
-    riders: (web.riders || []).filter(r => r.on !== false).map(r => ({ id: r.id, name: r.name, phone: r.phone, pinH: r.pinH })),
+    riders: (web.riders || []).filter(r => r.on !== false).map(r => ({ id: r.id, name: r.name, phone: r.phone, pinH: r.pinH })), vapid: (web.riders || []).length ? vapidKeys().pub : '',
     phone: s.phone || '', address: s.address || '', review: s.reviewUrl || '', insta: s.insta || '' };
 }
 /* what the customer should see for each accepted order, worked out from the POS order itself */
@@ -660,6 +660,8 @@ async function webSync() {
     if (body.menu) { webSt.menuSent = m.v; webSt.menuAt = Date.now(); }
     if (body.cfg) webSt.cfgSent = ck;
     for (const u of ups) if ((r.done || []).includes(u.id)) webo.pushed[u.id] = keyOf[u.id];
+    if (Array.isArray(r.riders)) webSt.riders = r.riders;
+    pushNewJobs(ups.filter(u => (r.done || []).includes(u.id)));
     /* customer cancelled before we accepted (or just as we accepted) → refund reminder on the counter */
     let cancelled = 0;
     for (const c of r.cancels || []) {
@@ -710,6 +712,54 @@ async function webSync() {
     return { ok: false, error: e.message };
   } finally { webSt.busy = false; }
 }
+/* v2.47 WEB PUSH to the rider's phone (works even when his app is closed, as long as duty is ON).
+   Standard Web Push: VAPID (RFC 8292) + aes128gcm payload encryption (RFC 8291), Node built-ins only. */
+const b64u = b => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Buffer.from(String(s).replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+function vapidKeys() {
+  if (web.vapid && web.vapid.pub && web.vapid.jwk) return web.vapid;
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const j = publicKey.export({ format: 'jwk' });
+  web.vapid = { pub: b64u(Buffer.concat([Buffer.from([4]), unb64u(j.x), unb64u(j.y)])), jwk: privateKey.export({ format: 'jwk' }) };
+  saveWeb(); return web.vapid;
+}
+function pushEncrypt(payload, p256dh, auth, fixed) {
+  const ua = unb64u(p256dh), authS = unb64u(auth), ecdh = crypto.createECDH('prime256v1');
+  if (fixed) ecdh.setPrivateKey(unb64u(fixed.priv)); else ecdh.generateKeys();
+  const asPub = ecdh.getPublicKey(), secret = ecdh.computeSecret(ua), salt = fixed ? unb64u(fixed.salt) : crypto.randomBytes(16);
+  const hm = (k, d) => crypto.createHmac('sha256', k).update(d).digest();
+  const ikm = hm(hm(authS, secret), Buffer.concat([Buffer.from('WebPush: info\0'), ua, asPub, Buffer.from([1])]));
+  const prk = hm(salt, ikm);
+  const cek = hm(prk, Buffer.concat([Buffer.from('Content-Encoding: aes128gcm\0'), Buffer.from([1])])).slice(0, 16);
+  const nonce = hm(prk, Buffer.concat([Buffer.from('Content-Encoding: nonce\0'), Buffer.from([1])])).slice(0, 12);
+  const c = crypto.createCipheriv('aes-128-gcm', cek, nonce);
+  const ct = Buffer.concat([c.update(Buffer.concat([Buffer.from(payload), Buffer.from([2])])), c.final(), c.getAuthTag()]);
+  const rs = Buffer.alloc(4); rs.writeUInt32BE(4096);
+  return Buffer.concat([salt, rs, Buffer.from([asPub.length]), asPub, ct]);
+}
+function sendPush(sub, data) {
+  return new Promise(ok => {
+    try {
+      if (!sub || !/^https:\/\//.test(sub.endpoint || '') || !sub.keys) return ok(false);
+      const v = vapidKeys(), u = new URL(sub.endpoint), now = Math.floor(Date.now() / 1000);
+      const unsigned = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' })) + '.' + b64u(JSON.stringify({ aud: u.origin, exp: now + 12 * 3600, sub: 'mailto:secretovens.app@gmail.com' }));
+      const sig = crypto.sign('sha256', Buffer.from(unsigned), { key: crypto.createPrivateKey({ key: v.jwk, format: 'jwk' }), dsaEncoding: 'ieee-p1363' });
+      const body = pushEncrypt(JSON.stringify(data), sub.keys.p256dh, sub.keys.auth);
+      const req = https.request(u, { method: 'POST', timeout: 10000, headers: { 'Content-Type': 'application/octet-stream', 'Content-Encoding': 'aes128gcm', 'Content-Length': body.length, TTL: '600', Urgency: 'high',
+        Authorization: 'vapid t=' + unsigned + '.' + b64u(sig) + ', k=' + v.pub } }, res => { res.resume(); ok(res.statusCode < 300); });
+      req.on('error', () => ok(false)); req.on('timeout', () => { req.destroy(); ok(false); }); req.end(body);
+    } catch (e) { ok(false); }
+  });
+}
+const PUSHED = new Set();
+function pushNewJobs(ups) {   /* after the inbox has the order as "out" with this rider, ring his phone */
+  for (const u of ups) {
+    if (u.st !== 'out' || !u.rider) continue;
+    const k = u.id + ':' + u.rider; if (PUSHED.has(k)) continue; PUSHED.add(k);
+    const live = (webSt.riders || []).find(x => x.id === u.rider), w = webo.list.find(x => x.id === u.id);
+    if (live && live.sub) sendPush(live.sub, { t: 'job', id: u.id, kot: u.kot || '', addr: (w && w.addr) || '', km: (w && w.km) || '' }).then(okd => { if (!okd) PUSHED.delete(k); });
+  }
+}
 /* v2.44 AUTO-ASSIGN (like Zomato's queue): when a home-delivery app order is all ready, it goes to a FREE rider
    whose app is open with duty ON. v2.46 (owner: "equal deliveries"): the rider with the FEWEST deliveries today goes first;
    if equal, the one who has been waiting longest (duty on / last delivery).
@@ -747,7 +797,7 @@ function ridersView() {
     const d0 = new Date(); d0.setHours(0, 0, 0, 0); const today = orders.filter(o => o.web && o.web.rider === r.id && o.deliveredAt >= d0.getTime()).length;
     return { id: r.id, name: r.name, phone: r.phone, on: r.on !== false, duty: !!p.duty, lat: p.lat || null, lng: p.lng || null, acc: p.acc || null, at: p.at || 0, seen: p.seen || 0, jobs, today }; });
 }
-setInterval(() => { webSync().catch(() => {}); }, 6000);   // v2.45: new paid orders reach the counter within seconds
+setInterval(() => { webSync().catch(() => {}); }, 3000);   // v2.45: new paid orders reach the counter within seconds
 setTimeout(() => { webSync().catch(() => {}); }, 5000);
 const hhmm = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v)) ? String(v) : null;
 
@@ -918,7 +968,7 @@ const server = http.createServer(async (req, res) => {
       webSync().catch(() => {});
       return send(res, 200, { ok: true, riders: ridersView() });
     }
-    if (p === '/api/web/config' && req.method === 'GET') return send(res, 200, { riders: ridersView(), cfg: Object.assign({}, web, { key: undefined, riders: undefined }), lastOk: webSt.lastOk, error: webSt.lastErr, menuItems: webMenu().items.length });
+    if (p === '/api/web/config' && req.method === 'GET') return send(res, 200, { riders: ridersView(), cfg: Object.assign({}, web, { key: undefined, riders: undefined, vapid: undefined }), lastOk: webSt.lastOk, error: webSt.lastErr, menuItems: webMenu().items.length });
     if (p === '/api/web/config' && req.method === 'POST') {
       const b = await body(req), x = b.cfg || {}, url = String(x.url || '').trim();
       if (url && !/^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) return send(res, 400, { error: 'The inbox link should look like https://script.google.com/macros/s/…/exec' });
