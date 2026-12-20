@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -114,7 +114,7 @@ const T = {
     keepOpen:'Keep this app open. Come back here after Google Maps — only then the restaurant sees your location.', newOrder:'New order!', install:'📲 Install app on phone', km:'km', min:'min', loggedOut:'You logged in on another phone or the owner removed you. Please log in again.', locked:'Too many wrong tries. Try later or ask the restaurant.', dutyFirst:'Start duty first', sure:'Logout?', closed:'⚠ The restaurant billing app is closed right now' }
 };
 
-let LANG = localStorage.getItem('rLang') || 'hi';
+let LANG = localStorage.getItem('rLang2') || 'en';
 const t = k => (T[LANG] && T[LANG][k]) || T.en[k] || k;
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -143,7 +143,7 @@ function viewLogin(msg){
     <div class="lang"><button data-l="hi" class="${LANG === 'hi' ? 'on' : ''}">हिंदी</button><button data-l="en" class="${LANG === 'en' ? 'on' : ''}">English</button></div></div>
     <button class="big gr ${S.inst ? '' : 'hide'}" id="inst">${t('install')}</button>`;
   $('#lgo').onclick = doLogin; $('#lk').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
-  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; localStorage.setItem('rLang', LANG); viewLogin(); });
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; localStorage.setItem('rLang2', LANG); viewLogin(); });
   $('#inst').onclick = install;
 }
 async function doLogin(){
@@ -306,7 +306,7 @@ function start(){
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ME) { keepAwake(); sync(); } });
 $('#bMenu').onclick = () => { $('#mLang').textContent = '🌐 ' + (LANG === 'hi' ? 'English' : 'हिंदी'); applyT(); $('#sheet').classList.add('show'); };
-$('#mLang').onclick = () => { LANG = LANG === 'hi' ? 'en' : 'hi'; localStorage.setItem('rLang', LANG); $('#sheet').classList.remove('show'); applyT(); render(); };
+$('#mLang').onclick = () => { LANG = LANG === 'hi' ? 'en' : 'hi'; localStorage.setItem('rLang2', LANG); $('#sheet').classList.remove('show'); applyT(); render(); };
 $('#mOut').onclick = logout; $('#mClose').onclick = () => $('#sheet').classList.remove('show');
 document.addEventListener('click', () => unlockAudio(), { once:true });
 if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
