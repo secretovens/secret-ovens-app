@@ -249,7 +249,7 @@ function validate(role, oldD, newD) {
       if (isOwnerRole(role) && o.status === 'paid' && n.status === 'cancelled') { b.status = 'paid'; delete b.cancel; delete a.cancel; }
       if (!o.handedAt) { delete b.handedAt; delete b.handedBy; } // marking a parcel 'handed over' once is allowed
       if (!o.deliveredAt) { delete b.deliveredAt; delete b.deliveredBy; } // v2.36: marking a home delivery 'delivered' once is allowed
-      if (!o.deliveredAt && a.web && b.web) { a.web = { ...a.web }; b.web = { ...b.web }; for (const k of ['rider', 'riderName', 'riderAt']) { delete a.web[k]; delete b.web[k]; } } // v2.42: choosing / changing the delivery rider is allowed until delivered
+      if (!o.deliveredAt && a.web && b.web) { a.web = { ...a.web }; b.web = { ...b.web }; for (const k of ['rider', 'riderName', 'riderAt', 'riderAuto', 'manualRider']) { delete a.web[k]; delete b.web[k]; } } // v2.42: choosing / changing the delivery rider is allowed until delivered
       const noServe = l => { const c = { ...l }; delete c.servedAt; return c; }; a.lines = (a.lines || []).map(noServe); b.lines = (b.lines || []).map(noServe); // ticking served/ready is allowed
       if (J(a) !== J(b)) return 'A finished bill cannot be edited';
     }
@@ -493,7 +493,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.43';
+const APP_VERSION = '2.44';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -686,6 +686,7 @@ async function webSync() {
       audit('system', 'app_delivered', 'App order ' + x.id + ' (token ' + o.kot + ') delivered by ' + String(x.by || 'rider') + ' — code checked in the rider app', false);
     }
     if (rd) { db.version++; persist(); flushAudit(); }
+    autoDispatch();
     /* UPI orders whose money never came: the inbox cancelled them by itself */
     for (const id of r.expired || []) { const w = webo.list.find(x => x.id === id); if (w && (w.st === 'new' || w.st === 'accepting')) { w.st = 'expired'; w.expAt = Date.now(); cancelled++; audit('system', 'app_expired', 'App order ' + w.id + ' (' + w.name + ', ₹' + w.total + ') cancelled — payment not received in time', false); } }
     if (cancelled) flushAudit();
@@ -709,6 +710,32 @@ async function webSync() {
     return { ok: false, error: e.message };
   } finally { webSt.busy = false; }
 }
+/* v2.44 AUTO-ASSIGN (like Zomato's queue): when a home-delivery app order is all ready, it goes to a FREE rider
+   whose app is open with duty ON — the one who has been waiting longest (duty on / last delivery) gets it first.
+   No free rider → it waits; the counter can still choose by hand. Owner can switch this off in Settings. */
+function autoDispatch() {
+  try {
+    if (!db || web.autoAssign === false || !(web.riders || []).length) return;
+    const live = webSt.riders || [], orders = db.data.orders || [], now = Date.now();
+    const todo = orders.filter(o => o.web && o.web.delivery && !o.handedAt && !o.deliveredAt && o.status !== 'cancelled' && !o.web.rider && !o.web.manualRider && o.lines.length && o.lines.every(l => l.sentAt && l.servedAt));
+    if (!todo.length) return;
+    const busy = id => orders.some(z => z.web && z.web.rider === id && z.handedAt && !z.deliveredAt && z.status !== 'cancelled');
+    const lastDel = id => orders.reduce((m, o) => o.web && o.web.rider === id && o.deliveredAt > m ? o.deliveredAt : m, 0);
+    let n = 0;
+    for (const o of todo) {
+      const free = (web.riders || []).filter(r => r.on !== false).map(r => ({ r, p: live.find(x => x.id === r.id) || {} }))
+        .filter(x => x.p.duty && now - (x.p.seen || 0) < 120000 && !busy(x.r.id))
+        .sort((a, b) => Math.max(a.p.since || 0, lastDel(a.r.id)) - Math.max(b.p.since || 0, lastDel(b.r.id)));
+      if (!free.length) break;
+      const r = free[0].r;
+      Object.assign(o.web, { rider: r.id, riderName: r.name, riderAt: now, riderAuto: true }); o.handedAt = now; o.handedBy = 'auto: ' + r.name; n++;
+      audit('system', 'app_rider', 'App order ' + o.web.id + ' (token ' + o.kot + ') ready — given automatically to rider ' + r.name, false);
+    }
+    if (n) { db.version++; persist(); flushAudit(); webSyncSoon(); }
+  } catch (e) { console.error('autoDispatch', e); }
+}
+setInterval(autoDispatch, 8000);
+function webSyncSoon(n) { if (webSt.busy) { if ((n || 0) < 10) setTimeout(() => webSyncSoon((n || 0) + 1), 1500); return; } webSync().catch(() => {}); }
 /* riders for the counter screen: who is on duty, where, and which orders he carries */
 function ridersView() {
   const live = webSt.riders || [], orders = (db && db.data.orders) || [];
@@ -766,6 +793,7 @@ const server = http.createServer(async (req, res) => {
       if (why) { audit(s.role, 'blocked', 'Blocked change: ' + why, true); flushAudit(); return send(res, 403, { error: why }); }
       const closingAdded = db && (b.data.closings || []).length > (db.data.closings || []).length;
       db = { version: (db ? db.version : 0) + 1, data: b.data }; const reload = persist();
+      setTimeout(autoDispatch, 400);   // v2.44: a home-delivery order just became ready → give it to a free rider
       if (closingAdded) setTimeout(() => cloudSync(true), 200);
       return send(res, 200, { version: db.version, reload });
     }
@@ -795,7 +823,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/web' && req.method === 'GET') {
       const now = Date.now();
       for (const w of webo.list) if (w.st === 'accepting' && now - (w.claimAt || 0) > 120000) w.st = 'new'; /* a device that claimed and then failed */
-      return send(res, 200, { riders: ridersView(), rzp: !!webSt.rzp, payWait: Number(web.payWait) || 20, on: !!(web.url && web.on), url: !!web.url, paused: !!web.paused, lastOk: webSt.lastOk, error: webSt.lastErr, pending: webPending(), refunds: webo.list.filter(w => w.st === 'custcancel' && w.refund && !w.refunded), recent: webo.list.filter(w => w.st !== 'new').slice(-15).reverse() });
+      return send(res, 200, { riders: ridersView(), autoAssign: web.autoAssign !== false, rzp: !!webSt.rzp, payWait: Number(web.payWait) || 20, on: !!(web.url && web.on), url: !!web.url, paused: !!web.paused, lastOk: webSt.lastOk, error: webSt.lastErr, pending: webPending(), refunds: webo.list.filter(w => w.st === 'custcancel' && w.refund && !w.refunded), recent: webo.list.filter(w => w.st !== 'new').slice(-15).reverse() });
     }
     if (p === '/api/web/act' && req.method === 'POST') {
       const b = await body(req), w = webo.list.find(x => x.id === String(b.id || ''));
@@ -866,6 +894,7 @@ const server = http.createServer(async (req, res) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return send(res, 400, { error: 'Bad date' });
       return send(res, 200, { orders: readJSON(path.join(ARCHIVE, 'orders-' + day + '.json'), []) });
     }
+    if (p === '/api/web/kick' && req.method === 'POST') { webSyncSoon(); return send(res, 200, { ok: true }); }
     if (p === '/api/web/riders' && req.method === 'POST') { /* v2.42: owner adds / changes delivery riders (PIN is stored only as a hash) */
       if (s.role !== 'owner') return send(res, 403, { error: 'Only the owner can change riders' });
       const b = await body(req), list = Array.isArray(b.riders) ? b.riders.slice(0, 30) : null;
@@ -882,7 +911,7 @@ const server = http.createServer(async (req, res) => {
         if (!pin && !was) return send(res, 400, { error: name + ': set a 4-digit PIN' });
         out.push({ id, name, phone, on: x.on !== false, pinH: pin ? crypto.createHash('sha256').update(id + ':' + pin).digest('hex') : was.pinH });
       }
-      web.riders = out; saveWeb(); webSt.cfgSent = ''; audit(s.role, 'settings', 'Delivery riders saved (' + out.length + ')', false); flushAudit();
+      web.riders = out; if (typeof b.auto === 'boolean') web.autoAssign = b.auto; saveWeb(); webSt.cfgSent = ''; audit(s.role, 'settings', 'Delivery riders saved (' + out.length + ')', false); flushAudit();
       webSync().catch(() => {});
       return send(res, 200, { ok: true, riders: ridersView() });
     }

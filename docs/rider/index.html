@@ -89,6 +89,19 @@ details ul{margin:6px 0 2px;padding-left:20px}
 .lang button.on{border-color:var(--or);color:var(--or)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;z-index:70;max-width:90%;text-align:center;display:none}
 .sheet{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;z-index:80;padding:14px}.sheet.show{display:flex}.sheet .card{width:100%;max-width:560px;margin:0 auto}
+.nv{padding:0;overflow:hidden;border:0;box-shadow:0 6px 22px #0b3b6a26}
+.nvTop{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#0b57d0;color:#fff}.nvTop>div{flex:1;min-width:0}
+.nvTop b{display:block;font-size:32px;line-height:1.05;font-weight:800}.nvTop span{font-size:16px;font-weight:600;opacity:.92}
+.gm{flex:none;background:#fff;color:#0b57d0;font-weight:800;text-decoration:none;border-radius:12px;padding:10px 12px;font-size:14px}
+.turn{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#e8f0fe;color:#0b3a8a;font-size:17px}.turn i{font-style:normal;font-size:30px;font-weight:900;line-height:1}.turn small{display:block;font-size:13px;color:#4a5f86}
+.nvwrap{position:relative;isolation:isolate;z-index:0}.navmap{height:40vh;min-height:240px;background:#e8eee9}
+.rc{position:absolute;right:12px;bottom:12px;z-index:1000;width:50px;height:50px;border-radius:50%;border:0;background:#fff;color:#0b57d0;font-size:26px;font-weight:900;box-shadow:0 2px 10px #0004}
+.tk{font-size:14px;color:var(--mut);margin-bottom:6px}.tk b{color:var(--ink);font-size:16px}
+.job{border:1px solid var(--line);padding:16px}.job .jb{padding:0}.job .whoRow{margin-top:2px}
+.ring{position:fixed;inset:0;background:#E8742Af2;z-index:90;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff}.ring.show{display:flex}
+.ring .rb{max-width:420px;width:100%}.rbell{font-size:84px;animation:sh .5s infinite alternate}.ring h2{font-size:34px;margin:8px 0}.ring p{font-size:20px;font-weight:600;line-height:1.45;margin:0 0 22px}.ring .big{background:#fff;color:#c4561a;font-size:21px}
+@keyframes sh{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@media (prefers-reduced-motion:reduce){.rbell{animation:none}}
 .hide{display:none!important}
 </style>
 </head>
@@ -98,6 +111,7 @@ details ul{margin:6px 0 2px;padding-left:20px}
 <div class="bar hide" id="bar"><a class="big gr" id="callShop" href="tel:7678490341">📞 <span data-t="callShop"></span></a></div>
 <div class="done" id="done"><div class="t">✅</div><b data-t="delivered"></b><p data-t="deliveredSub"></p></div>
 <div class="toast" id="toast"></div>
+<div class="ring" id="ring"><div class="rb"><div class="rbell">🔔</div><h2 data-t="ring"></h2><p id="ringTxt"></p><button class="big" id="ringOk" data-t="ringOk"></button></div></div>
 <div class="sheet" id="sheet"><div class="card"><div class="btns"><button class="big gr" id="mLang"></button><button class="big red" id="mOut" data-t="logout"></button><button class="big gr" id="mClose">✖</button></div></div></div>
 <script>
 'use strict';
@@ -110,7 +124,7 @@ const T = {
     paid:'✅ पैसे ऑनलाइन मिल चुके — ग्राहक से कुछ नहीं लेना', cash:'💵 ग्राहक से कैश लेना है:', items:'सामान', note:'ग्राहक का नोट',
     askCode:'ग्राहक से 4 अंक का कोड पूछें', codeSub:'कोड ग्राहक के फ़ोन में ऑर्डर पेज पर है', deliverBtn:'✔ डिलीवर हो गया', wrong:'कोड गलत है — ग्राहक से दोबारा पूछें', codeNeed:'पूरा 4 अंक का कोड डालें',
     delivered:'डिलीवर हो गया!', deliveredSub:'शाबाश 👏 रेस्टोरेंट और ग्राहक को अपने आप पता चल गया।', callShop:'रेस्टोरेंट को कॉल', logout:'लॉगआउट', offline:'⚠ इंटरनेट नहीं है — ऑर्डर नहीं आएँगे। डेटा ON करें।',
-    keepOpen:'डिलीवरी के समय ऐप खुला रखें — रेस्टोरेंट और ग्राहक देख पाते हैं आप कहाँ हैं।', newOrder:'नया ऑर्डर आया!', install:'📲 फ़ोन में ऐप डालें (Install)', goHere:'इस ऑर्डर का रास्ता दिखाओ', finding:'आपकी लोकेशन ढूँढ रहे हैं…', orderedBy:'ऑर्डर किया:', gmaps:'Google Maps में खोलें', noMap:'नक्शे के लिए इंटरनेट चाहिए', arrived:'आप पहुँच गए', straight:'सीधी दूरी', tArrive:'आगे पहुँचना है', tRound:'गोल चक्कर लें', tU:'यू-टर्न लें', tSL:'हल्का बाएँ', tL:'बाएँ मुड़ें', tSR:'हल्का दाएँ', tR:'दाएँ मुड़ें', tS:'सीधे चलें', km:'km', min:'मिनट', loggedOut:'आप किसी और फ़ोन पर लॉगिन हुए या मालिक ने हटा दिया। फिर से लॉगिन करें।', locked:'बहुत बार गलत। थोड़ी देर बाद कोशिश करें या रेस्टोरेंट से पूछें।', dutyFirst:'पहले ड्यूटी चालू करें', sure:'लॉगआउट करें?', closed:'⚠ रेस्टोरेंट का बिलिंग ऐप अभी बंद है' },
+    keepOpen:'डिलीवरी के समय ऐप खुला रखें — रेस्टोरेंट और ग्राहक देख पाते हैं आप कहाँ हैं।', newOrder:'नया ऑर्डर आया!', install:'📲 फ़ोन में ऐप डालें (Install)', goHere:'इस ऑर्डर का रास्ता दिखाओ', away:'दूर', ring:'🔔 नया ऑर्डर', ringOk:'ठीक है — ऑर्डर दिखाओ', soundOff:'🔇 ऑर्डर की घंटी चालू करने के लिए यहाँ एक बार दबाएँ', finding:'आपकी लोकेशन ढूँढ रहे हैं…', orderedBy:'ऑर्डर किया:', gmaps:'Google Maps में खोलें', noMap:'नक्शे के लिए इंटरनेट चाहिए', arrived:'आप पहुँच गए', straight:'सीधी दूरी', tArrive:'आगे पहुँचना है', tRound:'गोल चक्कर लें', tU:'यू-टर्न लें', tSL:'हल्का बाएँ', tL:'बाएँ मुड़ें', tSR:'हल्का दाएँ', tR:'दाएँ मुड़ें', tS:'सीधे चलें', km:'km', min:'मिनट', loggedOut:'आप किसी और फ़ोन पर लॉगिन हुए या मालिक ने हटा दिया। फिर से लॉगिन करें।', locked:'बहुत बार गलत। थोड़ी देर बाद कोशिश करें या रेस्टोरेंट से पूछें।', dutyFirst:'पहले ड्यूटी चालू करें', sure:'लॉगआउट करें?', closed:'⚠ रेस्टोरेंट का बिलिंग ऐप अभी बंद है' },
   en: { login:'Login', mobile:'Your mobile number', pin:'PIN (4 digits — from the owner)', loginBtn:'Login', loginErr:'Wrong mobile number or PIN', fill:'Enter your 10-digit mobile number and 4-digit PIN',
     dutyOn:'Duty ON', dutyOff:'Duty OFF', dutyOnSub:'The restaurant can see your location', dutyOffSub:'Tap to start duty', gpsOk:'📍 Location on', gpsWait:'📍 Finding your location…', gpsBad:'⚠ Location is off — turn ON Location and Allow this app',
     today:'Delivered today', withMe:'Orders with me', noJobs:'No orders right now', noJobsSub:'A bell rings when a new order comes. Keep the app open while you deliver — the restaurant and the customer can see where you are.', token:'Token', since:'min ago',
@@ -118,7 +132,7 @@ const T = {
     paid:'✅ Paid online — take nothing from the customer', cash:'💵 Collect cash:', items:'Items', note:'Customer note',
     askCode:'Ask the customer for the 4-digit code', codeSub:'It is on the order page in the customer\'s phone', deliverBtn:'✔ Delivered', wrong:'Wrong code — ask the customer again', codeNeed:'Enter the full 4-digit code',
     delivered:'Delivered!', deliveredSub:'Well done 👏 The restaurant and the customer know already.', callShop:'Call restaurant', logout:'Logout', offline:'⚠ No internet — orders will not come. Turn on mobile data.',
-    keepOpen:'Keep this app open while you deliver — the restaurant and the customer can see where you are.', newOrder:'New order!', install:'📲 Install app on phone', goHere:'Navigate to this order', finding:'Finding your location…', orderedBy:'Ordered by', gmaps:'Open in Google Maps instead', noMap:'Map needs internet', arrived:'You have arrived', straight:'Straight-line distance', tArrive:'Destination ahead', tRound:'Take the roundabout', tU:'Make a U-turn', tSL:'Keep left', tL:'Turn left', tSR:'Keep right', tR:'Turn right', tS:'Go straight', km:'km', min:'min', loggedOut:'You logged in on another phone or the owner removed you. Please log in again.', locked:'Too many wrong tries. Try later or ask the restaurant.', dutyFirst:'Start duty first', sure:'Logout?', closed:'⚠ The restaurant billing app is closed right now' }
+    keepOpen:'Keep this app open while you deliver — the restaurant and the customer can see where you are.', newOrder:'New order!', install:'📲 Install app on phone', goHere:'Navigate to this order', away:'away', ring:'🔔 NEW ORDER', ringOk:'OK — show me the order', soundOff:'🔇 Tap here once to turn on the order bell', finding:'Finding your location…', orderedBy:'Ordered by', gmaps:'Open in Google Maps instead', noMap:'Map needs internet', arrived:'You have arrived', straight:'Straight-line distance', tArrive:'Destination ahead', tRound:'Take the roundabout', tU:'Make a U-turn', tSL:'Keep left', tL:'Turn left', tSR:'Keep right', tR:'Turn right', tS:'Go straight', km:'km', min:'min', loggedOut:'You logged in on another phone or the owner removed you. Please log in again.', locked:'Too many wrong tries. Try later or ask the restaurant.', dutyFirst:'Start duty first', sure:'Logout?', closed:'⚠ The restaurant billing app is closed right now' }
 };
 
 let LANG = localStorage.getItem('rLang2') || 'en';
@@ -186,17 +200,28 @@ async function keepAwake(){ try { if ('wakeLock' in navigator && S.duty && docum
 function paintGps(){ const g = $('#gps'); if (!g) return; if (!S.duty) { g.className = 'hide'; return; }
   g.className = 'gps' + (S.gpsErr ? ' bad' : ''); g.textContent = S.gpsErr ? t('gpsBad') : S.pos ? t('gpsOk') + ' (±' + Math.round(S.pos.acc) + ' m)' : t('gpsWait'); }
 
-/* ---------- sound for a new order ---------- */
-let AC = null;
-function unlockAudio(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
-function bell(){
-  try { unlockAudio(); const t0 = AC.currentTime;
-    for (let k = 0; k < 3; k++) [[988, 0], [1319, .18], [1568, .36]].forEach(([f, d]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = f; const s = t0 + k * .8 + d;
-      g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(.35, s + .02); g.gain.exponentialRampToValueAtTime(.0001, s + .16); o.connect(g).connect(AC.destination); o.start(s); o.stop(s + .18); });
-  } catch (e) {}
-  try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 600]); } catch (e) {}
-  try { if (document.visibilityState !== 'visible' && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('Secret Ovens — ' + t('newOrder'), { body:t('newOrder'), icon:'icon-192.png', tag:'neworder', renotify:true, vibrate:[400, 150, 400] })); } catch (e) {}
+/* ---------- sound for a new order: loud bell that repeats until the rider taps OK ---------- */
+let AC = null, BELL = null, RING = 0, SOUND_OK = false;
+function bellUrl(){ /* build a short ding-dong WAV once (no file to download) */
+  const sr = 22050, n = Math.floor(sr * 1.6), b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  const notes = [[0, 1319], [.22, 1047], [.55, 1319], [.77, 1047]];
+  for (let i = 0; i < n; i++) { const tt = i / sr; let x = 0; notes.forEach(([st, f]) => { const d = tt - st; if (d >= 0 && d < .5) x += Math.sin(2 * Math.PI * f * d) * Math.exp(-d * 6); }); v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x * .6)) * 32767, true); }
+  return URL.createObjectURL(new Blob([b], { type:'audio/wav' }));
 }
+function unlockAudio(){
+  try { if (!BELL) { BELL = new Audio(bellUrl()); BELL.preload = 'auto'; }
+    if (!SOUND_OK) { BELL.muted = true; const p = BELL.play(); if (p) p.then(() => { BELL.pause(); BELL.currentTime = 0; BELL.muted = false; SOUND_OK = true; paintTop(); }).catch(() => { BELL.muted = false; }); } } catch (e) {}
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {}
+}
+function ding(){ try { if (BELL) { BELL.currentTime = 0; const p = BELL.play(); if (p) p.catch(() => {}); } } catch (e) {} try { navigator.vibrate && navigator.vibrate([500, 200, 500, 200, 800]); } catch (e) {} }
+function bell(jobs){
+  const j = jobs && jobs[0], a = $('#ring');
+  if (j) { $('#ringTxt').innerHTML = `${t('token')} <b>${esc(j.kot || '—')}</b><br>${esc(j.addr)}${j.km ? '<br><small>' + esc(j.km) + ' km</small>' : ''}`; }
+  a.classList.add('show'); clearInterval(RING); ding(); let k = 0; RING = setInterval(() => { if (++k > 40) return stopRing(); ding(); }, 3000);
+  try { if (document.visibilityState !== 'visible' && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('Secret Ovens — ' + t('newOrder'), { body:j ? t('token') + ' ' + j.kot + ' · ' + j.addr : '', icon:'icon-192.png', tag:'neworder', renotify:true, requireInteraction:true, vibrate:[500, 200, 500, 200, 800] })); } catch (e) {}
+}
+function stopRing(){ clearInterval(RING); RING = 0; $('#ring').classList.remove('show'); try { BELL && BELL.pause(); } catch (e) {} window.scrollTo(0, 0); }
 
 /* ---------- sync every 15 seconds ---------- */
 async function sync(){
@@ -211,13 +236,13 @@ async function sync(){
     if (r.ok) {
       S.live = r.live !== false; S.today = r.today || 0; if (r.shop) ME.shop = r.shop;
       const fresh = (r.jobs || []).filter(j => !S.seen.has(j.id));
-      if (fresh.length) { fresh.forEach(j => S.seen.add(j.id)); localStorage.setItem('rSeen', JSON.stringify([...S.seen].slice(-60))); bell(); toast('🔔 ' + t('newOrder'), 5000); }
+      if (fresh.length) { fresh.forEach(j => S.seen.add(j.id)); localStorage.setItem('rSeen', JSON.stringify([...S.seen].slice(-60))); S.focus = fresh[0].id; bell(fresh); }
       const ids = (r.jobs || []).map(j => j.id).join(), old = S.jobs.map(j => j.id).join();
       S.jobs = r.jobs || [];
       if (ids !== old || !$('#jobs')) render(); else paintTop();
     }
   } catch (e) { S.online = false; paintTop(); }
-  S.timer = setTimeout(sync, S.jobs.length ? 10000 : S.duty ? 20000 : 30000);
+  S.timer = setTimeout(sync, S.duty || S.jobs.length ? 8000 : 30000);
 }
 
 /* ---------- screens ---------- */
@@ -226,7 +251,7 @@ const locOf = s => { const m = String(s || '').match(/(-?\d+\.\d+)\s*,\s*(-?\d+\
 function kmTo(d){ if (!S.pos || !d) return null; const r = Math.PI / 180, a = Math.sin((d[0] - S.pos.lat) * r / 2) ** 2 + Math.cos(S.pos.lat * r) * Math.cos(d[0] * r) * Math.sin((d[1] - S.pos.lng) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(a)); }
 function paintTop(){
   const w = $('#warns'); if (!w) return;
-  w.innerHTML = (!S.online ? `<div class="warn red">${t('offline')}</div>` : '') + (S.online && !S.live ? `<div class="warn">${t('closed')}</div>` : '');
+  w.innerHTML = (S.duty && !SOUND_OK ? `<div class="warn" onclick="unlockAudio()">${t('soundOff')}</div>` : '') + (!S.online ? `<div class="warn red">${t('offline')}</div>` : '') + (S.online && !S.live ? `<div class="warn">${t('closed')}</div>` : '');
   const td = $('#stToday'); if (td) td.textContent = S.today;
   S.jobs.forEach(j => { const e = document.querySelector(`[data-since="${j.id}"]`); if (e) e.textContent = minsAgo(j.since) + ' ' + t('since'); const k = document.querySelector(`[data-far="${j.id}"]`), d = kmTo(locOf(j.loc)); if (k && d != null) k.textContent = '📍 ' + d.toFixed(1) + ' km'; });
   paintGps();
@@ -234,14 +259,14 @@ function paintTop(){
 function jobHTML(j){
   const dest = locOf(j.loc), callNo = j.to ? j.to.phone : j.phone, items = j.items || [], foc = j.id === focusId();
   const gm = dest ? `https://www.google.com/maps/dir/?api=1&destination=${dest[0]},${dest[1]}&travelmode=two-wheeler` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(j.addr + ', Ghaziabad')}&travelmode=two-wheeler`;
-  const head = `<div class="jh"><b>${t('token')} ${esc(j.kot || '—')}</b><span data-since="${esc(j.id)}">${minsAgo(j.since)} ${t('since')}</span></div>`;
+  const head = `<div class="tk">${t('token')} <b>${esc(j.kot || '—')}</b> · <span data-since="${esc(j.id)}">${minsAgo(j.since)} ${t('since')}</span></div>`;
   if (!foc) return `<div class="card job" id="job-${esc(j.id)}">${head}<div class="jb"><p class="who">👤 ${esc(j.name)}</p><p class="addr">🏠 ${esc(j.addr)}</p><button class="big" data-focus="${esc(j.id)}">🧭 ${t('goHere')}</button></div></div>`;
-  return `<div class="card job" id="job-${esc(j.id)}">${head}
-    ${dest ? `<div class="nav"><div class="navTop"><div><b id="navEta">—</b><span id="navTurn">${t('finding')}</span></div><button class="rc" id="recenter" aria-label="Re-center">◎</button></div><div class="navmap" id="navmap"></div></div>` : ''}
+  return `${dest ? `<div class="card nv"><div class="nvTop"><div><b id="navMin">—</b><span id="navDist">${t('finding')}</span></div><a class="gm" href="${gm}" target="_blank" rel="noopener">Google Maps ↗</a></div>
+      <div class="turn" id="navTurn"></div><div class="nvwrap"><div class="navmap" id="navmap"></div><button class="rc" id="recenter" aria-label="Re-center">◎</button></div></div>` : `<a class="big" href="${gm}" target="_blank" rel="noopener" style="margin-bottom:14px">${t('nav')}</a>`}
+  <div class="card job" id="job-${esc(j.id)}"><div class="tk">${t('token')} <b>${esc(j.kot || '—')}</b> · <span data-since="${esc(j.id)}">${minsAgo(j.since)} ${t('since')}</span></div>
     <div class="jb">
     <div class="whoRow"><div><p class="who">${esc(j.to ? j.to.name : j.name)}</p>${j.to ? `<p class="mut" style="margin:0;font-size:14px">${t('orderedBy')} ${esc(j.name)}</p>` : ''}</div><a class="callb" href="tel:${esc(callNo)}" aria-label="Call">📞</a></div>
     <p class="addr">🏠 ${esc(j.addr)}</p>
-    <a class="gmlink" href="${gm}" target="_blank" rel="noopener">${t('gmaps')}</a>
     <div class="pay ${j.cash ? 'cash' : 'paid'}">${j.cash ? t('cash') + ' ₹' + esc(j.cash) : t('paid')}</div>
     ${j.note ? `<div class="note">📝 ${esc(j.note)}</div>` : ''}
     <details><summary>🛍 ${t('items')} (${items.reduce((a, i) => a + (Number(i.q) || 0), 0)})</summary><ul>${items.map(i => `<li><b>${esc(i.q)} ×</b> ${esc(i.n)}${i.vl ? ' (' + esc(i.vl) + ')' : ''}</li>`).join('')}</ul>${j.to ? `<a href="tel:${esc(j.phone)}">📞 ${t('callOrderer')}</a>` : ''}</details>
@@ -342,19 +367,23 @@ function turnText(st){
   const m = st.mod; return m.includes('uturn') ? t('tU') : m.includes('left') ? (m.includes('slight') ? t('tSL') : t('tL')) : m.includes('right') ? (m.includes('slight') ? t('tSR') : t('tR')) : t('tS');
 }
 function navInfo(){
-  const e = $('#navEta'), tn = $('#navTurn'); if (!e) return;
+  const mn = $('#navMin'), ds = $('#navDist'), tn = $('#navTurn'); if (!mn) return;
   const j = S.jobs.find(x => x.id === NV.id) || S.jobs[0], d = j && locOf(j.loc);
-  if (!S.duty) { e.textContent = t('dutyFirst'); tn.textContent = ''; return; }
-  if (!S.pos || !d) { e.textContent = '—'; tn.textContent = t('finding'); return; }
+  tn.className = 'turn';
+  if (!S.duty) { mn.textContent = t('dutyOff'); ds.textContent = t('dutyFirst'); tn.className = 'turn hide'; return; }
+  if (!S.pos || !d) { mn.textContent = '—'; ds.textContent = t('finding'); tn.className = 'turn hide'; return; }
   const p = [S.pos.lat, S.pos.lng]; let km;
   if (NV.route) { const P = NV.route.pts; let k = 0, best = 1e9; P.forEach((q, i) => { const x = hv(p, q); if (x < best) { best = x; k = i; } }); km = best; for (let i = k; i < P.length - 1; i++) km += hv(P[i], P[i + 1]); }
   else km = hv(p, d) * 1.3;
   const near = hv(p, d) < 0.08;
-  e.textContent = near ? t('arrived') : km.toFixed(1) + ' km · ' + Math.max(1, Math.round(km * 4)) + ' ' + t('min');
-  if (near) { tn.textContent = t('askCode'); return; }
-  const nx = NV.route && NV.route.steps.find(st => st.type !== 'depart' && hv(p, st.at) > 0.02 && NV.route.steps.indexOf(st) >= 0 && hv(st.at, d) <= hv(p, d) + 0.05);
-  tn.textContent = nx ? turnText(nx) + ' · ' + Math.round(hv(p, nx.at) * 1000 / 10) * 10 + ' m' + (nx.road ? ' · ' + nx.road : '') : NV.route ? '' : t('straight');
+  if (near) { mn.textContent = '🏁 ' + t('arrived'); ds.textContent = t('askCode'); tn.className = 'turn hide'; return; }
+  mn.textContent = Math.max(1, Math.round(km * 4)) + ' ' + t('min');
+  ds.textContent = (km < 1 ? Math.round(km * 1000 / 10) * 10 + ' m' : km.toFixed(1) + ' km') + ' ' + t('away');
+  const nx = NV.route && NV.route.steps.find(st => st.type !== 'depart' && hv(p, st.at) > 0.02 && hv(st.at, d) <= hv(p, d) + 0.05);
+  if (nx) tn.innerHTML = '<i>' + turnIcon(nx) + '</i><span><b>' + esc(turnText(nx)) + '</b> ' + Math.round(hv(p, nx.at) * 1000 / 10) * 10 + ' m' + (nx.road ? '<small>' + esc(nx.road) + '</small>' : '') + '</span>';
+  else tn.className = 'turn hide';
 }
+function turnIcon(st){ if (!st || st.type === 'arrive') return '🏁'; if (st.type === 'roundabout' || st.type === 'rotary') return '⟳'; const m = st.mod; return m.includes('uturn') ? '⤺' : m.includes('left') ? '↰' : m.includes('right') ? '↱' : '↑'; }
 function moveMaps(){ navMove(false); paintTop(); }
 function demoRoute(a, b){ const m = [a[0], b[1]]; return { pts:[a, m, b], steps:[{ at:m, type:'turn', mod:'left', road:'Sector 5 Road' }, { at:b, type:'arrive', mod:'', road:'' }] }; }
 
@@ -366,10 +395,11 @@ function start(){
   try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ME) { keepAwake(); sync(); } });
+$('#ringOk').onclick = stopRing;
 $('#bMenu').onclick = () => { $('#mLang').textContent = '🌐 ' + (LANG === 'hi' ? 'English' : 'हिंदी'); applyT(); $('#sheet').classList.add('show'); };
 $('#mLang').onclick = () => { LANG = LANG === 'hi' ? 'en' : 'hi'; localStorage.setItem('rLang2', LANG); $('#sheet').classList.remove('show'); applyT(); render(); };
 $('#mOut').onclick = logout; $('#mClose').onclick = () => $('#sheet').classList.remove('show');
-document.addEventListener('click', () => unlockAudio(), { once:true });
+['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAudio, { passive:true }));
 if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
 applyT();
 if (!API && !DEMO) $('#app').innerHTML = '<div class="card"><p class="err">Order inbox link is missing (config.js).</p></div>';

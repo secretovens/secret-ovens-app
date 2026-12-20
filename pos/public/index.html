@@ -804,7 +804,7 @@ function viewFloor(){ loadPopular(); /* v2.37: ready before the first order */
     return `<div class="rcard acard ${allR ? 'allready' : ''} ${left != null && left < 0 && !allR ? 'late' : ''}" role="button" tabindex="0" data-act="odetail" data-id="${o.id}" title="Tap to see the full order" style="--c:var(--own)">
       <div class="ah"><b>📱 Token ${o.kot}</b><span class="atag ${cash ? 'due' : 'pd'}">${cash ? 'CASH ' + rs(total(o).net) + ' DUE' : 'PAID ' + rs(total(o).net)}</span></div>
       <div class="cn">👤 ${esc(o.custName ? o.custName.replace(/^App \S+ · /, '') : '')}${o.phone ? ' · ' + esc(o.phone) : ''}</div>
-      ${w.delivery ? `<div class="dlv">🏠 <b>Home delivery</b> · ${esc(w.km)} km · fee ${rs(w.fee)}<br>${esc(w.addr || '')} ${w.loc ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(w.loc)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📍 Map</a>` : ''}</div>${o.handedAt ? riderLine(o) : ''}` : ''}
+      ${w.delivery ? `<div class="dlv">🏠 <b>Home delivery</b> · ${esc(w.km)} km · fee ${rs(w.fee)}<br>${esc(w.addr || '')} ${w.loc ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(w.loc)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📍 Map</a>` : ''}</div>${o.handedAt ? riderLine(o) : allR ? riderWait() : ''}` : ''}
       <div class="meta">${w.delivery ? '🏠 Our delivery' : /rider/i.test(w.mode || '') ? '🛵 Customer\'s rider' : '🛍 Takeaway'} · #${esc(w.id || '')}${w.ready ? ' · ready by <b>' + hm(w.ready) + '</b>' + (allR ? '' : left >= 0 ? ' (' + left + ' min)' : ' <b style="color:var(--red)">(' + (-left) + ' min late)</b>') : ''}</div>
       <ul class="ilist">${mergeLines(o.lines).map(g => { const l = g.main, q = g.lines.reduce((a, x) => a + x.qty, 0), done = g.lines.every(x => x.servedAt); return `<li class="${done ? 'done' : ''}"><i class="dot d-${l.station}"></i><b>${q} ×</b><span>${lnm(l)}${l.note ? `<i class="lnt">📝 ${esc(l.note)}</i>` : ''}</span><em>${done ? '✔ ready' : '⏳ ' + mins(l.sentAt || o.createdAt) + 'm'}</em></li>`; }).join('')}</ul>
       <div class="pbtns"><button class="btn sm gold" data-act="odetail" data-id="${o.id}">👁 View order</button>${w.delivery && o.handedAt ? `<button class="btn sm handbtn" data-act="odelivered" data-id="${o.id}">✔ Delivered</button>` : allR ? `<button class="btn sm handbtn" data-act="handed" data-id="${o.id}">${w.delivery ? '🛵 Out for delivery' : 'Handed over ✔'}</button>` : `<button class="btn sm light" data-act="oready" data-id="${o.id}">✔ All ready</button>`}</div></div>`; };
@@ -2071,6 +2071,11 @@ const RIDER_SITE = 'https://secretovens.github.io/secret-ovens-app/rider/';
 const riderList = () => (WEB.data && WEB.data.riders) || [];
 function kmBetween(a, b){ const t = Math.PI / 180, R = 6371, dl = (b[0] - a[0]) * t, dn = (b[1] - a[1]) * t, h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * t) * Math.cos(b[0] * t) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 const locOf = s => { const m = String(s || '').match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/); return m ? [+m[1], +m[2]] : null; };
+function riderWait(){
+  const on = riderList().filter(r => r.on && r.duty), free = on.filter(r => !r.jobs.length);
+  if (WEB.data && WEB.data.autoAssign === false) return '';
+  return `<div class="rdl">🛵 ${free.length ? 'Giving it to <b>' + esc(free[0].name) + '</b>…' : on.length ? 'All riders are out — it goes to the first one who comes back free' : '<b style="color:var(--red)">No rider on duty</b> — press Out for delivery to choose'}</div>`;
+}
 function riderLine(o){
   const w = o.web || {}, stop = 'onclick="event.stopPropagation()"';
   if (!w.rider) return `<div class="rdl">🛵 ${w.riderName ? esc(w.riderName) : 'Rider not chosen'} · <span class="mut">not using the rider app — press ✔ Delivered here</span> <button class="btn sm light" data-act="rchange" data-id="${o.id}">Choose rider</button></div>`;
@@ -2093,6 +2098,7 @@ function ridersHTML(wc){
   const R = (wc && wc.riders) || [], own = S.role === 'owner', row = riderRowHTML;
   return `<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🛵 Delivery riders (rider app)</h3>
     <p class="mut" style="margin-top:0">Each delivery boy installs <b>${esc(RIDER_SITE)}</b> on his Android phone (Chrome → Install) and logs in with <b>his mobile number + 4-digit PIN</b>. When you press <b>🛵 Out for delivery</b> you choose the rider; the order goes to his phone with the customer's name, call button, address and map. He enters the customer's 4-digit code and presses Delivered — it shows here and in the customer's app by itself. While his duty is ON you see where he is. Only the owner can add riders. The PIN is saved only as a secret hash.</p>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:700;margin:4px 0 10px"><input type="checkbox" id="rauto" style="width:20px;height:20px" ${wc && wc.autoAssign === false ? '' : 'checked'} ${own ? '' : 'disabled'}> Give ready delivery orders to a free rider automatically (whoever has waited longest goes first)</label>
     <div id="rrows">${R.map(row).join('') || '<p class="mut" id="rnone">No riders yet.</p>'}</div>
     ${own ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn light" data-act="raddrow" type="button">+ Add rider</button><button class="btn gold" data-act="rsave" type="button">Save riders</button></div>` : '<p class="mut">Only the owner can change riders.</p>'}
     <p style="font-size:13.5px;background:#eef6f1;border-radius:10px;padding:8px 12px">📒 <b>All records</b> are in your order Google Sheet (open it in the Google Sheets app on your phone): <b>Orders</b> tab = every app order · <b>Deliveries</b> tab = every home delivery with rider, out/delivered time and minutes taken · <b>Customers</b> tab = every customer with number of orders and total spent.</p>
@@ -2115,15 +2121,15 @@ function ridersHTML(wc){
       const id = e.dataset.id, rid = e.dataset.r || '', r = riderList().find(x => x.id === rid), o = ord(id); if (!o) return;
       if (r && !r.duty && !confirm(r.name + "'s rider app is OFF. Give the order to him anyway? (Tell him to open the app and switch duty ON.)")) return;
       const out = !!o.handedAt;
-      await Store.tx(d => { const x = d.orders.find(z => z.id === id); if (x && x.web){ x.web.rider = rid; x.web.riderName = r ? r.name : ''; x.web.riderAt = Date.now(); logIn(d, 'app_rider', `App order ${x.web.id} (token ${x.kot}) ${r ? 'given to rider ' + r.name : 'sent without the rider app'}`, false); } });
-      if (out){ closeModal(); toast(r ? '🛵 Now with ' + r.name : 'Rider removed'); render(); return; }
-      await handedPrev({dataset:{id}}); if (r) toast('🛵 Sent to ' + r.name + "'s phone");
+      await Store.tx(d => { const x = d.orders.find(z => z.id === id); if (x && x.web){ x.web.rider = rid; x.web.riderName = r ? r.name : ''; x.web.riderAt = Date.now(); x.web.manualRider = !rid; x.web.riderAuto = false; logIn(d, 'app_rider', `App order ${x.web.id} (token ${x.kot}) ${r ? 'given to rider ' + r.name : 'sent without the rider app'}`, false); } });
+      if (out){ closeModal(); toast(r ? '🛵 Now with ' + r.name : 'Rider removed'); render(); API.call('/api/web/kick', {}).catch(() => {}); return; }
+      await handedPrev({dataset:{id}}); if (r) toast('🛵 Sent to ' + r.name + "'s phone"); API.call('/api/web/kick', {}).catch(() => {});
     },
     raddrow: () => { const n = $('#rnone'); if (n) n.remove(); const box = $('#rrows'); box.insertAdjacentHTML('beforeend', riderRowHTML({})); const ins = box.querySelectorAll('.r-name'); ins[ins.length - 1].focus(); },
     rdelrow: e => { const r = e.closest('.rrow'); if (r && (!r.dataset.rid || confirm('Remove this rider? His app stops working.'))) r.remove(); },
     rsave: async () => {
       const riders = [...document.querySelectorAll('#rrows .rrow')].map(x => ({ id: x.dataset.rid || undefined, name: x.querySelector('.r-name').value.trim(), phone: x.querySelector('.r-phone').value.trim(), pin: x.querySelector('.r-pin').value.trim(), on: x.querySelector('.r-on').checked })).filter(r => r.name || r.phone || r.pin);
-      try{ await API.call('/api/web/riders', {riders}); toast('Riders saved ✔'); webRefresh(); viewSettings(); }catch(err){ toast(err.message, 'err'); }
+      try{ await API.call('/api/web/riders', {riders, auto: !!($('#rauto') && $('#rauto').checked)}); toast('Riders saved ✔'); webRefresh(); viewSettings(); }catch(err){ toast(err.message, 'err'); }
     },
     ridersmap: async () => {
       try{ WEB.data = await API.call('/api/web'); }catch(err){ return toast(err.message, 'err'); }
