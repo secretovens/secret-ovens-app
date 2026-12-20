@@ -912,10 +912,10 @@ function riderLive(o){
   if (o.st !== 'out') return '';
   const r = o.rider || {}, e = etaOf(o), nm = r.name ? esc(r.name) : 'Our delivery partner';
   const ago = r.at ? Math.max(0, Math.round(((o.now || Date.now()) - r.at) / 60000)) : null;
-  return `<div class="card lvc"><div class="etaTop"><i>🛵</i><div><b style="font-size:17px;color:inherit">${nm}</b><small>${e.min === 0 ? 'At your door — keep your delivery code ready' : e.km != null ? e.km.toFixed(1) + ' km away from you' : 'On the way'}</small></div></div>
+  return `<div class="card lvc"><div class="etaTop"><i>🛵</i><div><b style="font-size:17px;color:inherit">${nm}</b><small>${e.min === 0 ? 'At your door' : e.km != null ? '📍 ' + e.km.toFixed(1) + ' km away' : 'On the way'}</small></div></div>
     <div id="liveMapPh" class="lmapph"></div>
     ${r.phone ? `<div class="callrow"><a class="cta" href="tel:+91${esc(r.phone)}">📞 Call ${nm}</a><a class="ghost" href="tel:+91${esc(cfg.phone || REST.phone)}">Call restaurant</a></div>` : ''}
-    <p class="tiny" style="margin:8px 0 0"><b>${nm}</b> is bringing your order. ${e.live ? 'Live location · updated ' + (ago < 1 ? 'just now' : ago + ' min ago') : r.name ? 'Live location will show in a moment.' : 'Time is estimated.'}</p></div>`;
+    <p class="tiny" style="margin:8px 0 0">${e.live ? '🟢 Live · ' + (ago < 1 ? 'just now' : ago + ' min ago') : '⏳ Estimated'}</p></div>`;
 }
 const LM = {el:null, map:null, rider:null, home:null, line:null, cur:null, raf:0, fitted:false};
 const pinIcon = (txt, cls) => L.divIcon({className:'lmk ' + cls, html:txt, iconSize:[36, 36], iconAnchor:[18, 18]});
@@ -1027,7 +1027,7 @@ function drawTrack(){
     eta = `<div class="etab"><div class="etat"><span>${DL ? (mins === 0 ? 'Arriving' : 'Arriving in') : mins === 0 ? 'Ready' : 'Ready in'}</span><b>${mins === 0 ? 'now' : mins + '<small> min</small>'}</b><em>${stage}</em></div>
       <div class="etap">${[1, 2, 3].map(i => `<i class="${i < step ? 'd' : i === step ? 'n' : ''}"></i>`).join('')}</div>
       <div class="etal">${DL ? '<span>Preparing</span><span>Rider pickup</span><span>On the way</span>' : '<span>Preparing</span><span>Almost ready</span><span>Ready</span>'}</div>
-      ${mins ? `<p>Expected ${DL ? 'at your door' : 'ready'} by <b>${clock(Date.now() + mins * 60000)}</b></p>` : ''}</div>`;
+      ${mins ? `<p>🕐 By <b>${clock(Date.now() + mins * 60000)}</b></p>` : ''}</div>`;
   }
   const RL = riderLinks();
   const rider = bad || o.st === 'done' ? '' : DL ? `<div class="card"><h5>🏠 Delivering to</h5><p style="margin:0;font-size:14.5px;font-weight:600;line-height:1.4">${esc(active.addr || '')}</p><p class="tiny" style="margin:6px 0 0">${esc(active.km || '')} km from Secret Ovens · delivery fee ${rs(active.fee || 0)} paid</p>${active.forName ? `<p style="margin:8px 0 0;font-weight:700">For ${esc(active.forName)} · ${esc(active.forPhone)}</p>${active.code ? `<a class="ghost" href="https://wa.me/91${esc(active.forPhone)}?text=${encodeURIComponent('Hi ' + active.forName + ', I have ordered food for you from Secret Ovens (order ' + active.id + '). Our delivery partner will call you. Please give him this delivery code: ' + active.code)}" target="_blank" rel="noopener">💬 Send the delivery code to ${esc(active.forName)}</a>` : ''}` : ''}<a class="ghost" href="tel:+91${esc(cfg.phone || REST.phone)}">📞 Call the restaurant</a></div>` : R ? `<div class="card rider ${goTime ? 'go' : ''}"><h5>🛵 Your rider${goTime ? '<span class="pill">BOOK NOW</span>' : ''}</h5>
@@ -1040,7 +1040,7 @@ function drawTrack(){
   const items = (o.items && o.items.length ? o.items : active.items) || [];
   p.innerHTML = `<div class="ph2"><button class="ic" data-close="trSheet" aria-label="Close">${icX}</button><h4>Order #${esc(active.id)}<small>${DL ? 'Home delivery' : R ? 'Your rider picks up' : 'Takeaway'} · ${rs(o.total || active.total)} ${active.pay === 'cash' ? 'to pay at counter' : active.pay === 'upi' ? 'paid by UPI' : 'paid online'}</small></h4></div>
     <div class="pb">${eta}${DL && o.st === 'out' ? riderLive(o) : ''}<div class="trk">${eta ? '' : hero}<div><span class="oid">#${esc(active.id)} <button class="cp" data-copy="${esc(active.id)}">Copy</button></span></div></div>
-    ${eta ? '' : tl}${!bad && active.code && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code)}</b></div><p>${DL ? 'Tell this code to our delivery partner when he hands you the food.' : R ? 'Share this code with your rider — the counter gives the food only against this code.' : 'Say this code at the counter to collect your food.'} Keep it private.</p></div>` : ''}${rider}
+    ${eta ? '' : tl}${!bad && active.code && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code)}</b></div><p>${DL ? '🛵 Tell the rider at delivery' : R ? '🛵 Share with your rider' : '🛍 Say it at the counter'} · 🔒 Private</p></div>` : ''}${rider}
     ${!bad && o.st !== 'done' && !DL ? `<div class="card"><h5>📍 Pickup address</h5>
       <div class="kv"><span><b>Secret Ovens</b><small>${esc(cfg.address || REST.address)}</small></span><button class="cp" data-copy="${esc('Secret Ovens, ' + (cfg.address || REST.address))}">Copy</button></div>
       <div class="kv"><span>Restaurant phone<small>${esc(cfg.phone || REST.phone)}</small></span><a class="cp" href="tel:+91${esc(cfg.phone || REST.phone)}">Call</a></div>
