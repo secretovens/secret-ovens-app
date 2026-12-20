@@ -81,6 +81,7 @@ details ul{margin:6px 0 2px;padding-left:20px}
 .lang button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 16px;font-weight:800}
 .lang button.on{border-color:var(--or);color:var(--or)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;z-index:70;max-width:90%;text-align:center;display:none}
+.sheet{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;z-index:80;padding:14px}.sheet.show{display:flex}.sheet .card{width:100%;max-width:560px;margin:0 auto}
 .hide{display:none!important}
 </style>
 </head>
@@ -90,6 +91,7 @@ details ul{margin:6px 0 2px;padding-left:20px}
 <div class="bar hide" id="bar"><a class="big gr" id="callShop" href="tel:7678490341">📞 <span data-t="callShop"></span></a></div>
 <div class="done" id="done"><div class="t">✅</div><b data-t="delivered"></b><p data-t="deliveredSub"></p></div>
 <div class="toast" id="toast"></div>
+<div class="sheet" id="sheet"><div class="card"><div class="btns"><button class="big gr" id="mLang"></button><button class="big red" id="mOut" data-t="logout"></button><button class="big gr" id="mClose">✖</button></div></div></div>
 <script>
 'use strict';
 const API = String(window.SO_ORDER_API || '').trim(), DEMO = !!window.SO_RIDER_DEMO;
@@ -136,6 +138,7 @@ function viewLogin(msg){
   $('#app').innerHTML = `<div class="card"><h1>🛵 ${t('login')}</h1>${msg ? `<p class="err">${esc(msg)}</p>` : ''}
     <label class="f" for="lp">${t('mobile')}</label><input class="in" id="lp" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="98XXXXXXXX">
     <label class="f" for="lk">${t('pin')}</label><input class="in" id="lk" inputmode="numeric" maxlength="4" type="password" autocomplete="off" placeholder="••••" style="letter-spacing:10px">
+    ${DEMO ? '<p class="note">Demo: any mobile number (like 9811100001), PIN <b>2580</b>. Customer code: <b>4821</b>.</p>' : ''}
     <p class="err" id="lerr"></p><button class="big or" id="lgo">${t('loginBtn')}</button>
     <div class="lang"><button data-l="hi" class="${LANG === 'hi' ? 'on' : ''}">हिंदी</button><button data-l="en" class="${LANG === 'en' ? 'on' : ''}">English</button></div></div>
     <button class="big gr ${S.inst ? '' : 'hide'}" id="inst">${t('install')}</button>`;
@@ -155,7 +158,7 @@ async function doLogin(){
   } catch (e) { $('#lerr').textContent = t('offline'); }
   finally { const b = $('#lgo'); if (b) b.disabled = false; }
 }
-function logout(){ if (!confirm(t('sure'))) return; setDuty(false, true); ME = null; localStorage.removeItem('rMe'); clearTimeout(S.timer); viewLogin(); }
+function logout(){ $('#sheet').classList.remove('show'); setDuty(false, true); ME = null; localStorage.removeItem('rMe'); clearTimeout(S.timer); viewLogin(); }
 
 /* ---------- duty + location ---------- */
 function setDuty(on, quiet){
@@ -164,7 +167,7 @@ function setDuty(on, quiet){
     unlockAudio();
     if (!navigator.geolocation) { S.gpsErr = true; }
     else if (S.watch == null) S.watch = navigator.geolocation.watchPosition(p => { S.pos = { lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy, at:Date.now() }; S.gpsErr = false; paintGps(); moveMaps(); },
-      () => { S.gpsErr = true; paintGps(); }, { enableHighAccuracy:true, maximumAge:10000, timeout:30000 });
+      () => { if (DEMO) { S.pos = { lat:28.6740, lng:77.4460, acc:15, at:Date.now() }; S.gpsErr = false; } else S.gpsErr = true; paintGps(); moveMaps(); }, { enableHighAccuracy:true, maximumAge:10000, timeout:30000 });
     keepAwake();
   } else {
     if (S.watch != null) navigator.geolocation.clearWatch(S.watch); S.watch = null; S.pos = null;
@@ -302,9 +305,9 @@ function start(){
   try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ME) { keepAwake(); sync(); } });
-$('#bMenu').onclick = () => { const l = LANG === 'hi' ? 'English' : 'हिंदी';
-  const c = prompt((LANG === 'hi' ? '1 = भाषा बदलें (' + l + ')\n2 = लॉगआउट' : '1 = Change language (' + l + ')\n2 = Logout'), '1');
-  if (c === '1') { LANG = LANG === 'hi' ? 'en' : 'hi'; localStorage.setItem('rLang', LANG); applyT(); render(); } else if (c === '2') logout(); };
+$('#bMenu').onclick = () => { $('#mLang').textContent = '🌐 ' + (LANG === 'hi' ? 'English' : 'हिंदी'); applyT(); $('#sheet').classList.add('show'); };
+$('#mLang').onclick = () => { LANG = LANG === 'hi' ? 'en' : 'hi'; localStorage.setItem('rLang', LANG); $('#sheet').classList.remove('show'); applyT(); render(); };
+$('#mOut').onclick = logout; $('#mClose').onclick = () => $('#sheet').classList.remove('show');
 document.addEventListener('click', () => unlockAudio(), { once:true });
 if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
 applyT();
