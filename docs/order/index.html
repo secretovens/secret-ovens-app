@@ -926,7 +926,7 @@ function liveMap(o){
   ph.replaceWith(LM.el);
   const home = homeOf(o), shop = RLAT() && RLNG() ? [RLAT(), RLNG()] : null, r = o.rider || {}, rp = r.lat && r.at && (o.now || Date.now()) - r.at < 10 * 60000 ? [r.lat, r.lng] : null;
   if (!LM.map){
-    LM.map = L.map(LM.el, {zoomControl:false, attributionControl:true, dragging:true, scrollWheelZoom:false});
+    LM.map = L.map(LM.el, {zoomControl:false, attributionControl:true, dragging:false, touchZoom:'center', scrollWheelZoom:false, tap:false});   // one finger scrolls the page
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(LM.map);
     if (shop) L.marker(shop, {icon:pinIcon('🍳', 'shop'), interactive:false}).addTo(LM.map);
     if (home) LM.home = L.marker(home, {icon:pinIcon('🏠', 'home'), interactive:false}).addTo(LM.map);
@@ -1019,13 +1019,14 @@ function drawTrack(){
   let eta = '';
   if (!bad && o.st !== 'done' && o.st !== 'new'){
     const prepLeft = left == null ? total : left, km = Number(active.km) || 0;
-    const mins = DL ? (o.st === 'out' ? etaOf(o).min : o.st === 'ready' ? travelMin(km) + 2 : prepLeft + travelMin(km)) : (o.st === 'ready' ? 0 : prepLeft);
-    const stage = DL ? (o.st === 'out' ? (mins === 0 ? 'Your rider is at your door' : 'Your rider is on the way') : o.st === 'ready' ? 'Packed — rider is leaving now' : 'Preparing your food')
+    const picked = !(o.rider && o.rider.name) || !!o.rider.picked, collecting = DL && o.st === 'out' && !picked;
+    const mins = DL ? (o.st === 'out' ? (collecting ? travelMin(km) + 2 : etaOf(o).min) : o.st === 'ready' ? travelMin(km) + 3 : prepLeft + travelMin(km)) : (o.st === 'ready' ? 0 : prepLeft);
+    const stage = DL ? (o.st === 'out' ? (collecting ? (o.rider.name + ' is collecting your order') : mins === 0 ? 'Your rider is at your door' : o.rider && o.rider.name ? o.rider.name + ' picked up your order — on the way' : 'Your rider is on the way') : o.st === 'ready' ? 'Packed — waiting for the rider' : 'Preparing your food')
       : (o.st === 'ready' ? 'Your food is ready to collect' : 'Preparing your food');
-    const step = DL ? (o.st === 'out' ? 3 : o.st === 'ready' ? 2 : 1) : (o.st === 'ready' ? 3 : 1);
+    const step = DL ? (o.st === 'out' && !collecting ? 3 : o.st === 'ready' || collecting ? 2 : 1) : (o.st === 'ready' ? 3 : 1);
     eta = `<div class="etab"><div class="etat"><span>${DL ? (mins === 0 ? 'Arriving' : 'Arriving in') : mins === 0 ? 'Ready' : 'Ready in'}</span><b>${mins === 0 ? 'now' : mins + '<small> min</small>'}</b><em>${stage}</em></div>
       <div class="etap">${[1, 2, 3].map(i => `<i class="${i < step ? 'd' : i === step ? 'n' : ''}"></i>`).join('')}</div>
-      <div class="etal">${DL ? '<span>Preparing</span><span>Packed</span><span>On the way</span>' : '<span>Preparing</span><span>Almost ready</span><span>Ready</span>'}</div>
+      <div class="etal">${DL ? '<span>Preparing</span><span>Rider pickup</span><span>On the way</span>' : '<span>Preparing</span><span>Almost ready</span><span>Ready</span>'}</div>
       ${mins ? `<p>Expected ${DL ? 'at your door' : 'ready'} by <b>${clock(Date.now() + mins * 60000)}</b></p>` : ''}</div>`;
   }
   const RL = riderLinks();
@@ -1058,7 +1059,7 @@ function demoState(){ if (last && last.st === 'cancelled') return last; if (!dem
   if (t < 15) return {st:'new', total:demo.total};
   const ready = demo.at + 15000 + demo.prep * 60000 / 20; /* demo runs 20× faster */
   if (Date.now() < ready) return {st:'accepted', ready:Date.now() + Math.ceil((ready - Date.now()) * 20 / 60000) * 60000, prep:demo.prep, kot:'12', total:demo.total};
-  if (active.mode === 'delivery'){ if (Date.now() < ready + 8000) return {st:'ready', kot:'12', total:demo.total}; if (Date.now() < ready + 60000){ const h = homeOf({}) || [RLAT() + .008, RLNG() + .006], k = Math.min(1, (Date.now() - ready - 8000) / 45000), ri = {name:'Ramesh', phone:'9811100001', lat:RLAT() + (h[0] - RLAT()) * k, lng:RLNG() + (h[1] - RLNG()) * k, at:Date.now()}; return {st:'out', stAt:ready + 8000, kot:'12', total:demo.total, rider:ri, loc:h.join(','), now:Date.now()}; } return {st:'done', total:demo.total}; }
+  if (active.mode === 'delivery'){ if (Date.now() < ready + 8000) return {st:'ready', kot:'12', total:demo.total}; if (Date.now() < ready + 60000){ const h = homeOf({}) || [RLAT() + .008, RLNG() + .006], k = Math.min(1, (Date.now() - ready - 8000) / 45000), ri = {name:'Ramesh', phone:'9811100001', picked:Date.now() - ready > 16000 ? 1 : 0, lat:RLAT() + (h[0] - RLAT()) * k, lng:RLNG() + (h[1] - RLNG()) * k, at:Date.now()}; return {st:'out', stAt:ready + 8000, kot:'12', total:demo.total, rider:ri, loc:h.join(','), now:Date.now()}; } return {st:'done', total:demo.total}; }
   if (Date.now() < ready + 25000) return {st:'ready', kot:'12', total:demo.total};
   return {st:'done', total:demo.total}; }
 

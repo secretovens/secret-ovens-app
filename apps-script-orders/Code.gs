@@ -120,7 +120,7 @@ function handleGet_(e) {
       if (String(row[C.tok]) !== String(p.t || "")) return json_({ ok: false, error: "notfound" });
       if (String(row[C.st]) === "unpaid" && row[C.rzp]) { const lock = LockService.getScriptLock(); if (lock.tryLock(10000)) { try { rzpCheck_(sh, r); row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0]; } finally { lock.releaseLock(); } } }
       const o = rowObj_(row, true); o.live = Date.now() - hb_() < LIVE_MS; o.now = Date.now();
-      if (o.st === "out" && row[C.rider]) { const rd = riderById_(String(row[C.rider])); if (rd) { const ps = riderPos_(rd.id); o.rider = { name: rd.name, phone: String(rd.phone || "") }; if (ps && Date.now() - ps.at < 10 * 60000) { o.rider.lat = ps.lat; o.rider.lng = ps.lng; o.rider.at = ps.at; } } }
+      if (o.st === "out" && row[C.rider]) { const rd = riderById_(String(row[C.rider])); if (rd) { const ps = riderPos_(rd.id); o.rider = { name: rd.name, phone: String(rd.phone || ""), picked: Number(PropertiesService.getScriptProperties().getProperty("rpk_" + o.id) || 0) }; if (ps && Date.now() - ps.at < 10 * 60000) { o.rider.lat = ps.lat; o.rider.lng = ps.lng; o.rider.at = ps.at; } } }
       return json_({ ok: true, order: o });
     }
     return json_({ ok: true, app: "secret-ovens-orders", v: 1, now: Date.now() });
@@ -135,6 +135,7 @@ function doPost(e) { return handlePost_(e); }
 function handlePost_(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: "bad" }); }
+  if (b.a === "rpick") { try { const rd = riderAuth_(b); if (!rd) return json_({ ok: false, error: "auth" }); PropertiesService.getScriptProperties().setProperty("rpk_" + String(b.id || "").slice(0, 20), String(Date.now())); return json_({ ok: true }); } catch (err) { return json_({ ok: false, error: String(err) }); } }
   if (b.a === "rsync") { try { return json_(riderSync_(b)); } catch (err) { return json_({ ok: false, error: String(err) }); } }
   const lock = LockService.getScriptLock();
   try { lock.waitLock(20000); } catch (err) { return json_({ ok: false, error: "busy" }); }

@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Secret Ovens Rider</title>
-<meta name="theme-color" content="#1c1712">
+<meta name="theme-color" content="#0E3B2C">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script src="../order/config.js"></script>
 <style>
 :root{--bg:#F6F3EE;--ink:#1d1a16;--mut:#6f675d;--card:#fff;--dk:#1c1712;--em:#0E3B2C;--gold:#D9A93F;--or:#E8742A;--ok:#1f8a4c;--red:#c62828;--line:#e6dfd3}
@@ -128,6 +130,33 @@ details ul{margin:6px 0 2px;padding-left:20px}
 .dbar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:12px;font-size:14px}.dbar i{width:10px;height:10px;border-radius:50%;background:#bbb}.dbar.on i{background:#3ddc84}.dbar b,.dbar .chip{white-space:nowrap}.dbar .pill{margin-left:auto;border:0;border-radius:20px;padding:7px 12px;font-weight:800;font-size:13px;color:#fff;white-space:nowrap}.dbar .pill.red{background:#d93025}.dbar .pill.grn{background:var(--ok)}.dbar .chip{background:#eef6f1;color:#1d5a37;padding:3px 8px;font-size:12px}
 @media (prefers-reduced-motion:reduce){.pulse i{animation:none}}
 .hide{display:none!important}
+/* ===== Secret Ovens design system (shared with the customer app) =====
+   Emerald = brand / primary · Gold = accent · Green = success · Red = danger · warm neutrals.
+   Type: Manrope. Radii 12/16/22. One shadow scale. */
+:root{--bg:#F7F5F0;--card:#fff;--ink:#141B17;--mut:#69716C;--line:#E9E6DF;--em:#0E3B2C;--em2:#155A42;--gold:#C9A23A;--goldl:#F0D48A;--ok:#12804A;--red:#C2372B;--soft:#EDF4EF;--or:#0E3B2C;--dk:#0E3B2C;
+  --sh:0 1px 2px rgba(14,59,44,.05),0 8px 24px rgba(14,59,44,.08)}
+html,body{font-family:'Manrope',system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;-webkit-font-smoothing:antialiased;background:var(--bg)}
+h1,h2,b,.big{letter-spacing:-.01em}
+.top{background:linear-gradient(135deg,#0E3B2C,#155A42);box-shadow:0 2px 12px rgba(14,59,44,.25)}.top img{border:2px solid var(--gold)}.top small{color:#cfe3d7}.ib{background:#ffffff1f}
+.card{border-color:var(--line);box-shadow:var(--sh)}
+.big{border-radius:16px;font-weight:800;box-shadow:0 6px 16px rgba(14,59,44,.18)}.big.or{background:var(--em)}.big.ok{background:var(--ok)}.big.gr{box-shadow:none}
+input.in:focus{border-color:var(--em);box-shadow:0 0 0 4px rgba(14,59,44,.1)}
+.lang button.on{border-color:var(--em);color:var(--em)}
+/* navigation card in brand colours */
+.nv{box-shadow:0 10px 28px rgba(14,59,44,.22)}
+.nvTop{background:linear-gradient(135deg,#0E3B2C,#1B6B4C)}.gm{color:var(--em)}.gm#voice{min-width:46px}
+.turn{background:#EDF4EF;color:#0E3B2C}.turn small{color:#4d6b5c}.turn i{color:var(--em)}
+.rc,.mv{color:var(--em)}.mv.on{background:var(--em);color:#fff}
+/* pickup, steps, sheet */
+.stp span.on{background:var(--em)}.stp span.dn{background:#E3F1E8;color:var(--ok)}
+.pk{background:#FBF5E6;border:1px solid #F0E3C2}.rbell{background:#FBF5E6}.dot.b{background:var(--gold)}
+.rchips span{background:#F3F0E8}
+.ring{background:rgba(10,30,22,.55);backdrop-filter:blur(2px)}
+.callb{background:var(--ok);box-shadow:0 6px 16px rgba(18,128,74,.3)}
+.code input:focus{border-color:var(--em);box-shadow:0 0 0 4px rgba(14,59,44,.1)}
+.pay.paid{background:#EAF5EE;color:#0F6B3D}
+.hero.on{background:linear-gradient(160deg,#0E3B2C,#155A42)}.hero.off{border-top-color:var(--red)}.offb{background:var(--red)}.badge.off{color:var(--red)}.badge.off i{background:var(--red)}
+.bar .big.gr{background:#fff;border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -353,7 +382,7 @@ function render(){
   const ac = $('#alertChip'); if (ac && !alertsOn) ac.onclick = () => pushSetup().then(() => render());
   $('#inst').onclick = install;
   document.querySelectorAll('[data-focus]').forEach(b => b.onclick = () => { S.focus = b.dataset.focus; render(); window.scrollTo(0, 0); });
-  document.querySelectorAll('[data-picked]').forEach(b => b.onclick = () => { S.picked[b.dataset.picked] = 1; try { localStorage.setItem('rPicked', JSON.stringify(S.picked)); } catch (e) {} render(); window.scrollTo(0, 0); });
+  document.querySelectorAll('[data-picked]').forEach(b => b.onclick = () => { S.picked[b.dataset.picked] = 1; post({ a:'rpick', rid:ME.rid, t:ME.t, id:b.dataset.picked }).catch(() => {}); try { localStorage.setItem('rPicked', JSON.stringify(S.picked)); } catch (e) {} render(); window.scrollTo(0, 0); });
   document.querySelectorAll('[data-deliver]').forEach(b => b.onclick = () => deliver(b.dataset.deliver));
   document.querySelectorAll('.code').forEach(box => { const ins = [...box.querySelectorAll('input')], id = box.dataset.code;
     ins.forEach((inp, i) => { inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(-1); S.codes[id] = ins.map(x => x.value).join(''); if (inp.value && ins[i + 1]) ins[i + 1].focus(); };
