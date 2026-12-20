@@ -262,6 +262,7 @@ function pos_(b) {
       // the customer cancelled before the restaurant's "accepted" arrived: keep the cancel, tell the POS
       if (String(rows[i][C.st]) === "cancelled" && isCustCancel_(rows[i][C.reason]) && u.st !== "cancelled") { conflicts.push(String(u.id)); done.push(String(u.id)); return; }
       const cur = String(rows[i][C.st]);
+      if (u.st === "done" && cur !== "done") { try { if (cur === "out") logDelivery_(rows[i], "Counter (billing app)"); logCustomer_(rows[i]); } catch (e) {} }
       if (cur === "done" && (u.st === "out" || u.st === "done")) { done.push(String(u.id)); return; }   // the rider already delivered it from his app
       if (u.rider !== undefined && String(u.rider) !== String(rows[i][C.rider] || "")) { sh.getRange(r, C.rider + 1).setValue(String(u.rider || "")); rows[i][C.rider] = String(u.rider || ""); }
       let reason = String(u.reason || "").slice(0, 120);
@@ -293,6 +294,11 @@ function privacySweep_(sh) {
   const P = PropertiesService.getScriptProperties(), today = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
   if (P.getProperty("privacySweep") === today) return;
   P.setProperty("privacySweep", today);
+  try { const cs = ss_().getSheetByName(CUST_SHEET), cn = cs ? cs.getLastRow() : 0;
+    if (cn >= 2) cs.getRange(2, 1, cn - 1, CUST_HEADERS.length).getValues().forEach(function (r, i) {
+      const age = (Date.now() - new Date(r[3]).getTime()) / 86400000;
+      if (age > KEEP_CONTACT_DAYS && String(r[7]) !== "Yes" && String(r[0])) cs.getRange(i + 2, 1, 1, 2).setValues([["", "(removed)"]]);
+    }); } catch (e) {}
   const n = sh.getLastRow(); if (n < 2) return;
   const rows = sh.getRange(2, 1, n - 1, ORD_HEADERS.length).getValues(), now = Date.now();
   rows.forEach(function (r, i) {
@@ -386,6 +392,7 @@ function deliveryFee_(D, km) {
 //  and only while they are out for delivery. His location is kept only as "last seen"
 //  (one point, overwritten), and only while his duty is ON.
 // ============================================================
+function ridersAll_() { return ((cfg_() || {}).riders || []).filter(function (r) { return r && r.id; }); }
 function ridersCfg_() { return ((cfg_() || {}).riders || []).filter(function (r) { return r && r.id && r.on !== false; }); }
 function riderById_(id) { return ridersCfg_().filter(function (r) { return String(r.id) === String(id); })[0] || null; }
 function riderPos_(id) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("rpos_" + id) || "null"); } catch (e) { return null; } }
@@ -456,5 +463,41 @@ function riderDone_(b) {
   if (want && String(b.code || "") !== want) { P.setProperty(ck, String(tries + 1)); return { ok: false, error: "code", msg: "Wrong code. Ask the customer again.", left: 4 - tries }; }
   P.deleteProperty(ck);
   sh.getRange(r, C.st + 1, 1, 4).setValues([["done", Date.now(), row[C.ready] || "", "Delivered by " + String(rd.name).slice(0, 40)]]);
+  try { logDelivery_(row, "Rider app (code checked)"); logCustomer_(row); } catch (e) {}
   return { ok: true };
+}
+
+// ============================================================
+//  RECORDS (owner, 20 Dec 2026: "keep all the records")
+//  Deliveries tab: one row for every home delivery — rider, times, minutes, km, amount.
+//  Customers tab: one row per customer mobile — name, first/last order, number of orders, total spent.
+//  Orders tab (above) keeps every order. Privacy rules (DPDP Act) still apply: customer name/mobile
+//  are cleared after 365 days without an order unless they said yes to WhatsApp offers.
+// ============================================================
+const DLV_SHEET = "Deliveries", CUST_SHEET = "Customers";
+const DLV_HEADERS = ["Date", "Order no", "Token", "Rider", "Rider mobile", "Out at", "Delivered at", "Minutes taken", "Distance km", "Order ₹", "Delivery fee ₹", "Marked by"];
+const CUST_HEADERS = ["Mobile", "Name", "First order", "Last order", "Orders", "Total spent ₹", "Last way", "WhatsApp offers"];
+function tab_(name, headers) {
+  let sh = ss_().getSheetByName(name);
+  if (!sh) { sh = ss_().insertSheet(name); sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A"); sh.setFrozenRows(1); }
+  return sh;
+}
+function logDelivery_(row, by) {
+  const rd = ridersAll_().filter(function (x) { return String(x.id) === String(row[C.rider] || ""); })[0], out = Number(row[C.stAt]) || Date.now(), now = Date.now();
+  tab_(DLV_SHEET, DLV_HEADERS).appendRow([new Date(now), "'" + String(row[C.id]), String(row[C.kot] || ""), rd ? rd.name : "(no rider app)", rd ? "'" + rd.phone : "",
+    Utilities.formatDate(new Date(out), "Asia/Kolkata", "HH:mm"), Utilities.formatDate(new Date(now), "Asia/Kolkata", "HH:mm"), Math.max(0, Math.round((now - out) / 60000)),
+    Number(row[C.km]) || "", Number(row[C.total]) || 0, Number(row[C.fee]) || 0, by]);
+}
+function logCustomer_(row) {
+  const phone = String(row[C.phone] || "").replace(/\D/g, "").slice(-10); if (!/^\d{10}$/.test(phone)) return;
+  const sh = tab_(CUST_SHEET, CUST_HEADERS), n = sh.getLastRow(), amt = Number(row[C.total]) || 0, mode = String(row[C.mode] || ""), offers = String(row[C.offers] || "No");
+  if (n >= 2) {
+    const ph = sh.getRange(2, 1, n - 1, 1).getValues();
+    for (let i = 0; i < ph.length; i++) if (String(ph[i][0]).replace(/\D/g, "") === phone) {
+      const r = i + 2, cur = sh.getRange(r, 1, 1, CUST_HEADERS.length).getValues()[0];
+      sh.getRange(r, 2, 1, 7).setValues([[String(row[C.name]), cur[2], new Date(), (Number(cur[4]) || 0) + 1, (Number(cur[5]) || 0) + amt, mode, offers === "Yes" ? "Yes" : cur[7] || "No"]]);
+      return;
+    }
+  }
+  sh.appendRow(["'" + phone, String(row[C.name]), new Date(), new Date(), 1, amt, mode, offers]);
 }

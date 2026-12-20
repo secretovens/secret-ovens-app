@@ -493,7 +493,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.42';
+const APP_VERSION = '2.43';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -714,7 +714,8 @@ function ridersView() {
   const live = webSt.riders || [], orders = (db && db.data.orders) || [];
   return (web.riders || []).map(r => { const p = live.find(x => x.id === r.id) || {};
     const jobs = orders.filter(o => o.web && o.web.rider === r.id && o.handedAt && !o.deliveredAt && o.status !== 'cancelled').map(o => ({ id: o.id, kot: o.kot, wid: o.web.id, loc: o.web.loc || '', addr: o.web.addr || '', since: o.handedAt }));
-    return { id: r.id, name: r.name, phone: r.phone, on: r.on !== false, duty: !!p.duty, lat: p.lat || null, lng: p.lng || null, acc: p.acc || null, at: p.at || 0, seen: p.seen || 0, jobs }; });
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0); const today = orders.filter(o => o.web && o.web.rider === r.id && o.deliveredAt >= d0.getTime()).length;
+    return { id: r.id, name: r.name, phone: r.phone, on: r.on !== false, duty: !!p.duty, lat: p.lat || null, lng: p.lng || null, acc: p.acc || null, at: p.at || 0, seen: p.seen || 0, jobs, today }; });
 }
 setInterval(() => { webSync().catch(() => {}); }, 20000);
 setTimeout(() => { webSync().catch(() => {}); }, 5000);

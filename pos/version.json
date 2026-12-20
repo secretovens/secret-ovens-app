@@ -1,8 +1,8 @@
 {
- "version": "2.42",
- "notes": "Rider app: choose the delivery boy on Out for delivery, see him live, he marks Delivered with the customer's code; riders in Settings → Online orders",
+ "version": "2.43",
+ "notes": "Records: Deliveries and Customers tabs in the order Sheet; riders show deliveries today",
  "files": {
-  "server.js": "e36c70896e747d60eb248c314fe8af749d3cd40733598a61aabdb6fcf9b6f829",
+  "server.js": "0bf86b08e60cef06efca8140a6ebffd424e658cf8b83f7d6e4ad328e0b2d627f",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "68838dae3984ac86c7fa9c2ced1e6d541fc7faee4af095c66a207a6d7fc04f1c",
+  "public/index.html": "a215817943fe662f7ad277e9a375e18c12173ffba74b6c5c3bfbce1cdb19b273",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }
