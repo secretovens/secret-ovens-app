@@ -824,7 +824,7 @@ const SEARCHBOX = ph => `<div class="lsearch"><svg viewBox="0 0 24 24" aria-hidd
 const MICO = {self:'<path d="M5 8h14l-1 12H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/>', rider:'<circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', delivery:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'};
 function modeLock(){ const t = {self:['Takeaway', 'You collect from SC-43, Shastri Nagar'], rider:['Your rider', 'You book Rapido / Uber / Ola / Porter after we confirm'], delivery:['Home delivery', 'Our delivery partner brings it to your door']}[mode];
   return `<div class="mlock"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true">${MICO[mode]}</svg></span><div><b>${t[0]}</b><small>${t[1]}</small></div><button type="button" id="chgMode">Change</button></div>`; }
-function renderCO(){
+function renderCO(){ try{ if (NAV.stack.includes('coSheet')) navSave(); }catch(e){}
   const p = $('coPanel'), L = lines();
   if (!L.length){ p.innerHTML = head('Your cart', 'Secret Ovens') + `<div class="pb"><p class="empty">Your cart is empty.<br>Add something delicious from the menu.</p><button class="cta em" data-close="coSheet">Browse menu</button></div>`; return; }
   const s = subT(), outs = L.filter(l => l.out), min = Number(cfg.minOrder) || 0;
@@ -961,13 +961,14 @@ function validDetails(){ keep(); let bad = false; const se = (id, m) => { if ($(
 function openCO(){ step = 1; coErr = ''; renderCO(); $('coSheet').classList.add('on'); $('coPanel').scrollTop = 0; document.body.style.overflow = 'hidden'; refresh(); }
 /* ===== phone Back button: closes the top window / goes one step back, never leaves the app by surprise ===== */
 const NAV = {stack:[], skip:0, popping:false};
-function navPush(id){ NAV.stack.push(id); try{ history.pushState({so:id}, ''); }catch(e){} }
-function navDrop(id){ const i = NAV.stack.lastIndexOf(id); if (i < 0) return; let n = NAV.stack.length - i; NAV.stack.splice(i); if (NAV.popping){ NAV.popping = false; n--; } if (n > 0){ NAV.skip++; try{ history.go(-n); }catch(e){ NAV.skip--; } } }
+function navSave(){ try{ sessionStorage.setItem('so_view', JSON.stringify({st:NAV.stack.slice(), d:NAV.det || '', step, opt:opt && NAV.stack.includes('optSheet') ? opt.id : '', ro:NAV.ro || '', rt:RT && NAV.stack.includes('rtSheet') ? RT.id : ''})); }catch(e){} }
+function navPush(id){ NAV.stack.push(id); try{ history.pushState({so:id}, ''); }catch(e){} navSave(); }
+function navDrop(id){ const i = NAV.stack.lastIndexOf(id); if (i < 0) return; let n = NAV.stack.length - i; NAV.stack.splice(i); if (NAV.popping){ NAV.popping = false; n--; } if (n > 0){ NAV.skip++; try{ history.go(-n); }catch(e){ NAV.skip--; } } navSave(); }
 new MutationObserver(ms => ms.forEach(m => { const el = m.target; if (!el.classList || !el.classList.contains('sheet') || !el.id) return; const on = el.classList.contains('on'), has = NAV.stack.includes(el.id); if (on && !has) navPush(el.id); else if (!on && has) navDrop(el.id); })).observe(document.body, {subtree:true, attributes:true, attributeFilter:['class']});
 window.addEventListener('popstate', () => {
   if (NAV.skip > 0){ NAV.skip--; return; }
   const top = NAV.stack[NAV.stack.length - 1]; if (!top) return;
-  if (top === 'hiDetail'){ NAV.stack.pop(); drawHist(); return; }
+  if (top === 'hiDetail'){ NAV.stack.pop(); NAV.det = ''; navSave(); drawHist(); return; }
   if (top === 'coSheet' && step > 1 && !placing){ keep(); coErr = ''; step--; renderCO(); $('coPanel').scrollTop = 0; try{ history.pushState({so:'coSheet'}, ''); }catch(e){} return; }
   if (top === 'coSheet' && placing){ try{ history.pushState({so:'coSheet'}, ''); }catch(e){} toast('Please wait — your payment is being processed'); return; }
   NAV.popping = true; closeSheet(top);
@@ -1089,7 +1090,7 @@ function openPast(h, o){
     ${canAgain ? `<div class="od-bar"><button class="cta" id="hiAgain" data-id="${esc(h.id)}" style="width:100%">🔁 Reorder · same items</button></div>` : ''}
     </div>`;
   $('hiSheet').classList.add('on'); document.body.style.overflow = 'hidden'; $('hiPanel').scrollTop = 0;
-  setTimeout(() => { if (NAV.stack[NAV.stack.length - 1] !== 'hiDetail') navPush('hiDetail'); }, 0);
+  NAV.det = h.id; setTimeout(() => { if (NAV.stack[NAV.stack.length - 1] !== 'hiDetail') navPush('hiDetail'); else navSave(); }, 0);
 }
 /* ================= rating (Uber Eats / DoorDash style) ================= */
 const RT = {id:null, stars:0, tags:new Set()};
@@ -1139,7 +1140,7 @@ function netBar(){ const off = navigator.onLine === false; $('offBar').classList
 window.addEventListener('online', () => { netBar(); toast('✔ Back online'); if (active) poll(); });
 window.addEventListener('offline', netBar);
 function againLines(h){ return (h.items || []).map(i => { const it = I.find(x => x.n === i.n), v = it && (it.v || []).find(v => String(v[0]) === String(i.vl)); return {i, it, ok:!!(it && it.a && v), now:v ? Number(v[1]) : null}; }); }
-function openReorder(id){
+function openReorder(id){ NAV.ro = id;
   const h = (store.get('so_hist') || []).find(x => x.id === id); if (!h) return;
   const L = againLines(h), okL = L.filter(x => x.ok), tot = okL.reduce((a, x) => a + x.now * x.i.q, 0), changed = okL.some(x => x.i.p && x.now !== x.i.p);
   $('roPanel').innerHTML = `<div class="ph2"><button class="ic" data-close="roSheet" aria-label="Close">${icX}</button><h4>Reorder<small>From order #${esc(h.id)} · ${dWhen(h.at)}</small></h4></div><div class="pb">
@@ -1371,7 +1372,7 @@ document.addEventListener('click', e => {
   if (b.id === 'trackBar'){ openTrack(); return; }
   if (b.id === 'myOrders'){ openHist(); return; }
   if (d.hist){ trackFromHist(d.hist); return; }
-  if (b.id === 'hiBack'){ if (NAV.stack[NAV.stack.length - 1] === 'hiDetail'){ NAV.stack.pop(); NAV.skip++; history.back(); } drawHist(); $('hiPanel').scrollTop = 0; return; }
+  if (b.id === 'hiBack'){ NAV.det = ''; if (NAV.stack[NAV.stack.length - 1] === 'hiDetail'){ NAV.stack.pop(); NAV.skip++; history.back(); navSave(); } drawHist(); $('hiPanel').scrollTop = 0; return; }
   if (b.id === 'hiAgain'){ openReorder(d.id); return; }
   if (d.again){ openReorder(d.again); return; }
   if (b.id === 'roGo'){ orderAgain(d.id); return; }
@@ -1418,6 +1419,21 @@ loadMenu(); setInterval(loadMenu, 60000);
 if (active){ poll(); }
 installUI();
 setTimeout(cfReturn, 800);
+/* keep the search text and the place on the menu across a refresh */
+window.addEventListener('pagehide', () => { try{ sessionStorage.setItem('so_pos', JSON.stringify({y:scrollY, q})); }catch(e){} });
+setTimeout(() => { let P = null; try{ P = JSON.parse(sessionStorage.getItem('so_pos') || 'null'); }catch(e){} if (!P) return; if (P.q && $('q')){ $('q').value = P.q; q = P.q; renderMenu(); } if (P.y > 0 && !document.querySelector('.sheet.on')) scrollTo(0, P.y); }, 700);
+/* after a refresh, open the same screen again (My Orders, an order's details, live tracking, or the cart) */
+setTimeout(() => { let v = null; try{ v = JSON.parse(sessionStorage.getItem('so_view') || 'null'); }catch(e){} if (!v || !v.st || !v.st.length || /[?&]cfo=/.test(location.search)) return;
+  try{ history.replaceState(null, ''); }catch(e){}
+  const S = v.st, top = S[S.length - 1];
+  const over = () => { if (S.includes('roSheet') && v.ro) openReorder(v.ro); else if (S.includes('rtSheet') && v.rt) openRate(v.rt); };
+  if (S.includes('trSheet') && active){ openTrack(); over(); return; }
+  if (S.includes('hiSheet')){ openHist().then(() => { if (S.includes('hiDetail') && v.d) trackFromHist(v.d); setTimeout(over, 400); }); return; }
+  if (S.includes('coSheet') && lines().length){ openCO(); if (v.step > 1 && v.step <= 3){ step = Math.min(v.step, 2); renderCO(); } return; }
+  if (S.includes('optSheet') && v.opt){ openOpt(v.opt); return; }
+  if (S.includes('inSheet')){ openInstall(); return; }
+  if (S.includes('rtSheet') || S.includes('roSheet')) over();
+}, 900);
 if (/[?&]install=1/.test(location.search) && !standalone() && !DEMO) setTimeout(openInstall, 900); /* QR code on the table / poster opens this */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
