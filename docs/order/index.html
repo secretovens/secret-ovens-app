@@ -478,7 +478,7 @@ const UPI = () => String(window.SO_UPI || cfg.upi || '').trim();   /* the restau
 const canOrder = () => (DEMO || (API && isOpen)) && (DEMO || !!cfg.rzp || manualOK()); /* every order is paid first (owner's rule) */
 /* owner (19 Dec): an order reaches the restaurant only after the money is confirmed — so the secure gateway is the main way.
    Plain UPI/QR (customer says "I have paid") only if the owner switches it on in the billing app. */
-const manualOK = () => DEMO || (cfg.allowManual === true && !!UPI());
+const manualOK = () => DEMO ? !cfg.rzp : (cfg.allowManual === true && !!UPI() && !cfg.rzp); /* owner (28 Dec): once the gateway (Cashfree) is on, only "Pay online" — no direct UPI / QR */
 function payMethods(){ const out = [];
   if (cfg.rzp && cfg.gw === 'cf') out.push(['rzp_upi', 'Pay online', 'UPI · Cards · Net banking', 'upi']);
   else if (cfg.rzp){ out.push(['rzp_upi', 'UPI', 'GPay · PhonePe · Paytm · BHIM', 'upi']); out.push(['rzp_card', 'Debit / credit card', 'Visa, Mastercard, RuPay · net banking', 'card']); }

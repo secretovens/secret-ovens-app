@@ -205,6 +205,8 @@ function placeOrder_(b) {
   if (pay === "cash") return { ok: false, error: "pay", msg: "Please pay online (UPI or card) to place the order." };
   if (pay === "upi" && !cfg.upi) return { ok: false, error: "pay", msg: "UPI is not available right now." };
   // owner (19 Dec): an order may reach the restaurant only after the money is confirmed, so plain UPI/QR orders are off unless the owner switches them on
+  // owner (28 Dec 2026): when the gateway is on, every order pays through it — no direct UPI / QR
+  if (pay === "upi" && gw_()) return { ok: false, error: "pay", msg: "Please tap Pay online to pay." };
   if (pay === "upi" && cfg.allowManual !== true) return { ok: false, error: "pay", msg: "Please pay online with UPI or card in the app." };
   // direct UPI: the 12-digit UPI reference (UTR) is required, and one UTR can be used only once
   const utr = String(b.utr || "").replace(/\D/g, "");
