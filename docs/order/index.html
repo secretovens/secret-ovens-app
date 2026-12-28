@@ -387,7 +387,9 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 .ag{flex:0 0 78%;max-width:300px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 10px rgba(20,30,20,.05)}
 .ag small{color:var(--mute);font-weight:600;font-size:12px}.ag p{margin:0;font-size:13.5px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ag div{display:flex;align-items:center;justify-content:space-between}.ag div b{font-size:15px}.ag .rbtn{background:var(--em)!important;color:#fff!important;border:0!important;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px}
-#rtSheet{z-index:30}
+#rtSheet,#roSheet{z-index:30}
+.oc{cursor:pointer}.oc:active{transform:scale(.99)}.oc-more{color:var(--em);font-weight:800}
+.od-li.na span,.od-li.na b{color:var(--mute);text-decoration:line-through}.od-li .nat{color:var(--err)!important;text-decoration:none;font-weight:700}.od-li .chg{color:#8A5A00!important}
 .whn{display:grid;grid-template-columns:1fr 1fr;gap:10px}.whn button{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px;text-align:left}.whn button b{display:block;font-size:15px}.whn button small{color:var(--mute);font-weight:600;font-size:12.5px}.whn button.on{border-color:var(--em);background:#EEF6F1;box-shadow:0 0 0 2px var(--em) inset}
 .whr{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;margin-top:10px}
 .schb{background:#FFF1DE;color:#8A4B00;border:1.5px dashed #E07B2F;border-radius:14px;padding:12px 14px;font-weight:700;margin-bottom:12px}
@@ -439,6 +441,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 <div class="sheet" id="optSheet" role="dialog" aria-modal="true" aria-label="Choose options"><div class="panel" id="optPanel"></div></div>
 <div class="sheet" id="coSheet" role="dialog" aria-modal="true" aria-label="Checkout"><div class="panel full" id="coPanel"></div></div>
 <div class="sheet" id="inSheet" role="dialog" aria-modal="true" aria-label="Install the app"><div class="panel" id="inPanel"></div></div>
+<div class="sheet" id="roSheet" role="dialog" aria-modal="true" aria-label="Reorder"><div class="panel" id="roPanel"></div></div>
 <div class="sheet" id="rtSheet" role="dialog" aria-modal="true" aria-label="Rate your order"><div class="panel" id="rtPanel"></div></div>
 <div class="sheet" id="hiSheet" role="dialog" aria-modal="true" aria-label="My orders"><div class="panel full" id="hiPanel"></div></div>
 <div class="sheet" id="trSheet" role="dialog" aria-modal="true" aria-label="Your order"><div class="panel full" id="trPanel"></div></div>
@@ -956,6 +959,19 @@ function validDetails(){ keep(); let bad = false; const se = (id, m) => { if ($(
     if (bad){ const f = document.querySelector('#coPanel .err:not(:empty), #dinfo .bad'); if (f) f.scrollIntoView({behavior:'smooth', block:'center'}); } }
   if (!bad) store.set('so_cust', cust); return !bad; }
 function openCO(){ step = 1; coErr = ''; renderCO(); $('coSheet').classList.add('on'); $('coPanel').scrollTop = 0; document.body.style.overflow = 'hidden'; refresh(); }
+/* ===== phone Back button: closes the top window / goes one step back, never leaves the app by surprise ===== */
+const NAV = {stack:[], skip:0, popping:false};
+function navPush(id){ NAV.stack.push(id); try{ history.pushState({so:id}, ''); }catch(e){} }
+function navDrop(id){ const i = NAV.stack.lastIndexOf(id); if (i < 0) return; let n = NAV.stack.length - i; NAV.stack.splice(i); if (NAV.popping){ NAV.popping = false; n--; } if (n > 0){ NAV.skip++; try{ history.go(-n); }catch(e){ NAV.skip--; } } }
+new MutationObserver(ms => ms.forEach(m => { const el = m.target; if (!el.classList || !el.classList.contains('sheet') || !el.id) return; const on = el.classList.contains('on'), has = NAV.stack.includes(el.id); if (on && !has) navPush(el.id); else if (!on && has) navDrop(el.id); })).observe(document.body, {subtree:true, attributes:true, attributeFilter:['class']});
+window.addEventListener('popstate', () => {
+  if (NAV.skip > 0){ NAV.skip--; return; }
+  const top = NAV.stack[NAV.stack.length - 1]; if (!top) return;
+  if (top === 'hiDetail'){ NAV.stack.pop(); drawHist(); return; }
+  if (top === 'coSheet' && step > 1 && !placing){ keep(); coErr = ''; step--; renderCO(); $('coPanel').scrollTop = 0; try{ history.pushState({so:'coSheet'}, ''); }catch(e){} return; }
+  if (top === 'coSheet' && placing){ try{ history.pushState({so:'coSheet'}, ''); }catch(e){} toast('Please wait — your payment is being processed'); return; }
+  NAV.popping = true; closeSheet(top);
+});
 function closeSheet(id){ $(id).classList.remove('on'); if (!document.querySelector('.sheet.on')) document.body.style.overflow = ''; if (id === 'optSheet') opt = null; refresh(); }
 async function place(){
   if (placing) return; const L = lines(); if (!L.length) return;
@@ -1025,11 +1041,11 @@ function drawHist(){
   const STG = {unpaid:'💳 Confirming your payment', new:'⏳ Waiting for the restaurant', accepted:'🍳 Your food is being cooked', ready:'✅ Ready', out:'🛵 On the way to you'};
   const card = h => { const st = stOf(h), live = isLive(st), it = h.items || [];
     const lines = it.slice(0, 3).map(i => `<div><i class="vg"></i><span>${esc(i.q)} × ${esc(i.n)}${i.vl ? ' <small style="color:var(--mute)">· ' + esc(vlNice(i.vl)) + '</small>' : ''}</span></div>`).join('') + (it.length > 3 ? `<div class="more">+ ${it.length - 3} more item${it.length - 3 > 1 ? 's' : ''}</div>` : '');
-    return `<article class="oc${live ? ' live' : ''}"><div class="oc-h"><img src="${REST_IMG}" alt=""><div><b>Secret Ovens</b><small>Shastri Nagar · ${modeTxt(h.mode)}</small></div>${chipOf(st)}</div>
+    return `<article class="oc${live ? ' live' : ''}" data-card="${esc(h.id)}" role="button" tabindex="0" aria-label="Order ${esc(h.id)} — open details"><div class="oc-h"><img src="${REST_IMG}" alt=""><div><b>Secret Ovens</b><small>Shastri Nagar · ${modeTxt(h.mode)}</small></div>${chipOf(st)}</div>
       ${live ? `<div class="oc-st">${STG[st] || ''}</div>` : ''}
       <div class="oc-i">${lines || '<div><span style="color:var(--mute)">Order</span></div>'}</div>
-      <div class="oc-m"><span>${dWhen(h.at)}</span><span>#${esc(h.id)}</span></div>
-      <div class="oc-f"><b>${rs(h.total)}</b>${live ? `<button type="button" class="rbtn" data-hist="${esc(h.id)}">Track order ›</button>` : `${st === 'done' && !isRated(h.id, HORD[h.id]) ? rateBtn(h.id) : `<button type="button" class="lbtn" data-hist="${esc(h.id)}">Details</button>`}<button type="button" class="rbtn" data-again="${esc(h.id)}">🔁 Reorder</button>`}</div></article>`; };
+      <div class="oc-m"><span>${dWhen(h.at)} · #${esc(h.id)}</span><span class="oc-more">${live ? '' : 'View details ›'}</span></div>
+      <div class="oc-f"><b>${rs(h.total)}</b>${live ? `<button type="button" class="rbtn" data-hist="${esc(h.id)}">Track order ›</button>` : `${st === 'done' && !isRated(h.id, HORD[h.id]) ? rateBtn(h.id) : ''}<button type="button" class="rbtn" data-again="${esc(h.id)}">🔁 Reorder</button>`}</div></article>`; };
   const run = H.filter(h => isLive(stOf(h))), past = H.filter(h => !isLive(stOf(h)));
   p.innerHTML = `<div class="ph2"><button class="ic" data-close="hiSheet" aria-label="Close">${icX}</button><h4>My Orders<small>${H.length ? H.length + ' order' + (H.length > 1 ? 's' : '') + ' · on this phone' : 'On this phone'}</small></h4></div><div class="pb">
     ${!H.length ? '<div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:40px">🧾</div><h4 style="margin:8px 0 4px">No orders yet</h4><p class="tiny" style="margin:0">Your orders will show here.</p></div>' : ''}
@@ -1067,12 +1083,13 @@ function openPast(h, o){
     <div class="card od-rs"><img src="${REST_IMG}" alt=""><div><b>Secret Ovens</b><small>${esc(cfg.address || REST.address)} · ${modeTxt(h.mode)}</small></div><a class="od-call" href="tel:+91${esc(ph)}" aria-label="Call the restaurant">📞</a></div>
     ${h.mode === 'delivery' && h.addr ? `<div class="card"><h5>📍 Delivered to</h5><p class="tiny" style="margin:0;font-size:14px">${esc(h.addr)}</p></div>` : ''}
     <div class="card"><h5>Your items</h5>${it.map(i => `<div class="od-li"><i class="vg"></i><span>${esc(i.q)} × ${esc(i.n)}${i.vl ? `<small>${esc(vlNice(i.vl))}</small>` : ''}</span><b>${i.p ? rs(i.p * i.q) : ''}</b></div>`).join('') || '<p class="tiny">Items not saved on this phone.</p>'}</div>
-    <div class="card"><h5>Bill summary</h5>${sub ? `<div class="bill"><span>Item total</span><span>${rs(sub)}</span></div>` : ''}${h.fee ? `<div class="bill"><span>Delivery fee</span><span>${rs(h.fee)}</span></div>` : ''}${h.pack ? `<div class="bill"><span>Packaging</span><span>${rs(h.pack)}</span></div>` : ''}<div class="bill t"><span>Grand total</span><span>${rs(h.total)}</span></div><p class="tiny" style="margin:8px 0 0">${payLine}</p></div>
+    <div class="card"><h5>Bill summary</h5>${sub ? `<div class="bill"><span>Item total</span><span>${rs(sub)}</span></div>` : ''}${h.fee ? `<div class="bill"><span>Delivery fee</span><span>${rs(h.fee)}</span></div>` : ''}${h.pack ? `<div class="bill"><span>Packaging</span><span>${rs(h.pack)}</span></div>` : ''}${(() => { const adj = Math.round((h.total - sub - (h.fee || 0) - (h.pack || 0)) * 100) / 100; return sub && Math.abs(adj) >= 1 ? `<div class="bill"><span>${adj < 0 ? (h.disc ? '🎁 Loyalty discount' : 'Discount / adjustment') : 'Other charges'}</span><span>${adj < 0 ? '−' + rs(-adj) : rs(adj)}</span></div>` : ''; })()}<div class="bill t"><span>Grand total</span><span>${rs(h.total)}</span></div><p class="tiny" style="margin:8px 0 0">${payLine}</p></div>
     ${ok ? (isRated(h.id, o) ? `<div class="card" style="text-align:center"><b>Your rating</b><div style="font-size:24px;margin-top:4px">${'⭐'.repeat(ratedMap()[h.id] || (o && o.rated) || 0)}</div></div>` : `<div class="card" style="text-align:center"><b style="display:block">How was your food?</b><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-rate="${esc(h.id)}" aria-label="Rate">⭐</button>`).join('')}</div></div>`) : ''}
     <div class="card" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b style="display:block">Need help with this order?</b><small class="tiny">We're happy to help</small></div><a class="lbtn" style="text-decoration:none;padding:10px 14px;border-radius:12px;font-weight:800" href="tel:+91${esc(ph)}">📞 Call us</a></div>
     ${canAgain ? `<div class="od-bar"><button class="cta" id="hiAgain" data-id="${esc(h.id)}" style="width:100%">🔁 Reorder · same items</button></div>` : ''}
     </div>`;
   $('hiSheet').classList.add('on'); document.body.style.overflow = 'hidden'; $('hiPanel').scrollTop = 0;
+  setTimeout(() => { if (NAV.stack[NAV.stack.length - 1] !== 'hiDetail') navPush('hiDetail'); }, 0);
 }
 /* ================= rating (Uber Eats / DoorDash style) ================= */
 const RT = {id:null, stars:0, tags:new Set()};
@@ -1121,10 +1138,24 @@ function againRail(){
 function netBar(){ const off = navigator.onLine === false; $('offBar').classList.toggle('hide', !off); }
 window.addEventListener('online', () => { netBar(); toast('✔ Back online'); if (active) poll(); });
 window.addEventListener('offline', netBar);
+function againLines(h){ return (h.items || []).map(i => { const it = I.find(x => x.n === i.n), v = it && (it.v || []).find(v => String(v[0]) === String(i.vl)); return {i, it, ok:!!(it && it.a && v), now:v ? Number(v[1]) : null}; }); }
+function openReorder(id){
+  const h = (store.get('so_hist') || []).find(x => x.id === id); if (!h) return;
+  const L = againLines(h), okL = L.filter(x => x.ok), tot = okL.reduce((a, x) => a + x.now * x.i.q, 0), changed = okL.some(x => x.i.p && x.now !== x.i.p);
+  $('roPanel').innerHTML = `<div class="ph2"><button class="ic" data-close="roSheet" aria-label="Close">${icX}</button><h4>Reorder<small>From order #${esc(h.id)} · ${dWhen(h.at)}</small></h4></div><div class="pb">
+    <div class="card">${L.map(x => `<div class="od-li${x.ok ? '' : ' na'}"><i class="vg"></i><span>${esc(x.i.q)} × ${esc(x.i.n)}${x.i.vl ? `<small>${esc(vlNice(x.i.vl))}</small>` : ''}${x.ok ? (x.i.p && x.now !== x.i.p ? `<small class="chg">Price now ${rs(x.now)} (was ${rs(x.i.p)})</small>` : '') : '<small class="nat">Not available right now</small>'}</span><b>${x.ok ? rs(x.now * x.i.q) : '—'}</b></div>`).join('')}
+      <div class="bill t"><span>Item total</span><span>${rs(tot)}</span></div></div>
+    ${changed ? '<p class="tiny" style="margin:0 0 10px">ℹ Some prices have changed since your last order. You pay today\'s price.</p>' : ''}
+    ${okL.length < L.length ? `<p class="tiny" style="margin:0 0 10px">${L.length - okL.length} item${L.length - okL.length > 1 ? 's are' : ' is'} not available now and will be left out.</p>` : ''}
+    <p class="tiny" style="margin:0 0 12px">Delivery fee and packaging (if any) are shown at checkout. You can change quantities in the cart.</p>
+    ${okL.length ? `<button class="cta" id="roGo" data-id="${esc(h.id)}" style="width:100%">Add ${okL.reduce((a, x) => a + x.i.q, 0)} item${okL.reduce((a, x) => a + x.i.q, 0) > 1 ? 's' : ''} to cart · ${rs(tot)}</button>` : '<p class="empty">None of these dishes are available right now.</p>'}
+    <button class="ghost" data-close="roSheet" style="width:100%;margin-top:10px">Not now</button></div>`;
+  $('roSheet').classList.add('on'); document.body.style.overflow = 'hidden';
+}
 function orderAgain(id){
   const h = (store.get('so_hist') || []).find(x => x.id === id); if (!h) return; let n = 0;
   for (const i of h.items || []){ const it = I.find(x => x.n === i.n && x.a && (x.v || []).some(v => String(v[0]) === String(i.vl))); if (it){ bump(it.id + '|' + i.vl, i.q); n++; } }
-  closeSheet('hiSheet'); toast(n ? '✔ Added to cart' : 'These dishes are not available now'); if (n) setTimeout(() => $('openCart') && $('openCart').click(), 300);
+  ['roSheet', 'hiSheet', 'trSheet'].forEach(x => $(x).classList.contains('on') && closeSheet(x)); toast(n ? '✔ Added to cart' : 'These dishes are not available now'); if (n) setTimeout(() => $('openCart') && $('openCart').click(), 300);
 }
 
 /* ================= order tracking ================= */
@@ -1306,9 +1337,11 @@ function setMode(m){ mode = m === 'delivery' && dlvOn() ? 'delivery' : m === 'ri
 document.addEventListener('input', e => { if (e.target.id === 'lq'){ lsearch(e.target.value); return; } if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } const ER = {cn:'en', cp:'ep', ah:'eah', aa:'eaa', rn:'ern', rp:'erp'}[e.target.id]; if (ER && $(ER)) $(ER).textContent = ''; if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
 document.addEventListener('change', e => { if (e.target.id === 'wday'){ keep(); const S = slots().filter(x => x.day === e.target.value); if (S.length) whenAt = S[0].t; renderCO(); return; } if (e.target.id === 'wtime'){ whenAt = Number(e.target.value) || whenAt; keep(); renderCO(); return; } if (e.target.name === 'pay'){ payM = e.target.value; coErr = ''; paidOk = false; renderCO(); return; }
   if (e.target.id === 'paidOk'){ paidOk = e.target.checked; const pl = $('place'); if (pl) pl.disabled = !paidOk || placing; return; } if (opt && e.target.matches('.radio input')){ opt[e.target.name] = +e.target.value; drawOpt(); } });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.card){ e.preventDefault(); trackFromHist(e.target.dataset.card); } });
 document.addEventListener('click', e => {
   const pk = e.target.closest('a[data-pick]'); if (pk){ copy('Secret Ovens, ' + (cfg.address || REST.address)); toast('Pickup address copied — paste it in ' + pk.dataset.pick); }
   const pt = e.target.closest('[data-paytry], a.cta[href^="upi:"], a.qrtap, a.app'); if (pt){ payTry++; setTimeout(() => { if (step === 3 && !placing) renderCO(); }, 400); }
+  const card = e.target.closest('[data-card]'); if (card && !e.target.closest('button,a')){ trackFromHist(card.dataset.card); return; }
   const b = e.target.closest('button,a[data-copy]'); if (!b) return; const d = b.dataset;
   if (d.lat && b.closest('#lres')){ pickPlace(b); return; }
   if (d.for){ keep(); addr.forOther = d.for === 'other'; if (addr.forOther){ pinSet = false; addr.lat = addr.lng = null; } store.set('so_addr', addr); renderCO(); return; }
@@ -1338,9 +1371,10 @@ document.addEventListener('click', e => {
   if (b.id === 'trackBar'){ openTrack(); return; }
   if (b.id === 'myOrders'){ openHist(); return; }
   if (d.hist){ trackFromHist(d.hist); return; }
-  if (b.id === 'hiBack'){ drawHist(); $('hiPanel').scrollTop = 0; return; }
-  if (b.id === 'hiAgain'){ orderAgain(d.id); return; }
-  if (d.again){ orderAgain(d.again); return; }
+  if (b.id === 'hiBack'){ if (NAV.stack[NAV.stack.length - 1] === 'hiDetail'){ NAV.stack.pop(); NAV.skip++; history.back(); } drawHist(); $('hiPanel').scrollTop = 0; return; }
+  if (b.id === 'hiAgain'){ openReorder(d.id); return; }
+  if (d.again){ openReorder(d.again); return; }
+  if (b.id === 'roGo'){ orderAgain(d.id); return; }
   if (d.rate){ openRate(d.rate); return; }
   if (d.when){ keep(); if (d.when === 'now') whenAt = 0; else if (!whenAt){ const S = slots(); if (S.length) whenAt = S[0].t; else toast('No later slots right now'); } renderCO(); return; }
   if (d.star){ RT.stars = +d.star; RT.tags = new Set(); RT.text = ($('rtText') || {}).value || RT.text || ''; drawRate(); return; }
