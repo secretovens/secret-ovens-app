@@ -43,7 +43,7 @@ function setupSheet_() {
   }
   if (!sh.getRange(6, 1).getValue()) sh.getRange(6, 1, 2, 1).setValues([["Razorpay Key ID"], ["Razorpay Key Secret"]]);
   if (!sh.getRange(8, 1).getValue()) sh.getRange(8, 1, 2, 1).setValues([["Cashfree App ID"], ["Cashfree Secret Key"]]);
-  if (!sh.getRange(10, 1).getValue()) sh.getRange(10, 1, 2, 1).setValues([["OTP Customer ID (Message Central)"], ["OTP Key / password (Message Central)"]]);
+  if (!sh.getRange(10, 1).getValue()) sh.getRange(10, 1, 2, 1).setValues([["OTP Customer ID (Message Central)"], ["OTP Auth Token or password (Message Central)"]]);
   return sh;
 }
 const ROW = { key: 1, hb: 2, menu: 3, cfg: 4, mv: 5, rzpId: 6, rzpSecret: 7, cfId: 8, cfSecret: 9, otpId: 10, otpKey: 11 };
@@ -640,6 +640,9 @@ function sessUser_(tok) {
 function otpNote_(msg) { try { setupSheet_().getRange(10, 3).setValue(Utilities.formatDate(new Date(), "Asia/Kolkata", "dd MMM HH:mm") + " · " + String(msg).replace(/[A-Za-z0-9_\-]{40,}/g, "[hidden]").slice(0, 300)); } catch (e) { } }
 function otpKeys_() { const id = String(getVal_(ROW.otpId) || "").trim(), k = String(getVal_(ROW.otpKey) || "").trim(); return id && k ? { id: id, key: k } : null; }
 function mcToken_(K) {
+  // B11 can hold either the console's "Auth Token" (API Credentials → Generate Auth Token; long, starts with eyJ) — used as is —
+  // or the account password, which is exchanged for a token.
+  if (/^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(K.key) || K.key.length > 60) return K.key;
   const c = CacheService.getScriptCache(), t = c.get("mc_tok"); if (t) return t;
   const res = UrlFetchApp.fetch("https://cpaas.messagecentral.com/auth/v1/authentication/token?customerId=" + encodeURIComponent(K.id) + "&key=" + encodeURIComponent(Utilities.base64Encode(K.key)) + "&scope=NEW&country=91", { method: "get", muteHttpExceptions: true });
   let j = {}; try { j = JSON.parse(res.getContentText()); } catch (e) { }
