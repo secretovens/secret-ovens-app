@@ -122,7 +122,7 @@ function handleGet_(e) {
       let row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0];
       if (String(row[C.tok]) !== String(p.t || "")) return json_({ ok: false, error: "notfound" });
       if (String(row[C.st]) === "unpaid" && row[C.rzp]) { const lock = LockService.getScriptLock(); if (lock.tryLock(10000)) { try { rzpCheck_(sh, r); row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0]; } finally { lock.releaseLock(); } } }
-      const o = rowObj_(row, true); o.live = Date.now() - hb_() < LIVE_MS; o.now = Date.now();
+      const o = rowObj_(row, true); o.live = Date.now() - hb_() < LIVE_MS; o.now = Date.now(); if (o.st === "done") o.rated = Number(PropertiesService.getScriptProperties().getProperty("rate_" + o.id) || 0) || 0;
       if (o.st === "out" && row[C.rider]) { const rd = riderById_(String(row[C.rider])); if (rd) { const ps = riderPos_(rd.id); o.rider = { name: rd.name, phone: String(rd.phone || ""), picked: Number(PropertiesService.getScriptProperties().getProperty("rpk_" + o.id) || 0) }; if (ps && Date.now() - ps.at < 10 * 60000) { o.rider.lat = ps.lat; o.rider.lng = ps.lng; o.rider.at = ps.at; } } }
       return json_({ ok: true, order: o });
     }
@@ -148,6 +148,7 @@ function handlePost_(e) {
     if (b.a === "rzp_verify") return json_(rzpVerify_(b));
     if (b.a === "cf_verify") return json_(cfVerify_(b));
     if (b.a === "cancel") return json_(cancel_(b));
+    if (b.a === "rate") return json_(rate_(b));
     if (b.a === "rlogin") return json_(riderLogin_(b));
     if (b.a === "rdone") return json_(riderDone_(b));
     return json_({ ok: false, error: "unknown" });
@@ -568,6 +569,28 @@ function logDelivery_(row, by) {
   tab_(DLV_SHEET, DLV_HEADERS).appendRow([new Date(now), "'" + String(row[C.id]), String(row[C.kot] || ""), rd ? rd.name : "(no rider app)", rd ? "'" + rd.phone : "",
     Utilities.formatDate(new Date(out), "Asia/Kolkata", "HH:mm"), Utilities.formatDate(new Date(now), "Asia/Kolkata", "HH:mm"), Math.max(0, Math.round((now - out) / 60000)),
     Number(row[C.km]) || "", Number(row[C.total]) || 0, Number(row[C.fee]) || 0, by]);
+}
+// ---------------- ratings (customer rates a completed order once) ----------------
+const RATE_HEADERS = ["Date", "Order no", "Stars", "Liked / issues", "Comment", "Name", "Mobile", "Order ₹"];
+const RATE_TAGS = ["Tasty", "Hot & fresh", "Good packing", "Value for money", "Quick", "Cold food", "Late", "Less quantity", "Wrong / missing item", "Too spicy", "Too oily"];
+function rate_(b) {
+  const sh = ordSheet_(), r = findRow_(sh, String(b.id || ""));
+  if (!r) return { ok: false, error: "notfound" };
+  const row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0];
+  if (String(row[C.tok]) !== String(b.t || "")) return { ok: false, error: "notfound" };
+  if (String(row[C.st]) !== "done") return { ok: false, error: "notdone", msg: "You can rate once the order is completed." };
+  const stars = Math.round(Number(b.stars));
+  if (!(stars >= 1 && stars <= 5)) return { ok: false, error: "stars", msg: "Please choose 1 to 5 stars." };
+  const tags = (Array.isArray(b.tags) ? b.tags : []).map(String).filter(function (x) { return RATE_TAGS.indexOf(x) >= 0; }).slice(0, 6);
+  const text = String(b.text || "").replace(/[\u0000-\u001f<>]/g, " ").replace(/^[=+\-@]+/, "").trim().slice(0, 300);
+  const props = PropertiesService.getScriptProperties(), k = "rate_" + String(row[C.id]);
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    if (props.getProperty(k)) return { ok: true, already: true };
+    props.setProperty(k, String(stars));
+    tab_("Ratings", RATE_HEADERS).appendRow([new Date(), String(row[C.id]), stars, tags.join(", "), text, String(row[C.name]), "'" + String(row[C.phone]).replace(/^'/, ""), Number(row[C.total]) || 0]);
+  } finally { lock.releaseLock(); }
+  return { ok: true };
 }
 function logCustomer_(row) {
   const phone = String(row[C.phone] || "").replace(/\D/g, "").slice(-10); if (!/^\d{10}$/.test(phone)) return;

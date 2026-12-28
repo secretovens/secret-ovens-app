@@ -382,6 +382,17 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 .od-rs{display:flex;align-items:center;gap:12px}.od-rs img{width:46px;height:46px;border-radius:13px;background:var(--em);padding:5px}.od-rs div{flex:1}.od-rs b{display:block;font-size:16px}.od-rs small{color:var(--mute);font-size:12.5px;font-weight:600}
 .od-call{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:18px;text-decoration:none;background:#fff}
 .od-li{display:flex;gap:9px;align-items:flex-start;padding:7px 0;font-size:14.5px}.od-li span{flex:1}.od-li small{display:block;color:var(--mute);font-size:12px;font-weight:600}.od-li .vg{margin-top:3px}
+.rail{display:flex;gap:10px;overflow-x:auto;padding:4px 16px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}
+.rail-h{display:flex;justify-content:space-between;align-items:baseline;margin:18px 16px 4px}.rail-h h3{margin:0;font-size:18px}.rail-h button{background:none;border:0;color:var(--em);font-weight:800;font-size:13px}
+.ag{flex:0 0 78%;max-width:300px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 10px rgba(20,30,20,.05)}
+.ag small{color:var(--mute);font-weight:600;font-size:12px}.ag p{margin:0;font-size:13.5px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ag div{display:flex;align-items:center;justify-content:space-between}.ag div b{font-size:15px}.ag .rbtn{background:var(--em)!important;color:#fff!important;border:0!important;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px}
+#rtSheet{z-index:30}
+.offbar{position:fixed;left:0;right:0;top:0;z-index:200;background:#C2372B;color:#fff;text-align:center;font-weight:800;font-size:13.5px;padding:9px 12px calc(9px);padding-top:calc(9px + env(safe-area-inset-top))}
+.stars{display:flex;justify-content:center;gap:8px;margin:6px 0 4px}.stars button{background:none;border:0;font-size:40px;line-height:1;padding:2px;filter:grayscale(1) opacity(.35);transition:transform .12s}.stars button.on{filter:none}.stars button:active{transform:scale(1.2)}
+.rtl{text-align:center;font-weight:800;font-size:15px;min-height:22px;color:var(--em)}
+.tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}.tags button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:8px 12px;font-weight:700;font-size:13px}.tags button.on{background:var(--em);border-color:var(--em);color:#fff}
+.ratebtn{background:#FFF6DD;color:#8A5A00;border:1.5px solid #F0D48A}
 .od-bar{position:sticky;bottom:0;padding:12px 0 6px;background:linear-gradient(180deg,rgba(247,245,240,0),var(--bg) 30%)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:50;background:#121A16;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.3)}
 @media(prefers-reduced-motion:reduce){.spin,.tick,.trackBar .dot,.trackBar.live,.rider.go,.myo.live,.oc.live,.chip.run::before{animation:none}.bar button{transition:none}}
@@ -406,6 +417,8 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 </div>
 <p class="modeNote" id="modeNote"></p>
 <div id="demoNote" class="demo hide"><b>Preview mode:</b> this is a demo. No payment is taken and no order reaches the kitchen.</div>
+<div class="offbar hide" id="offBar" role="status">📡 No internet · reconnect to order</div>
+<div id="againRail"></div>
 <button type="button" class="trackBar hide" id="trackBar"><i class="dot"></i><span><b id="tbT">Your order</b><span id="tbS"></span></span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
 <button type="button" class="installBar hide" id="installBar"><img src="app-icon-192.png" alt=""><span><b>Install our app</b>Faster ordering · live tracking</span><em>Install</em></button>
 <div id="notice"></div>
@@ -423,6 +436,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 <div class="sheet" id="optSheet" role="dialog" aria-modal="true" aria-label="Choose options"><div class="panel" id="optPanel"></div></div>
 <div class="sheet" id="coSheet" role="dialog" aria-modal="true" aria-label="Checkout"><div class="panel full" id="coPanel"></div></div>
 <div class="sheet" id="inSheet" role="dialog" aria-modal="true" aria-label="Install the app"><div class="panel" id="inPanel"></div></div>
+<div class="sheet" id="rtSheet" role="dialog" aria-modal="true" aria-label="Rate your order"><div class="panel" id="rtPanel"></div></div>
 <div class="sheet" id="hiSheet" role="dialog" aria-modal="true" aria-label="My orders"><div class="panel full" id="hiPanel"></div></div>
 <div class="sheet" id="trSheet" role="dialog" aria-modal="true" aria-label="Your order"><div class="panel full" id="trPanel"></div></div>
 
@@ -737,7 +751,7 @@ function renderTop(){
   $('sigSec').classList.toggle('hide', !sig.length);
   $('sig').innerHTML = sig.map(it => `<div class="sc"><div class="art"><img src="${photo(it.n)}" alt="${esc(it.n)}" loading="lazy"><span class="badge">Signature</span></div><div class="b">${vm}<div class="n">${esc(it.n)}</div><div class="row"><span class="p">${priceLine(it)}</span><span data-s="${esc(it.id)}">${ctrl(it, true)}</span></div></div></div>`).join('');
 }
-function renderAll(){ renderTop(); renderMenu(); refresh(); }
+function renderAll(){ renderTop(); renderMenu(); refresh(); againRail(); netBar(); }
 function refresh(){
   document.querySelectorAll('[data-c]').forEach(el => { const it = I.find(i => i.id === el.dataset.c); if (it) el.innerHTML = ctrl(it); });
   document.querySelectorAll('[data-s]').forEach(el => { const it = I.find(i => i.id === el.dataset.s); if (it) el.innerHTML = ctrl(it, true); });
@@ -924,6 +938,7 @@ function openCO(){ step = 1; coErr = ''; renderCO(); $('coSheet').classList.add(
 function closeSheet(id){ $(id).classList.remove('on'); if (!document.querySelector('.sheet.on')) document.body.style.overflow = ''; if (id === 'optSheet') opt = null; refresh(); }
 async function place(){
   if (placing) return; const L = lines(); if (!L.length) return;
+  if (navigator.onLine === false && !DEMO){ coErr = '📡 No internet. Please reconnect, then place your order.'; renderCO(); return; }
   const utrIn = '';
   placing = true; coErr = ''; renderCO();
   const pay = payM === 'cash' ? 'cash' : (payM === 'upi' || payM === 'qr') ? 'upi' : 'rzp';
@@ -992,7 +1007,7 @@ function drawHist(){
       ${live ? `<div class="oc-st">${STG[st] || ''}</div>` : ''}
       <div class="oc-i">${lines || '<div><span style="color:var(--mute)">Order</span></div>'}</div>
       <div class="oc-m"><span>${dWhen(h.at)}</span><span>#${esc(h.id)}</span></div>
-      <div class="oc-f"><b>${rs(h.total)}</b>${live ? `<button type="button" class="rbtn" data-hist="${esc(h.id)}">Track order ›</button>` : `<button type="button" class="lbtn" data-hist="${esc(h.id)}">Details</button><button type="button" class="rbtn" data-again="${esc(h.id)}">🔁 Reorder</button>`}</div></article>`; };
+      <div class="oc-f"><b>${rs(h.total)}</b>${live ? `<button type="button" class="rbtn" data-hist="${esc(h.id)}">Track order ›</button>` : `${st === 'done' && !isRated(h.id, HORD[h.id]) ? rateBtn(h.id) : `<button type="button" class="lbtn" data-hist="${esc(h.id)}">Details</button>`}<button type="button" class="rbtn" data-again="${esc(h.id)}">🔁 Reorder</button>`}</div></article>`; };
   const run = H.filter(h => isLive(stOf(h))), past = H.filter(h => !isLive(stOf(h)));
   p.innerHTML = `<div class="ph2"><button class="ic" data-close="hiSheet" aria-label="Close">${icX}</button><h4>My Orders<small>${H.length ? H.length + ' order' + (H.length > 1 ? 's' : '') + ' · on this phone' : 'On this phone'}</small></h4></div><div class="pb">
     ${!H.length ? '<div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:40px">🧾</div><h4 style="margin:8px 0 4px">No orders yet</h4><p class="tiny" style="margin:0">Your orders will show here.</p></div>' : ''}
@@ -1031,11 +1046,59 @@ function openPast(h, o){
     ${h.mode === 'delivery' && h.addr ? `<div class="card"><h5>📍 Delivered to</h5><p class="tiny" style="margin:0;font-size:14px">${esc(h.addr)}</p></div>` : ''}
     <div class="card"><h5>Your items</h5>${it.map(i => `<div class="od-li"><i class="vg"></i><span>${esc(i.q)} × ${esc(i.n)}${i.vl ? `<small>${esc(vlNice(i.vl))}</small>` : ''}</span><b>${i.p ? rs(i.p * i.q) : ''}</b></div>`).join('') || '<p class="tiny">Items not saved on this phone.</p>'}</div>
     <div class="card"><h5>Bill summary</h5>${sub ? `<div class="bill"><span>Item total</span><span>${rs(sub)}</span></div>` : ''}${h.fee ? `<div class="bill"><span>Delivery fee</span><span>${rs(h.fee)}</span></div>` : ''}${h.pack ? `<div class="bill"><span>Packaging</span><span>${rs(h.pack)}</span></div>` : ''}<div class="bill t"><span>Grand total</span><span>${rs(h.total)}</span></div><p class="tiny" style="margin:8px 0 0">${payLine}</p></div>
+    ${ok ? (isRated(h.id, o) ? `<div class="card" style="text-align:center"><b>Your rating</b><div style="font-size:24px;margin-top:4px">${'⭐'.repeat(ratedMap()[h.id] || (o && o.rated) || 0)}</div></div>` : `<div class="card" style="text-align:center"><b style="display:block">How was your food?</b><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-rate="${esc(h.id)}" aria-label="Rate">⭐</button>`).join('')}</div></div>`) : ''}
     <div class="card" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b style="display:block">Need help with this order?</b><small class="tiny">We're happy to help</small></div><a class="lbtn" style="text-decoration:none;padding:10px 14px;border-radius:12px;font-weight:800" href="tel:+91${esc(ph)}">📞 Call us</a></div>
     ${canAgain ? `<div class="od-bar"><button class="cta" id="hiAgain" data-id="${esc(h.id)}" style="width:100%">🔁 Reorder · same items</button></div>` : ''}
     </div>`;
   $('hiSheet').classList.add('on'); document.body.style.overflow = 'hidden'; $('hiPanel').scrollTop = 0;
 }
+/* ================= rating (Uber Eats / DoorDash style) ================= */
+const RT = {id:null, stars:0, tags:new Set()};
+const RT_GOOD = ['Tasty', 'Hot & fresh', 'Good packing', 'Value for money', 'Quick'];
+const RT_BAD = ['Cold food', 'Late', 'Less quantity', 'Wrong / missing item', 'Too spicy', 'Too oily'];
+const RT_WORD = ['', 'Terrible', 'Bad', 'Okay', 'Good', 'Loved it!'];
+const ratedMap = () => store.get('so_rated') || {};
+const isRated = (id, o) => !!ratedMap()[id] || !!(o && o.rated);
+function rateBtn(id){ return `<button type="button" class="lbtn ratebtn" data-rate="${esc(id)}">⭐ Rate</button>`; }
+function openRate(id){ RT.id = id; RT.stars = 0; RT.tags = new Set(); RT.text = ''; RT.done = false; drawRate(); $('rtSheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
+function drawRate(){
+  const h = (store.get('so_hist') || []).find(x => x.id === RT.id) || (active && active.id === RT.id ? active : null); if (!h) return;
+  const tags = RT.stars ? (RT.stars >= 4 ? RT_GOOD : RT_BAD) : [];
+  if (RT.done){ $('rtPanel').innerHTML = `<div class="pb" style="text-align:center;padding:26px 18px"><div style="font-size:48px">${RT.stars >= 4 ? '🥳' : '🙏'}</div><h4 style="margin:8px 0 6px">Thank you!</h4><p class="tiny" style="margin:0 0 16px">${RT.stars >= 4 ? 'So glad you loved it.' : 'Sorry it wasn\'t great. The owner reads every review and will fix it.'}</p>
+      ${RT.stars >= 4 && cfg.review ? `<a class="cta em" href="${esc(cfg.review)}" target="_blank" rel="noopener" style="display:block">⭐ Share it on Google</a>` : ''}
+      ${RT.stars <= 3 ? `<a class="ghost" href="tel:+91${esc(cfg.phone || REST.phone)}" style="display:block;margin-top:10px">📞 Talk to us</a>` : ''}
+      <button class="ghost" data-close="rtSheet" style="margin-top:10px;width:100%">Done</button></div>`; return; }
+  $('rtPanel').innerHTML = `<div class="ph2"><button class="ic" data-close="rtSheet" aria-label="Close">${icX}</button><h4>Rate your order<small>#${esc(h.id)} · ${rs(h.total)}</small></h4></div><div class="pb">
+    <p class="tiny" style="text-align:center;margin:0 0 4px">How was your food?</p>
+    <div class="stars" role="radiogroup" aria-label="Stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="${RT.stars === n}" aria-label="${n} star" data-star="${n}" class="${n <= RT.stars ? 'on' : ''}">⭐</button>`).join('')}</div>
+    <div class="rtl">${RT_WORD[RT.stars]}</div>
+    ${tags.length ? `<p class="tiny" style="text-align:center;margin:12px 0 0">${RT.stars >= 4 ? 'What did you like?' : 'What went wrong?'}</p><div class="tags">${tags.map(t => `<button type="button" data-tag="${esc(t)}" class="${RT.tags.has(t) ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>` : ''}
+    ${RT.stars ? `<textarea class="in" id="rtText" maxlength="300" rows="3" placeholder="${RT.stars >= 4 ? 'Anything else? (optional)' : 'Tell us more so we can fix it (optional)'}" style="margin-top:14px;resize:none">${esc(RT.text || '')}</textarea>
+      <div class="err" id="rtErr"></div><button class="cta" id="rtSend" style="width:100%;margin-top:12px">Submit rating</button>` : ''}
+    </div>`;
+}
+async function sendRate(){
+  const h = (store.get('so_hist') || []).find(x => x.id === RT.id) || active; if (!h || !RT.stars) return;
+  const btn = $('rtSend'); btn.disabled = true; btn.textContent = 'Sending…';
+  try{
+    const r = DEMO ? {ok:true} : await postJSON(API, {a:'rate', id:h.id, t:h.t, stars:RT.stars, tags:[...RT.tags], text:($('rtText') || {}).value || ''});
+    if (!r.ok) throw new Error(r.msg || 'Could not send. Try again.');
+    const m = ratedMap(); m[h.id] = RT.stars; store.set('so_rated', m); RT.done = true; drawRate();
+    if ($('hiSheet').classList.contains('on')) drawHist(); if ($('trSheet').classList.contains('on')) drawTrack(); againRail();
+  }catch(e){ btn.disabled = false; btn.textContent = 'Submit rating'; $('rtErr').textContent = navigator.onLine === false ? 'No internet. Please reconnect and try again.' : e.message; }
+}
+/* ================= home: order again (one tap) ================= */
+function againRail(){
+  const el = $('againRail'); if (!el) return;
+  const H = (store.get('so_hist') || []).filter(h => (!active || h.id !== active.id) && (h.items || []).some(i => I.find(x => x.n === i.n && x.a)));
+  const seen = new Set(), list = H.filter(h => { const k = (h.items || []).map(i => i.n + i.vl + i.q).sort().join('|'); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
+  if (!list.length){ el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="rail-h"><h3>🔁 Order again</h3><button type="button" id="myOrders2">See all</button></div><div class="rail">${list.map(h => `<div class="ag"><small>${dWhen(h.at)}</small><p>${esc((h.items || []).map(i => i.q + ' × ' + i.n).join(', '))}</p><div><b>${rs(h.total)}</b><button type="button" class="rbtn" data-again="${esc(h.id)}">Reorder</button></div></div>`).join('')}</div>`;
+}
+/* ================= no internet ================= */
+function netBar(){ const off = navigator.onLine === false; $('offBar').classList.toggle('hide', !off); }
+window.addEventListener('online', () => { netBar(); toast('✔ Back online'); if (active) poll(); });
+window.addEventListener('offline', netBar);
 function orderAgain(id){
   const h = (store.get('so_hist') || []).find(x => x.id === id); if (!h) return; let n = 0;
   for (const i of h.items || []){ const it = I.find(x => x.n === i.n && x.a && (x.v || []).some(v => String(v[0]) === String(i.vl))); if (it){ bump(it.id + '|' + i.vl, i.q); n++; } }
@@ -1200,7 +1263,7 @@ function drawTrack(){
       <div class="kv"><span>Map location<small>Open in Google Maps</small></span><a class="cp" href="${mapsLink()}" target="_blank" rel="noopener">Open</a></div></div>` : ''}
     ${'Notification' in window && Notification.permission === 'default' && !bad && o.st !== 'done' ? '<button class="ghost" id="askNotif">🔔 Turn on alerts for this order</button>' : ''}
     <div class="card"><h5>Your order</h5>${items.map(i => `<div class="bill"><span>${esc(i.q)} × ${esc(i.n)}${i.vl ? ' · ' + esc(vlNice(i.vl)) : ''}</span><span>${rs((i.p || 0) * i.q)}</span></div>`).join('')}${active.fee ? `<div class="bill"><span>Delivery fee · ${esc(active.km)} km</span><span>${rs(active.fee)}</span></div>` : ''}${active.pack ? `<div class="bill"><span>Packaging</span><span>${rs(active.pack)}</span></div>` : ''}<div class="bill t"><span>${active.pay === 'cash' ? 'Pay at counter' : 'Paid'}</span><span>${rs(o.total || active.total)}</span></div></div>
-    ${o.st === 'done' ? `${cfg.review ? `<a class="cta em" href="${esc(cfg.review)}" target="_blank" rel="noopener" style="margin-top:14px">⭐ Rate us on Google</a>` : ''}<a class="ghost" href="https://instagram.com/${REST.insta}" target="_blank" rel="noopener">Follow us on Instagram</a><button class="ghost" id="newOrder">Start a new order</button>` : ''}
+    ${o.st === 'done' ? `${!isRated(active.id, o) ? `<button class="cta" data-rate="${esc(active.id)}" style="margin-top:14px;width:100%">⭐ Rate your food</button>` : `<p class="tiny" style="text-align:center;margin-top:14px">⭐ Thanks for rating · ${ratedMap()[active.id] || o.rated}/5</p>`}${cfg.review ? `<a class="ghost" href="${esc(cfg.review)}" target="_blank" rel="noopener">Review us on Google</a>` : ''}<a class="ghost" href="https://instagram.com/${REST.insta}" target="_blank" rel="noopener">Follow us on Instagram</a><button class="ghost" id="newOrder">Start a new order</button>` : ''}
     ${bad ? '<button class="ghost" id="newOrder">Back to menu</button>' : ''}
     </div>`;
 }
@@ -1256,6 +1319,11 @@ document.addEventListener('click', e => {
   if (b.id === 'hiBack'){ drawHist(); $('hiPanel').scrollTop = 0; return; }
   if (b.id === 'hiAgain'){ orderAgain(d.id); return; }
   if (d.again){ orderAgain(d.again); return; }
+  if (d.rate){ openRate(d.rate); return; }
+  if (d.star){ RT.stars = +d.star; RT.tags = new Set(); RT.text = ($('rtText') || {}).value || RT.text || ''; drawRate(); return; }
+  if (d.tag){ RT.tags.has(d.tag) ? RT.tags.delete(d.tag) : RT.tags.add(d.tag); RT.text = ($('rtText') || {}).value || ''; drawRate(); return; }
+  if (b.id === 'rtSend'){ sendRate(); return; }
+  if (b.id === 'myOrders2'){ openHist(); return; }
   if (b.id === 'installBar'){ openInstall(); return; }
   if (b.id === 'doInstall'){ doInstall(); return; }
   if (b.id === 'custCancel'){ custCancel(b); return; }
