@@ -421,6 +421,18 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 .whn{display:grid;grid-template-columns:1fr 1fr;gap:10px}.whn button{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px;text-align:left}.whn button b{display:block;font-size:15px}.whn button small{color:var(--mute);font-weight:600;font-size:12.5px}.whn button.on{border-color:var(--em);background:#EEF6F1;box-shadow:0 0 0 2px var(--em) inset}
 .whr{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;margin-top:10px}
 .schb{background:#FFF1DE;color:#8A4B00;border:1.5px dashed #E07B2F;border-radius:14px;padding:12px 14px;font-weight:700;margin-bottom:12px}
+.sgbar{position:fixed;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom));z-index:9;margin:0 10px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(14,59,44,.18);padding:12px 0 12px;animation:sgin .28s ease-out;max-width:560px}
+@media(min-width:600px){.sgbar{margin:0 auto}}
+@keyframes sgin{from{transform:translateY(20px);opacity:0}}
+.sgbar .sgh{display:flex;align-items:center;justify-content:space-between;padding:0 14px 8px;font-weight:800;font-size:14px}.sgbar .sgh small{display:block;color:var(--mute);font-weight:600;font-size:12px}
+.sgbar .sgh button{background:var(--card2);border:0;width:30px;height:30px;border-radius:50%;font-size:16px;color:var(--mute)}
+.sgr{display:flex;gap:10px;overflow-x:auto;padding:2px 14px;scrollbar-width:none}.sgr::-webkit-scrollbar{display:none}
+.sgi{flex:0 0 132px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.sgi img,.sgi .ph{width:100%;height:84px;object-fit:cover;background:var(--card2);display:grid;place-items:center;font-size:28px}
+.sgi div{padding:7px 9px 9px;display:flex;flex-direction:column;gap:6px;flex:1}.sgi b{font-size:12.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:31px}
+.sgi .sgf{display:flex;align-items:center;justify-content:space-between;flex-direction:row;padding:0}.sgi .sgf span{font-weight:800;font-size:13px}
+.sgi .sgf button{border:1.5px solid var(--em);color:var(--em);background:#fff;border-radius:9px;font-weight:900;font-size:12px;padding:5px 10px}
+.cmeal{overflow:hidden}.cmeal h5{margin:0 0 8px}.cmeal .sgr{margin:0 -16px;padding:2px 16px}
 .offbar{position:fixed;left:0;right:0;top:0;z-index:200;background:#C2372B;color:#fff;text-align:center;font-weight:800;font-size:13.5px;padding:9px 12px calc(9px);padding-top:calc(9px + env(safe-area-inset-top))}
 .stars{display:flex;justify-content:center;gap:8px;margin:6px 0 4px}.stars button{background:none;border:0;font-size:40px;line-height:1;padding:2px;filter:grayscale(1) opacity(.35);transition:transform .12s}.stars button.on{filter:none}.stars button:active{transform:scale(1.2)}
 .rtl{text-align:center;font-weight:800;font-size:15px;min-height:22px;color:var(--em)}
@@ -450,6 +462,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 </div>
 <p class="modeNote" id="modeNote"></p>
 <div id="demoNote" class="demo hide"><b>Preview mode:</b> this is a demo. No payment is taken and no order reaches the kitchen.</div>
+<div class="sgbar hide" id="sgBar" role="region" aria-label="Suggestions"></div>
 <div class="offbar hide" id="offBar" role="status">📡 No internet · reconnect to order</div>
 <div id="againRail"></div>
 <button type="button" class="trackBar hide" id="trackBar"><i class="dot"></i><span><b id="tbT">Your order</b><span id="tbS"></span></span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
@@ -548,6 +561,7 @@ async function postJSON(u, body){ const r = await fetch(u, {method:'POST', heade
 const DEF_CFG = {delivery:{on:false, baseKm:1, baseFee:20, perKm:8, maxKm:5, minOrder:0, minsPerKm:4, pack:0}, rlat:'', rlng:'', rzp:false, cashMax:1000, load:0, upi:'', payee:'Secret Ovens', prep:{def:20, rules:[{m:'Momos', min:15}], extra:1, extraMax:5, busy:5, busyMax:10}, open:'13:00', close:'22:45', phone:REST.phone, address:REST.address, maps:'', lat:'', lng:'', review:'', minOrder:0, notice:''};
 let menu = null, cfg = Object.assign({}, DEF_CFG), live = false, isOpen = false, paused = false, loaded = false, netErr = false;
 let cart = store.get('so_cart2') || {}, mode = store.get('so_mode') || 'self', paidOk = false, payTry = 0, addr = store.get('so_addr') || {}, pinSet = !!(store.get('so_addr') || {}).lat, lmap = null, payM = null, rzpBusy = false, cust = store.get('so_cust') || {}, step = 1, q = '', opt = null, payId = null, placing = false, coErr = '';
+let PAIRS = store.get('so_pairs') || {};
 let ME = store.get('so_me') || null;            /* {tok, user:{phone,name,email,verified,addrs}} */
 const LG = {step:'phone', phone:'', err:'', busy:false, len:4, until:0, t:null};
 const meName = () => (ME && ME.user && ME.user.name) || '';
@@ -762,7 +776,7 @@ async function loadMenu(){
   try{
     const r = await getJSON(API + '?a=menu&t=' + Date.now());
     loaded = true; netErr = false;
-    if (r.ok){ live = !!r.live; isOpen = !!r.open; paused = !!r.paused; if (r.cfg) cfg = Object.assign({}, DEF_CFG, r.cfg);
+    if (r.ok){ live = !!r.live; isOpen = !!r.open; paused = !!r.paused; if (r.cfg) cfg = Object.assign({}, DEF_CFG, r.cfg); if (r.pairs){ PAIRS = r.pairs; store.set('so_pairs', PAIRS); }
       if (r.menu && r.menu.items && r.menu.items.length){ const changed = !menu || menu.v !== r.menu.v; menu = r.menu; store.set('so_menu', {menu, cfg, at:Date.now()}); if (changed){ index(); renderAll(); } } }
   }catch(e){ loaded = true; netErr = true; }
   statusUI(); refresh();
@@ -865,6 +879,7 @@ function renderCO(){ try{ if (NAV.stack.includes('coSheet')) navSave(); }catch(e
   if (step === 1){
     p.innerHTML = head('Your cart', 'Secret Ovens · Shastri Nagar') + `<div class="pb">${modeLock()}
       <div class="card"><h5>${L.length} ${L.length === 1 ? 'item' : 'items'}</h5>${L.map(l => { const pic = photo(l.it.n, fillOf(l.vl)); return `<div class="li">${pic ? `<img src="${pic}" alt="">` : vm}<div class="x">${esc(l.it.n)}<small>${l.vl ? esc(vlNice(l.vl)) + ' · ' : ''}${rs(l.p)} each${l.out ? ' · <b style="color:var(--err)">sold out — please remove</b>' : ''}</small>${l.note ? `<span class="ntv">📝 ${esc(l.note)}</span>` : ''}<button class="nt" data-note="${esc(l.k)}">${l.note ? '✎ Edit note' : '+ Add note'}</button></div><div class="lr"><span class="am">${rs(l.amt)}</span><div class="step"><button data-k="${esc(l.k)}" data-d="-1" aria-label="Remove one">−</button><b>${l.q}</b><button data-k="${esc(l.k)}" data-d="1" aria-label="Add one">+</button></div></div></div>`; }).join('')}</div>
+      ${mealRail()}
       ${etaCard()}
       <div class="card"><h5>Bill summary</h5>${billRows()}
       ${mode === 'rider' ? '<div class="tiny" style="margin-top:8px">You book and pay your own rider (Rapido / Uber / Ola / Porter parcel) — usually cheaper than delivery-app fees.</div>' : ''}</div>
@@ -998,7 +1013,7 @@ const NAV = {stack:[], skip:0, popping:false};
 function navSave(){ try{ sessionStorage.setItem('so_view', JSON.stringify({st:NAV.stack.slice(), d:NAV.det || '', step, opt:opt && NAV.stack.includes('optSheet') ? opt.id : '', ro:NAV.ro || '', rt:RT && NAV.stack.includes('rtSheet') ? RT.id : ''})); }catch(e){} }
 function navPush(id){ NAV.stack.push(id); try{ history.pushState({so:id}, ''); }catch(e){} navSave(); }
 function navDrop(id){ const i = NAV.stack.lastIndexOf(id); if (i < 0) return; let n = NAV.stack.length - i; NAV.stack.splice(i); if (NAV.popping){ NAV.popping = false; n--; } if (n > 0){ NAV.skip++; try{ history.go(-n); }catch(e){ NAV.skip--; } } navSave(); }
-new MutationObserver(ms => ms.forEach(m => { const el = m.target; if (!el.classList || !el.classList.contains('sheet') || !el.id) return; const on = el.classList.contains('on'), has = NAV.stack.includes(el.id); if (on && !has) navPush(el.id); else if (!on && has) navDrop(el.id); })).observe(document.body, {subtree:true, attributes:true, attributeFilter:['class']});
+new MutationObserver(ms => ms.forEach(m => { const el = m.target; if (!el.classList || !el.classList.contains('sheet') || !el.id) return; const on = el.classList.contains('on'), has = NAV.stack.includes(el.id); if (on && !has){ navPush(el.id); if (el.id !== 'optSheet') hideSuggest(); } else if (!on && has) navDrop(el.id); })).observe(document.body, {subtree:true, attributes:true, attributeFilter:['class']});
 window.addEventListener('popstate', () => {
   if (NAV.skip > 0){ NAV.skip--; return; }
   const top = NAV.stack[NAV.stack.length - 1]; if (!top) return;
@@ -1289,6 +1304,41 @@ function acHandle(b, d){
   return false;
 }
 
+/* ================= suggestions: "goes great with" (like Zomato / Swiggy) =================
+   1) what customers really order together (from past orders), 2) food sense rules by section */
+const SG_RULES = [
+  [/^(Dal|Gravy Chaap|Paneer|Special Paneer|Special Chaap|Malai Kofta & Veg|Mushroom)$/, ['Breads & Naan', 'Indian Rice', 'Raita', 'Cold Drinks & Water']],
+  [/^(Breads & Naan|Tandoori Paranthas)$/, ['Paneer', 'Dal', 'Gravy Chaap', 'Raita']],
+  [/^(Indian Rice)$/, ['Dal', 'Raita', 'Paneer']],
+  [/^(Tandoori Chaap|Paneer Tikka|Mushroom Tikka|Tandoori Rolls)$/, ['Cold Drinks & Water', 'Breads & Naan', 'Raita', 'Dal']],
+  [/^(Noodles|Fried Rice)$/, ['Manchurian', 'Chilli Paneer', 'Chilli Potato', 'Spring Rolls', 'Cold Drinks & Water']],
+  [/^(Manchurian|Chilli Paneer|Chilli Potato|Chilli Mushroom|Crispy Corn)$/, ['Noodles', 'Fried Rice', 'Cold Drinks & Water']],
+  [/^(Soups)$/, ['Atta Momos', 'Spring Rolls', 'Crispy Corn']],
+  [/^(Atta Momos|Tandoori Momos|Spring Rolls|French Fries)$/, ['Cold Drinks & Water', 'French Fries', 'Spring Rolls', 'Tandoori Momos']],
+  [/^(Chinese Combos|Rice Combo|Roti Combo|Special Thali)$/, ['Cold Drinks & Water', 'Raita', 'Atta Momos']],
+  [/^(Cold Drinks & Water|Raita)$/, ['Atta Momos', 'French Fries']]
+];
+const inCart = id => Object.values(cart).some(c => c.id === id);
+function suggestFor(ids, max){
+  const out = [], seen = new Set(ids), ok = it => it && it.a !== false && it.v && it.v.length && !seen.has(it.id) && !inCart(it.id) && !(typeof soldOut === 'function' && soldOut(it));
+  const push = it => { if (ok(it) && out.length < max){ out.push(it); seen.add(it.id); } };
+  ids.forEach(id => (PAIRS[id] || []).forEach(x => push(I.find(i => i.id === x))));
+  ids.forEach(id => { const it = I.find(i => i.id === id); if (!it) return; const r = SG_RULES.find(r => r[0].test(it.s || '')); if (!r) return;
+    r[1].forEach(sec => { const c = I.filter(i => i.s === sec && ok(i)).sort((a, b) => (b.b ? 1 : 0) - (a.b ? 1 : 0) || a.v[0][1] - b.v[0][1]); push(c[0]); }); });
+  return out;
+}
+function sgCard(it){ const pic = photo(it.n, fillOf(it.v[0][0])), p = Math.min(...it.v.map(v => v[1]));
+  return `<div class="sgi">${pic ? `<img src="${pic}" alt="" loading="lazy">` : '<span class="ph">🍽</span>'}<div><b>${esc(it.n)}</b><div class="sgf"><span>${it.v.length > 1 ? 'from ' : ''}${rs(p)}</span><button type="button" data-sgadd="${esc(it.id)}" aria-label="Add ${esc(it.n)}">ADD</button></div></div></div>`; }
+let sgT = null;
+function showSuggest(id){
+  const it = I.find(i => i.id === id), S = suggestFor([id], 6), el = $('sgBar'); if (!el || !it || S.length < 2 || document.querySelector('.sheet.on')){ hideSuggest(); return; }
+  el.innerHTML = `<div class="sgh"><span>👌 Goes great with<small>${esc(it.n)}</small></span><button type="button" id="sgX" aria-label="Close">✕</button></div><div class="sgr">${S.map(sgCard).join('')}</div>`;
+  el.classList.remove('hide'); clearTimeout(sgT); sgT = setTimeout(hideSuggest, 12000);
+}
+function hideSuggest(){ clearTimeout(sgT); const el = $('sgBar'); if (el) el.classList.add('hide'); }
+function sgAdd(id){ const it = I.find(i => i.id === id); if (!it || it.a === false) return; if (it.v.length === 1){ bump(it.id + '|' + it.v[0][0], 1); toast('✔ ' + it.n + ' added'); if ($('coSheet').classList.contains('on')) renderCO(); else hideSuggest(); } else { hideSuggest(); openOpt(it.id); } }
+function mealRail(){ const S = suggestFor(Object.values(cart).map(c => c.id), 8); return S.length ? `<div class="card cmeal"><h5>🍽 Complete your meal</h5><div class="sgr">${S.map(sgCard).join('')}</div></div>` : ''; }
+
 /* ================= rating (Uber Eats / DoorDash style) ================= */
 const RT = {id:null, stars:0, tags:new Set()};
 const RT_GOOD = ['Tasty', 'Hot & fresh', 'Good packing', 'Value for money', 'Quick'];
@@ -1549,11 +1599,13 @@ document.addEventListener('click', e => {
     addr.pinOk = !addr.pinOk; store.set('so_addr', addr); pinOkUI(); if (addr.pinOk) dRefresh(); return; }
   if (b.id === 'chgMode'){ keep(); closeSheet('coSheet'); step = 1; setTimeout(() => { const m = document.querySelector('.mode'); if (m) m.scrollIntoView({behavior:'smooth', block:'center'}); toast('Choose Takeaway, Your rider or Home delivery'); }, 250); return; }
   if (d.tab){ const s = $(d.tab); if (s) s.scrollIntoView({behavior:'smooth'}); return; }
-  if (d.add){ const it = I.find(i => i.id === d.add); if (!it || it.a === false) return; if (it.v.length === 1) bump(it.id + '|' + it.v[0][0], 1); else openOpt(it.id); return; }
+  if (d.add){ const it = I.find(i => i.id === d.add); if (!it || it.a === false) return; if (it.v.length === 1){ bump(it.id + '|' + it.v[0][0], 1); showSuggest(it.id); } else openOpt(it.id); return; }
+  if (d.sgadd){ sgAdd(d.sgadd); return; }
+  if (b.id === 'sgX'){ hideSuggest(); return; }
   if (d.rm){ const k = Object.keys(cart).filter(k => cart[k].id === d.rm).pop(); if (k) bump(k, -1); return; }
   if (d.k){ keep(); bump(d.k, +d.d); return; }
   if (d.oq){ opt.n = Math.min(20, Math.max(1, opt.n + (+d.oq))); drawOpt(); return; }
-  if (b.id === 'optAdd'){ const id = opt.id, l = optLabel(), n = opt.n; closeSheet('optSheet'); bump(id + '|' + l, n); toast('Added to cart'); return; }
+  if (b.id === 'optAdd'){ const id = opt.id, l = optLabel(), n = opt.n; closeSheet('optSheet'); bump(id + '|' + l, n); toast('Added to cart'); if (!$('coSheet').classList.contains('on')) setTimeout(() => showSuggest(id), 350); return; }
   if (d.close){ closeSheet(d.close); return; }
   if (d.mode){ keep(); setMode(d.mode); if ($('coSheet').classList.contains('on')) renderCO(); return; }
   if (d.note){ const c = cart[d.note]; if (!c) return; const v = prompt('Cooking note for this dish (e.g. no onion, less spicy):', c.note || ''); if (v !== null){ c.note = v.trim().slice(0, 80); save(); renderCO(); } return; }

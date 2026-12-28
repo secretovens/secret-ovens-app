@@ -122,7 +122,7 @@ function handleGet_(e) {
   try {
     if (p.a === "menu") {
       const cfg = cfg_(), hb = hb_(), live = Date.now() - hb < LIVE_MS;
-      return json_({ ok: true, menu: menu_(), cfg: publicCfg_(cfg), live: live, open: live && openNow_(cfg), paused: !!cfg.paused, now: Date.now() });
+      return json_({ ok: true, menu: menu_(), cfg: publicCfg_(cfg), live: live, open: live && openNow_(cfg), paused: !!cfg.paused, now: Date.now(), pairs: pairs_() });
     }
     if (p.a === "st") {
       const sh = ordSheet_(), r = findRow_(sh, String(p.id || ""));
@@ -728,6 +728,24 @@ function meOrders_(b) {
 function logout_(b) { const u = sessUser_(b.tok); if (!u) return { ok: true }; const h = sha256hex_("sess:" + String(b.tok)); accSheet_().getRange(u.r, A.sess + 1).setValue(u.sess.split(",").filter(function (x) { return x && x !== h; }).join(",")); CacheService.getScriptCache().remove("sess_" + h); return { ok: true }; }
 // "Delete my account" (privacy law): name, email, addresses and logins are wiped; past orders stay for tax records
 function meDelete_(b) { const u = sessUser_(b.tok); if (!u) return { ok: false, error: "login" }; accSheet_().getRange(u.r, A.name + 1, 1, 8).setValues([["(deleted)", "", "", "", "No", "", "[]", "deleted"]]); return { ok: true }; }
+// "goes well with": dishes customers actually order together (last ~1500 paid orders), refreshed every 6 h
+function pairs_() {
+  const c = CacheService.getScriptCache(), hit = c.get("pairs_v1"); if (hit) { try { return JSON.parse(hit); } catch (e) { } }
+  const out = {};
+  try {
+    const sh = ordSheet_(), n = sh.getLastRow();
+    if (n >= 2) {
+      const from = Math.max(2, n - 1500), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues(), cnt = {};
+      rows.forEach(function (r) { if (["unpaid", "cancelled", "expired", "rejected"].indexOf(String(r[C.st])) >= 0) return;
+        let ids = []; try { ids = JSON.parse(r[C.json] || "[]").map(function (l) { return String(l.id || ""); }).filter(Boolean); } catch (e) { }
+        ids = ids.filter(function (x, i) { return ids.indexOf(x) === i; }).slice(0, 12);
+        ids.forEach(function (a) { ids.forEach(function (b2) { if (a !== b2) { cnt[a] = cnt[a] || {}; cnt[a][b2] = (cnt[a][b2] || 0) + 1; } }); }); });
+      Object.keys(cnt).forEach(function (a) { const top = Object.keys(cnt[a]).filter(function (b2) { return cnt[a][b2] >= 2; }).sort(function (x, y) { return cnt[a][y] - cnt[a][x]; }).slice(0, 5); if (top.length) out[a] = top; });
+    }
+  } catch (e) { }
+  try { c.put("pairs_v1", JSON.stringify(out), 21600); } catch (e) { }
+  return out;
+}
 function logCustomer_(row) {
   const phone = String(row[C.phone] || "").replace(/\D/g, "").slice(-10); if (!/^\d{10}$/.test(phone)) return;
   const sh = tab_(CUST_SHEET, CUST_HEADERS), n = sh.getLastRow(), amt = Number(row[C.total]) || 0, mode = String(row[C.mode] || ""), offers = String(row[C.offers] || "No");
