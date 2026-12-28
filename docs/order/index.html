@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="app-icon-apple.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
@@ -441,6 +441,32 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 .od-bar{position:sticky;bottom:0;padding:12px 0 6px;background:linear-gradient(180deg,rgba(247,245,240,0),var(--bg) 30%)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:50;background:#121A16;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.3)}
 @media(prefers-reduced-motion:reduce){.spin,.tick,.trackBar .dot,.trackBar.live,.rider.go,.myo.live,.oc.live,.chip.run::before{animation:none}.bar button{transition:none}}
+
+/* ===== Design system v2 — premium pure-veg ===== */
+:root{--bg:#FAF7F1;--card2:#F7F4EE;--ink:#16201B;--mute:#67706A;--line:#ECE6DA;--ok:#17804C;--saf:#EE8A1F;--saf2:#D9700B;--soft:#EEF6F0;--serif:'Fraunces',Georgia,serif;--r:20px;--sh:0 1px 2px rgba(22,32,27,.04),0 10px 30px -8px rgba(22,32,27,.12)}
+body{letter-spacing:-.1px}
+.hl h1{font-family:var(--serif);font-weight:700;letter-spacing:-.8px;line-height:1.02}
+.hl h1 em{color:#F6C35B;font-style:italic}
+.sh h2,.cath h2{font-family:var(--serif);font-weight:700;letter-spacing:-.3px}
+.sh h2{font-size:21px}.cath h2{font-size:23px}
+.ph2 h4{letter-spacing:-.2px}
+.dn{font-size:16px;font-weight:800;letter-spacing:-.25px}
+.pic{border-radius:22px;box-shadow:0 10px 24px -6px rgba(22,32,27,.28)}
+.pic img,.sc img,.cath img{filter:saturate(1.06) contrast(1.03)}
+.sc{border-radius:22px;box-shadow:var(--sh)}
+.add{border:0;background:#fff;color:var(--ok);border-radius:12px;box-shadow:0 0 0 1.5px rgba(23,128,76,.35),0 8px 18px -4px rgba(22,32,27,.22);letter-spacing:1.2px;transition:transform .12s}
+.add:active{transform:scale(.96)}
+.add.sm{box-shadow:0 0 0 1.5px rgba(23,128,76,.35)}
+.cta{border-radius:16px;background:linear-gradient(180deg,#1C8D55,#137343);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 12px 24px -8px rgba(19,115,67,.55);letter-spacing:.1px;transition:transform .12s}
+.cta:active{transform:scale(.98)}
+.cta.em{background:linear-gradient(180deg,#14523D,#0C3527)}
+.rail button{font-weight:700;border:1px solid transparent}
+.rail button.on{background:var(--ink);color:#fff;box-shadow:0 6px 14px -6px rgba(22,32,27,.5)}
+.in{min-height:52px;border-radius:14px;border:1.5px solid #E3DDD1;background:#fff;transition:border-color .15s,box-shadow .15s}
+.in:focus{border-color:var(--ok);box-shadow:0 0 0 4px rgba(23,128,76,.12)}
+.card{border-radius:20px;box-shadow:var(--sh);border:1px solid rgba(236,230,218,.7)}
+.best{color:#8A4B00;background:#FFF1DC;border-color:#F7D3A0}
+.sbox{box-shadow:0 1px 2px rgba(22,32,27,.04),0 8px 22px -10px rgba(22,32,27,.18)}
 </style>
 </head>
 <body>
