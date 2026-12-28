@@ -12,8 +12,8 @@
 // ============================================================
 
 const ORD_SHEET = "Orders";
-const ORD_HEADERS = ["Order no", "Placed at", "Name", "Mobile", "Type", "Items", "Total ₹", "UPI / payment ref", "Note", "Status", "Status time", "Ready by", "Reason", "Token", "Prep min", "Secret", "Items JSON", "Payment", "Razorpay order", "Delivery address", "Distance km", "Delivery fee ₹", "Location", "Packaging ₹", "Amount to match ₹", "WhatsApp offers", "Pickup code", "Rider", "Scheduled for"];
-const C = { id: 0, at: 1, name: 2, phone: 3, mode: 4, items: 5, total: 6, utr: 7, note: 8, st: 9, stAt: 10, ready: 11, reason: 12, kot: 13, prep: 14, tok: 15, json: 16, pay: 17, rzp: 18, addr: 19, km: 20, fee: 21, loc: 22, pack: 23, payAmt: 24, offers: 25, code: 26, rider: 27, sched: 28 };
+const ORD_HEADERS = ["Order no", "Placed at", "Name", "Mobile", "Type", "Items", "Total ₹", "UPI / payment ref", "Note", "Status", "Status time", "Ready by", "Reason", "Token", "Prep min", "Secret", "Items JSON", "Payment", "Razorpay order", "Delivery address", "Distance km", "Delivery fee ₹", "Location", "Packaging ₹", "Amount to match ₹", "WhatsApp offers", "Pickup code", "Rider", "Scheduled for", "Reward ₹"];
+const C = { id: 0, at: 1, name: 2, phone: 3, mode: 4, items: 5, total: 6, utr: 7, note: 8, st: 9, stAt: 10, ready: 11, reason: 12, kot: 13, prep: 14, tok: 15, json: 16, pay: 17, rzp: 18, addr: 19, km: 20, fee: 21, loc: 22, pack: 23, payAmt: 24, offers: 25, code: 26, rider: 27, sched: 28, rew: 29 };
 const SETUP_SHEET = "Setup";
 const LIVE_MS = 3 * 60 * 1000;               // POS counts as "online" if it called in the last 3 minutes
 const STATUSES = ["new", "accepted", "ready", "out", "done", "rejected", "cancelled", "expired"];  // "expired" = UPI order whose money never came (auto, after PAY_WAIT_MIN)  // "out" = out for delivery  // "unpaid" = card/UPI payment started but not finished (never shown to the POS)
@@ -30,7 +30,7 @@ function ordSheet_() {
     sh.hideColumns(C.tok + 1, 2);
   }
   if (sh.getMaxColumns() < ORD_HEADERS.length) sh.insertColumnsAfter(sh.getMaxColumns(), ORD_HEADERS.length - sh.getMaxColumns());
-  if (String(sh.getRange(1, C.sched + 1).getValue()) !== ORD_HEADERS[C.sched]) sh.getRange(1, C.addr + 1, 1, ORD_HEADERS.length - C.addr).setValues([ORD_HEADERS.slice(C.addr)]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A");
+  if (String(sh.getRange(1, C.rew + 1).getValue()) !== ORD_HEADERS[C.rew]) sh.getRange(1, C.addr + 1, 1, ORD_HEADERS.length - C.addr).setValues([ORD_HEADERS.slice(C.addr)]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A");
   return sh;
 }
 // Setup tab: column A = key, column B = value (long values are split over several cells)
@@ -102,7 +102,7 @@ function prepFor_(cfg, lines) {
 function rowObj_(r, full) {
   const o = { id: String(r[C.id]), st: String(r[C.st]), stAt: Number(r[C.stAt]) || 0, ready: Number(r[C.ready]) || 0, reason: String(r[C.reason] || ""), kot: String(r[C.kot] || ""), prep: Number(r[C.prep]) || 0, total: Number(r[C.total]) || 0, at: r[C.at] instanceof Date ? r[C.at].getTime() : Number(r[C.at]) || 0 };
   o.pay = String(r[C.pay] || "upi");
-  o.km = Number(r[C.km]) || 0; o.fee = Number(r[C.fee]) || 0; o.pack = Number(r[C.pack]) || 0; o.payAmt = String(r[C.payAmt] || ""); o.code = String(r[C.code] || "").replace(/^'/, ""); o.sched = Number(r[C.sched]) || 0;
+  o.km = Number(r[C.km]) || 0; o.fee = Number(r[C.fee]) || 0; o.pack = Number(r[C.pack]) || 0; o.payAmt = String(r[C.payAmt] || ""); o.code = String(r[C.code] || "").replace(/^'/, ""); o.sched = Number(r[C.sched]) || 0; o.rew = Number(r[C.rew]) || 0;
   if (full) { o.addr = String(r[C.addr] || ""); o.loc = String(r[C.loc] || ""); o.name = String(r[C.name]); o.phone = String(r[C.phone]).replace(/^'/, ""); o.mode = String(r[C.mode]); o.utr = String(r[C.utr] || "").replace(/^'/, ""); o.note = String(r[C.note] || ""); try { o.items = JSON.parse(r[C.json] || "[]"); } catch (e) { o.items = []; } }
   return o;
 }
@@ -176,6 +176,19 @@ function handlePost_(e) {
 }
 
 // Customer places an order (after paying by UPI). Prices are taken from the POS menu, never from the phone.
+
+// ---- Rewards (owner 28 Dec 2026): ₹50 off every 10th order of a logged-in customer ----
+// Counted per mobile: orders that were paid and not cancelled / rejected / expired. Worked out here, never trusted from the phone.
+const REW_EVERY = 10, REW_AMT = 50, REW_OK = { "new": 1, accepted: 1, ready: 1, out: 1, done: 1 };
+function rewardInfo_(phone) {
+  const sh = ordSheet_(), n = sh.getLastRow(); let cnt = 0, held = false;
+  if (n >= 2) { const from = Math.max(2, n - 5000), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues();
+    rows.forEach(function (r) { if (String(r[C.phone]).replace(/^'/, "") !== phone) return; const st = String(r[C.st]);
+      if (REW_OK[st]) cnt++;
+      else if (st === "unpaid" && Number(r[C.rew]) > 0 && Date.now() - (Number(r[C.stAt]) || 0) < 15 * 60000) held = true; }); }
+  const next = cnt + 1, now = next % REW_EVERY === 0 && !held;
+  return { count: cnt, left: now ? 0 : REW_EVERY - (next % REW_EVERY), now: now, amt: REW_AMT, every: REW_EVERY };
+}
 function placeOrder_(b) {
   const cfg = cfg_(), menu = menu_(), live = Date.now() - hb_() < LIVE_MS;
   if (!menu || !menu.items) return { ok: false, error: "closed", msg: "Online ordering is not open yet." };
@@ -220,7 +233,8 @@ function placeOrder_(b) {
   }
   // owner (19 Dec): flat packaging on every app order — takeaway, rider and home delivery
   const pack = Math.max(0, Math.round(Number((cfg.delivery || {}).pack) || 0));
-  const total = itemTotal + pack + (dl ? dl.fee : 0), maxOrder = Number(cfg.maxOrder) || 3000;
+  const rw = acct ? rewardInfo_(phone) : null, rew = rw && rw.now ? Math.min(REW_AMT, itemTotal) : 0;
+  const total = itemTotal + pack + (dl ? dl.fee : 0) - rew, maxOrder = Number(cfg.maxOrder) || 3000;
   if (total > maxOrder) return { ok: false, error: "max", msg: "For orders above ₹" + maxOrder + " please call us on " + (cfg.phone || "7678490341") + "." };
   const pay = b.pay === "cash" ? "cash" : b.pay === "rzp" ? "rzp" : "upi", self = b.mode === "self";
   // owner's rule (6 Dec 2026): every order is paid first — no "pay at counter", so no food is wasted on no-shows
@@ -281,8 +295,8 @@ function placeOrder_(b) {
   const payTxt = pay === "cash" ? "Cash at counter" : pay === "rzp" ? "Online (not paid yet)" : "UPI (check app)";
   sh.appendRow([id, new Date(now), name, "'" + phone, mode, txt, total, "'" + String(b.utr || "").replace(/[^\w]/g, "").slice(0, 22), String(b.note || "").trim().slice(0, 120), pay === "rzp" ? "unpaid" : "new", now, "", "", "", prep, tok,
     JSON.stringify(lines.map(function (l) { return { id: l.id, n: l.n, vl: l.vl, p: l.p, q: l.q, note: l.note }; })), payTxt, rz ? rz.id : cf ? "cf:" + id : "",
-    dl ? dl.addr : "", dl ? dl.km : "", dl ? dl.fee : "", dl ? dl.loc : "", pack || "", payAmt, offers, "'" + code, "", when || ""]);
-  const out = { ok: true, id: id, t: tok, prep: prep, total: total, payAmt: payAmt, code: code, fee: dl ? dl.fee : 0, pack: pack, km: dl ? dl.km : 0 };
+    dl ? dl.addr : "", dl ? dl.km : "", dl ? dl.fee : "", dl ? dl.loc : "", pack || "", payAmt, offers, "'" + code, "", when || "", rew || ""]);
+  const out = { ok: true, id: id, t: tok, prep: prep, total: total, payAmt: payAmt, code: code, fee: dl ? dl.fee : 0, pack: pack, km: dl ? dl.km : 0, rew: rew };
   if (rz) out.rzp = { key: getVal_(ROW.rzpId), order_id: rz.id, amount: total * 100 };
   if (cf) out.cf = { sid: cf.payment_session_id, mode: cfSandbox_() ? "sandbox" : "production" };
   return out;
@@ -722,8 +736,8 @@ function meOrders_(b) {
   const from = Math.max(2, n - 3000), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues(), out = [];
   for (let i = rows.length - 1; i >= 0 && out.length < 40; i--) { const r = rows[i]; if (String(r[C.phone]).replace(/^'/, "") !== u.phone) continue; if (String(r[C.st]) === "unpaid" && Date.now() - (Number(r[C.stAt]) || 0) > 15 * 60000) continue;
     let items = []; try { items = JSON.parse(r[C.json] || "[]").map(function (l) { return { n: l.n, vl: l.vl, q: l.q, p: l.p }; }); } catch (e) { }
-    out.push({ id: String(r[C.id]), t: String(r[C.tok]), at: r[C.at] instanceof Date ? r[C.at].getTime() : Number(r[C.at]) || 0, total: Number(r[C.total]) || 0, st: String(r[C.st]), mode: /delivery/i.test(r[C.mode]) ? "delivery" : /rider/i.test(r[C.mode]) ? "rider" : "self", pay: /cash/i.test(r[C.pay]) ? "cash" : "rzp", fee: Number(r[C.fee]) || 0, pack: Number(r[C.pack]) || 0, addr: String(r[C.addr] || ""), when: Number(r[C.sched]) || 0, items: items }); }
-  return { ok: true, orders: out };
+    out.push({ id: String(r[C.id]), t: String(r[C.tok]), at: r[C.at] instanceof Date ? r[C.at].getTime() : Number(r[C.at]) || 0, total: Number(r[C.total]) || 0, st: String(r[C.st]), mode: /delivery/i.test(r[C.mode]) ? "delivery" : /rider/i.test(r[C.mode]) ? "rider" : "self", pay: /cash/i.test(r[C.pay]) ? "cash" : "rzp", fee: Number(r[C.fee]) || 0, pack: Number(r[C.pack]) || 0, addr: String(r[C.addr] || ""), when: Number(r[C.sched]) || 0, rew: Number(r[C.rew]) || 0, items: items }); }
+  return { ok: true, orders: out, reward: rewardInfo_(u.phone) };
 }
 function logout_(b) { const u = sessUser_(b.tok); if (!u) return { ok: true }; const h = sha256hex_("sess:" + String(b.tok)); accSheet_().getRange(u.r, A.sess + 1).setValue(u.sess.split(",").filter(function (x) { return x && x !== h; }).join(",")); CacheService.getScriptCache().remove("sess_" + h); return { ok: true }; }
 // "Delete my account" (privacy law): name, email, addresses and logins are wiped; past orders stay for tax records

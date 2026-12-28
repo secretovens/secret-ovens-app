@@ -428,6 +428,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 .sgbar .sgh button{background:var(--card2);border:0;width:30px;height:30px;border-radius:50%;font-size:16px;color:var(--mute)}
 .sgr{display:flex;gap:10px;overflow-x:auto;padding:2px 14px;scrollbar-width:none}.sgr::-webkit-scrollbar{display:none}
 .sgi{flex:0 0 132px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.sgi .ph.emo{font-size:40px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.12))}
 .sgi img,.sgi .ph{width:100%;height:84px;object-fit:cover;background:var(--card2);display:grid;place-items:center;font-size:28px}
 .sgi div{padding:7px 9px 9px;display:flex;flex-direction:column;gap:6px;flex:1}.sgi b{font-size:12.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:31px}
 .sgi .sgf{display:flex;align-items:center;justify-content:space-between;flex-direction:row;padding:0}.sgi .sgf span{font-weight:800;font-size:13px}
@@ -442,6 +443,11 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:50;background:#121A16;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.3)}
 @media(prefers-reduced-motion:reduce){.spin,.tick,.trackBar .dot,.trackBar.live,.rider.go,.myo.live,.oc.live,.chip.run::before{animation:none}.bar button{transition:none}}
 
+.bill.rw{color:#B4570A;font-weight:800}
+.rwnote{margin-top:10px;padding:9px 12px;border-radius:12px;background:#FFF4E2;color:#8A4B00;font-size:13px;font-weight:700}
+.ac-rw{display:flex;gap:12px;align-items:center;padding:14px;margin:0 0 10px;border-radius:16px;background:linear-gradient(120deg,#FFF4E2,#FFE7C2);color:#5B3200}
+.ac-rw>i{font-style:normal;font-size:26px}.ac-rw span{flex:1;display:flex;flex-direction:column;gap:2px}.ac-rw small{font-size:12.5px;opacity:.8}
+.rwbar{display:block;height:6px;border-radius:9px;background:rgba(91,50,0,.12);margin-top:6px;overflow:hidden}.rwbar u{display:block;height:100%;background:linear-gradient(90deg,#F2A93B,#E07B0F);border-radius:9px}
 /* ===== Design system v2 — premium pure-veg ===== */
 :root{--bg:#FAF7F1;--card2:#F7F4EE;--ink:#16201B;--mute:#67706A;--line:#ECE6DA;--ok:#17804C;--saf:#EE8A1F;--saf2:#D9700B;--soft:#EEF6F0;--serif:'Fraunces',Georgia,serif;--r:20px;--sh:0 1px 2px rgba(22,32,27,.04),0 10px 30px -8px rgba(22,32,27,.12)}
 body{letter-spacing:-.1px}
@@ -467,6 +473,38 @@ body{letter-spacing:-.1px}
 .card{border-radius:20px;box-shadow:var(--sh);border:1px solid rgba(236,230,218,.7)}
 .best{color:#8A4B00;background:#FFF1DC;border-color:#F7D3A0}
 .sbox{box-shadow:0 1px 2px rgba(22,32,27,.04),0 8px 22px -10px rgba(22,32,27,.18)}
+/* ---- compact pass (owner 29 Dec): smaller type, tighter spacing, facts on one line ---- */
+body{font-size:15px}
+.hero{padding-bottom:42px}
+.hl{padding-top:16px}
+.hl h1{font-size:clamp(27px,7.2vw,36px)}
+.hl p{font-size:13.5px;margin-top:6px}
+.offer:not(label){margin-top:12px;padding:9px 12px;gap:10px}.offer .oi{width:28px;height:28px;font-size:14px}
+.offer span{font-size:11.5px}.offer b{font-size:13px}
+.meta{flex-wrap:nowrap;gap:5px;margin-top:10px;font-size:11px;overflow:hidden}
+.meta>span{padding:4px 8px;gap:4px;flex:none}.meta>span:last-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mode button{font-size:12.5px;padding:8px 3px 7px;gap:3px}.mode button small{font-size:10.5px}
+.mode button .mi{width:30px;height:30px}.mode button .mi svg{width:18px;height:18px}
+.modeNote{font-size:11.5px;margin-top:8px}
+.installBar{padding:7px 9px}.installBar span{font-size:12px}.installBar span b{font-size:14px}.installBar em{font-size:12.5px;padding:8px 12px}
+.sh h2{font-size:19px}.cath h2{font-size:20px}.cath img{width:40px;height:40px}.cath small{font-size:12px}
+section.cat{padding-top:18px}
+.dish{padding:14px 0;gap:12px}
+.dn{font-size:15px;margin:5px 0 3px}
+.dp{font-size:14px}.dp small{font-size:12px}
+.dish .ds,.dish .dsub{font-size:12.5px}
+.pic{width:112px;height:104px}
+.add{height:34px;font-size:13.5px}
+.rail button{font-size:13px;padding:7px 12px;min-height:36px}
+.sbox input{font-size:15px;min-height:44px}
+.card{padding:14px}.card h5{font-size:14px}
+.li .x{font-size:14px}.bill{font-size:13.5px;padding:4px 0}.bill.t{font-size:16.5px}
+.cta{min-height:50px;font-size:15px}
+.in{min-height:48px;font-size:15px}
+.ph2 h4{font-size:16px}
+.ac-r{padding:13px 12px}.ac-r span b{font-size:14px}.ac-r span small{font-size:12px}.ac-r i{width:34px;height:34px;font-size:16px}
+.chip{font-size:11px}
+@media (max-width:379px){.brand{font-size:15.5px;letter-spacing:1px}.brand small{letter-spacing:1.2px;font-size:9.5px}}
 </style>
 </head>
 <body>
@@ -556,6 +594,9 @@ const rs = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
 const store = {get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }, del(k){ try{ localStorage.removeItem(k); }catch(e){} }};
 const isAndroid = /Android/i.test(navigator.userAgent), isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent), isPhone = isAndroid || isIOS;
 const photo = (n, fill) => { const k = String(n).toLowerCase(); const s = (fill && PH[k + '|' + String(fill).toLowerCase()]) || PH[k]; return s ? 'img/' + s + '.webp' : ''; };
+/* dishes we have no photo of yet: a clean illustrated tile (dish-type icon on a warm themed background) instead of an empty plate */
+const EMO = [[/cold drink|coke|pepsi|soda/,'🥤','#E8F1FF','#CFE0FA'],[/water/,'💧','#E6F6FB','#C8EAF4'],[/fries/,'🍟','#FFF3D6','#FFE2A3'],[/corn/,'🌽','#FFF6D8','#FBE6A0'],[/soup/,'🍲','#FFE9DE','#FFD0B8'],[/raita|curd|dahi/,'🥣','#F2F6EE','#DDEBD3'],[/roll|wrap/,'🌯','#FFF0DC','#F8DCB4'],[/parantha|paratha|naan|roti|kulcha/,'🫓','#FFF1DA','#F6DDB0'],[/rice|biryani|pulao/,'🍚','#F6F3EC','#E8E1D2'],[/mushroom/,'🍄','#F7EEE6','#EAD8C8'],[/chaap|tikka|tandoor/,'🍢','#FFE8DA','#FBCDB0'],[/momo/,'🥟','#FFF1E3','#F7DCC0'],[/noodle|chowmein/,'🍜','#FFF0DF','#F6D9B5'],[/sweet|jamun|halwa|kheer/,'🍮','#FFF1E0','#F6D7B0']];
+const emo = n => { const k = String(n).toLowerCase(); const e = EMO.find(x => x[0].test(k)) || [0, '🍛', '#FFEEDB', '#F7D6AE']; return `<span class="ph emo" style="background:radial-gradient(120% 90% at 30% 20%,${e[2]},${e[3]})" aria-hidden="true">${e[1]}</span>`; };
 const vm = '<span class="vm" aria-label="Pure veg"></span>';
 const icX = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const icBack = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -588,7 +629,7 @@ const DEF_CFG = {delivery:{on:false, baseKm:1, baseFee:20, perKm:8, maxKm:5, min
 let menu = null, cfg = Object.assign({}, DEF_CFG), live = false, isOpen = false, paused = false, loaded = false, netErr = false;
 let cart = store.get('so_cart2') || {}, mode = store.get('so_mode') || 'self', paidOk = false, payTry = 0, addr = store.get('so_addr') || {}, pinSet = !!(store.get('so_addr') || {}).lat, lmap = null, payM = null, rzpBusy = false, cust = store.get('so_cust') || {}, step = 1, q = '', opt = null, payId = null, placing = false, coErr = '';
 let PAIRS = store.get('so_pairs') || {};
-let ME = store.get('so_me') || null;            /* {tok, user:{phone,name,email,verified,addrs}} */
+let ME = store.get('so_me') || null, RW = store.get('so_rw') || null;   /* RW: {count,left,now,amt,every} — 10th-order reward, from the inbox */            /* {tok, user:{phone,name,email,verified,addrs}} */
 const LG = {step:'phone', phone:'', err:'', busy:false, len:4, until:0, t:null};
 const meName = () => (ME && ME.user && ME.user.name) || '';
 const first = n => String(n || '').trim().split(/\s+/)[0] || '';
@@ -644,7 +685,8 @@ function feeFor(km){ const D = DLV(), bk = Number(D.baseKm) || 2, bf = Number(D.
 function dlv(){ if (!pinSet || !addr.lat || !dlvOn()) return {set:false}; const km = roadKm(RLAT(), RLNG(), +addr.lat, +addr.lng), max = Number(DLV().maxKm) || 5; return {set:true, km, fee:feeFor(km), far:km > max, max}; }
 const feeNow = () => { if (mode !== 'delivery') return 0; const d = dlv(); return d.set && !d.far ? d.fee : 0; };
 const packNow = () => Math.max(0, Math.round(Number(DLV().pack) || 0));  /* owner (19 Dec, later): no packaging charge — 0 unless set in the billing app */
-const grand = () => subT() + feeNow() + packNow();
+const rewNow = () => ME && RW && RW.now ? Math.min(Number(RW.amt) || 50, subT()) : 0;
+const grand = () => subT() + feeNow() + packNow() - rewNow();
 /* direct UPI/QR: 11–49 paise added so every order has its own amount to find in Paytm (e.g. ₹296.37) */
 const paiseOf = id => 0;   // owner 21 Dec: no extra paise "match code" — customer pays the exact bill
 const manualPay = () => payM === 'upi' || payM === 'qr';
@@ -893,7 +935,7 @@ function billRows(){ const s = subT(), d = dlv(), D = DLV();
   const del = mode === 'delivery' ? (d.set && !d.far ? `<div class="bill"><span>Delivery fee · your home is ${d.km} km away</span><span>${rs(d.fee)}</span></div>` : `<div class="bill"><span>Delivery fee <small class="tiny">(set your location)</small></span><span>from ${rs(D.baseFee)}</span></div>`)
     : `<div class="bill fr"><span>${mode === 'rider' ? 'Delivery' : 'Takeaway'}</span><span>${mode === 'rider' ? 'Your rider' : 'FREE'}</span></div>`;
   const pk = packNow();
-  return `<div class="bill"><span>Item total <small class="tiny">· restaurant menu prices</small></span><span>${rs(s)}</span></div><div class="bill fr"><span>Platform fee</span><span>₹0</span></div>${pk ? `<div class="bill"><span>Packaging</span><span>${rs(pk)}</span></div>` : ''}${del}<div class="bill t"><span>To pay</span><span>${rs(grand())}</span></div>`; }
+  return `<div class="bill"><span>Item total <small class="tiny">· restaurant menu prices</small></span><span>${rs(s)}</span></div><div class="bill fr"><span>Platform fee</span><span>₹0</span></div>${pk ? `<div class="bill"><span>Packaging</span><span>${rs(pk)}</span></div>` : ''}${del}${rewNow() ? `<div class="bill rw"><span>🎁 10th order reward</span><span>−${rs(rewNow())}</span></div>` : ''}<div class="bill t"><span>To pay</span><span>${rs(grand())}</span></div>${ME && RW && !RW.now && RW.left ? `<div class="rwnote">🎁 ${RW.left} more order${RW.left > 1 ? 's' : ''} to unlock ₹${RW.amt} off</div>` : ''}`; }
 const SEARCHBOX = ph => `<div class="lsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input class="in" id="lq" type="search" maxlength="80" placeholder="${ph}" autocomplete="off" enterkeyhint="search"></div><div id="lres"></div>`;
 const MICO = {self:'<path d="M5 8h14l-1 12H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/>', rider:'<circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', delivery:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'};
 function modeLock(){ const t = {self:['Takeaway', 'You collect from SC-43, Shastri Nagar'], rider:['Your rider', 'You book Rapido / Uber / Ola / Porter after we confirm'], delivery:['Home delivery', 'Our delivery partner brings it to your door']}[mode];
@@ -1069,7 +1111,7 @@ async function place(){
     if (DEMO){ await new Promise(ok => setTimeout(ok, 900)); r = {ok:true, id:payId, t:'demo', prep:cartPrep(), total:body.total}; demoStart(body, r); }
     else r = await postJSON(API, body);
     if (r.ok && r.rzp){ const res = await rzpPay(r, body); if (!res.ok){ coErr = res.msg; placing = false; payId = null; renderCO(); return; } }
-    const mk = () => ({id:r.id, t:r.t, at:Date.now(), when:whenAt || 0, total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', forName:mode === 'delivery' && addr.forOther ? addr.forName : '', forPhone:mode === 'delivery' && addr.forOther ? addr.forPhone : '', name:cust.n, loc:mode === 'delivery' && addr.lat ? (+addr.lat).toFixed(6) + ',' + (+addr.lng).toFixed(6) : '', items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))});
+    const mk = () => ({id:r.id, t:r.t, rew:Number(r.rew) || 0, at:Date.now(), when:whenAt || 0, total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', forName:mode === 'delivery' && addr.forOther ? addr.forName : '', forPhone:mode === 'delivery' && addr.forOther ? addr.forPhone : '', name:cust.n, loc:mode === 'delivery' && addr.lat ? (+addr.lat).toFixed(6) + ',' + (+addr.lng).toFixed(6) : '', items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))});
     if (r.ok && r.cf){ const pd = mk(); store.set('so_pend', pd); const res = await cfPay(r);
       if (!res.ok){ coErr = res.msg; placing = false; payId = null; renderCO(); if (res.watch) cfWatch(pd); else store.del('so_pend'); return; }
       store.del('so_pend'); }
@@ -1087,7 +1129,7 @@ function finishOrder(a){ whenAt = 0;
   try{ if (ME && a.mode === 'delivery' && !addr.forOther && !addr.sid && cust.saveA !== false && (ME.user.addrs || []).length < 6 && addr.house && addr.area){ const used = (ME.user.addrs || []).map(x => x.lbl), lbl = !used.includes('Home') ? 'Home' : !used.includes('Work') ? 'Work' : 'Other';
     meSave({addrs:[...(ME.user.addrs || []), {lbl, house:addr.house, area:addr.area, landmark:addr.landmark || '', lat:addr.lat || '', lng:addr.lng || ''}]}).then(u => { const n = u.addrs[u.addrs.length - 1]; if (n){ addr.sid = n.id; store.set('so_addr', addr); } toast('💾 Address saved as ' + lbl); }).catch(() => {}); } }catch(e){}
   active = a; store.set('so_active', active); const hist = store.get('so_hist') || []; hist.unshift(Object.assign({}, a, {at:Date.now()})); store.set('so_hist', hist.filter((h, i, A) => A.findIndex(x => x.id === h.id) === i).slice(0, 20));
-  cart = {}; save(); payId = null; placing = false; step = 1; closeSheet('coSheet'); refresh(); openTrack();
+  cart = {}; save(); payId = null; placing = false; step = 1; if (RW){ RW = Object.assign({}, RW, {now:false}); store.set('so_rw', RW); } closeSheet('coSheet'); refresh(); openTrack(); setTimeout(syncMyOrders, 4000);
 }
 /* back from Cashfree's own payment page (?cfo=order no.) — confirm with the inbox, then show tracking */
 async function cfReturn(){
@@ -1165,7 +1207,7 @@ function openPast(h, o){
     <div class="card od-rs"><img src="${REST_IMG}" alt=""><div><b>Secret Ovens</b><small>${esc(cfg.address || REST.address)} · ${modeTxt(h.mode)}</small></div><a class="od-call" href="tel:+91${esc(ph)}" aria-label="Call the restaurant">📞</a></div>
     ${h.mode === 'delivery' && h.addr ? `<div class="card"><h5>📍 Delivered to</h5><p class="tiny" style="margin:0;font-size:14px">${esc(h.addr)}</p></div>` : ''}
     <div class="card"><h5>Your items</h5>${it.map(i => `<div class="od-li"><i class="vg"></i><span>${esc(i.q)} × ${esc(i.n)}${i.vl ? `<small>${esc(vlNice(i.vl))}</small>` : ''}</span><b>${i.p ? rs(i.p * i.q) : ''}</b></div>`).join('') || '<p class="tiny">Items not saved on this phone.</p>'}</div>
-    <div class="card"><h5>Bill summary</h5>${sub ? `<div class="bill"><span>Item total</span><span>${rs(sub)}</span></div>` : ''}${h.fee ? `<div class="bill"><span>Delivery fee</span><span>${rs(h.fee)}</span></div>` : ''}${h.pack ? `<div class="bill"><span>Packaging</span><span>${rs(h.pack)}</span></div>` : ''}${(() => { const adj = Math.round((h.total - sub - (h.fee || 0) - (h.pack || 0)) * 100) / 100; return sub && Math.abs(adj) >= 1 ? `<div class="bill"><span>${adj < 0 ? (h.disc ? '🎁 Loyalty discount' : 'Discount / adjustment') : 'Other charges'}</span><span>${adj < 0 ? '−' + rs(-adj) : rs(adj)}</span></div>` : ''; })()}<div class="bill t"><span>Grand total</span><span>${rs(h.total)}</span></div><p class="tiny" style="margin:8px 0 0">${payLine}</p></div>
+    <div class="card"><h5>Bill summary</h5>${sub ? `<div class="bill"><span>Item total</span><span>${rs(sub)}</span></div>` : ''}${h.fee ? `<div class="bill"><span>Delivery fee</span><span>${rs(h.fee)}</span></div>` : ''}${h.pack ? `<div class="bill"><span>Packaging</span><span>${rs(h.pack)}</span></div>` : ''}${(() => { const adj = Math.round((h.total - sub - (h.fee || 0) - (h.pack || 0)) * 100) / 100; return sub && Math.abs(adj) >= 1 ? `<div class="bill"><span>${adj < 0 ? (h.rew || h.disc ? '🎁 10th order reward' : 'Discount / adjustment') : 'Other charges'}</span><span>${adj < 0 ? '−' + rs(-adj) : rs(adj)}</span></div>` : ''; })()}<div class="bill t"><span>Grand total</span><span>${rs(h.total)}</span></div><p class="tiny" style="margin:8px 0 0">${payLine}</p></div>
     ${ok ? (isRated(h.id, o) ? `<div class="card" style="text-align:center"><b>Your rating</b><div style="font-size:24px;margin-top:4px">${'⭐'.repeat(ratedMap()[h.id] || (o && o.rated) || 0)}</div></div>` : `<div class="card" style="text-align:center"><b style="display:block">How was your food?</b><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-rate="${esc(h.id)}" aria-label="Rate">⭐</button>`).join('')}</div></div>`) : ''}
     <div class="card" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b style="display:block">Need help with this order?</b><small class="tiny">We're happy to help</small></div><a class="lbtn" style="text-decoration:none;padding:10px 14px;border-radius:12px;font-weight:800" href="tel:+91${esc(ph)}">📞 Call us</a></div>
     ${canAgain ? `<div class="od-bar"><button class="cta" id="hiAgain" data-id="${esc(h.id)}" style="width:100%">🔁 Reorder · same items</button></div>` : ''}
@@ -1243,7 +1285,7 @@ async function lgSave(){
 /* orders from the account (all phones) merged into My Orders */
 async function syncMyOrders(){
   if (!ME || DEMO || !API) return;
-  try{ const r = await postJSON(API, {a:'me_orders', tok:ME.tok}); if (r.error === 'login'){ ME = null; saveMe(); return; } if (!r.ok) return;
+  try{ const r = await postJSON(API, {a:'me_orders', tok:ME.tok}); if (r.error === 'login'){ ME = null; saveMe(); return; } if (!r.ok) return; if (r.reward){ RW = r.reward; store.set('so_rw', RW); try{ if ($('coSheet').classList.contains('on')) refresh(); }catch(e){} }
     const H = store.get('so_hist') || [], by = {}; H.forEach(h => by[h.id] = h);
     r.orders.forEach(o => { HSTAT[o.id] = o.st; by[o.id] = Object.assign({}, o, by[o.id] || {}, {items:(by[o.id] && by[o.id].items && by[o.id].items.length) ? by[o.id].items : o.items}); });
     store.set('so_hist', Object.values(by).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40)); againRail();
@@ -1262,6 +1304,7 @@ function drawAcct(){
     <div class="ac-h"><i class="big">${esc((first(u.name) || '?')[0].toUpperCase())}</i><div><b>${esc(u.name || 'Add your name')}</b><small>+91 ${esc(u.phone)}${u.verified ? '<span class="vf">✓ Verified</span>' : ''}</small>${u.email ? `<small>${esc(u.email)}</small>` : ''}</div><button id="acEdit">Edit</button></div>
     <div class="ac-l">
       <button class="ac-r" id="acOrders"><i>🧾</i><span><b>Your orders</b><small>${H.length ? H.length + ' order' + (H.length > 1 ? 's' : '') + ' · track, rate, reorder' : 'Track, rate and reorder'}</small></span></button>
+      ${RW ? `<div class="ac-rw"><i>🎁</i><span><b>${RW.now ? 'Your ₹' + RW.amt + ' reward is ready!' : RW.left + ' more order' + (RW.left > 1 ? 's' : '') + ' to ₹' + RW.amt + ' off'}</b><small>${RW.now ? 'Taken off your next order automatically' : '₹' + RW.amt + ' off on every ' + RW.every + 'th order'}</small><em class="rwbar"><u style="width:${RW.now ? 100 : Math.round((RW.every - RW.left) / RW.every * 100)}%"></u></em></span></div>` : ''}
       <button class="ac-r" id="acAddrs"><i>📍</i><span><b>Saved addresses</b><small>${A.length ? A.map(a => a.lbl).join(' · ') : 'Add Home, Work…'}</small></span></button>
       <button class="ac-r" id="acCards"><i>💳</i><span><b>Payments & saved cards</b><small>UPI · cards · net banking</small></span></button>
     </div>
@@ -1354,7 +1397,7 @@ function suggestFor(ids, max){
   return out;
 }
 function sgCard(it){ const pic = photo(it.n, fillOf(it.v[0][0])), p = Math.min(...it.v.map(v => v[1]));
-  return `<div class="sgi">${pic ? `<img src="${pic}" alt="" loading="lazy">` : '<span class="ph">🍽</span>'}<div><b>${esc(it.n)}</b><div class="sgf"><span>${it.v.length > 1 ? 'from ' : ''}${rs(p)}</span><button type="button" data-sgadd="${esc(it.id)}" aria-label="Add ${esc(it.n)}">ADD</button></div></div></div>`; }
+  return `<div class="sgi">${pic ? `<img src="${pic}" alt="" loading="lazy">` : emo(it.n)}<div><b>${esc(it.n)}</b><div class="sgf"><span>${it.v.length > 1 ? 'from ' : ''}${rs(p)}</span><button type="button" data-sgadd="${esc(it.id)}" aria-label="Add ${esc(it.n)}">ADD</button></div></div></div>`; }
 let sgT = null;
 function showSuggest(id){
   const it = I.find(i => i.id === id), S = suggestFor([id], 6), el = $('sgBar'); if (!el || !it || S.length < 2 || document.querySelector('.sheet.on')){ hideSuggest(); return; }

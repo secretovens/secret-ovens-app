@@ -1,17 +1,17 @@
 {
- "version": "2.52",
- "notes": "Days off: set a weekly off (every week or alternate weeks) and holiday dates in Settings → Online orders. On those days the app takes no orders, and customers cannot schedule orders for them.",
- "files": {
-  "server.js": "f75d31d3aad8e2d728bdcb64e45798f1a2e3e6f7998b643fc9f04c6b5655e830",
-  "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
-  "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
-  "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
-  "uninstall.ps1": "b76c26986f6607e52af3acab71841b405c339fe947a1be9323a3bbb4cb55b421",
-  "SETUP-GUIDE.html": "bd3ffa1824e0adbdda22c11544f7b9430e2e2edba0478fc50f30e51de7b91893",
-  "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
-  "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
-  "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "e13c65a2a84a40468e4fff631ae78288e478e8905c9911502e513b3cc0722507",
-  "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
- }
+  "version": "2.53",
+  "notes": "\u20b950 reward on every 10th app order is shown on the order card and taken off the bill automatically.",
+  "files": {
+    "server.js": "cea05ecb2b97f91205d745f305df5f2617c00916a379d2802a1c4a85b8d5df06",
+    "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
+    "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
+    "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
+    "uninstall.ps1": "b76c26986f6607e52af3acab71841b405c339fe947a1be9323a3bbb4cb55b421",
+    "SETUP-GUIDE.html": "bd3ffa1824e0adbdda22c11544f7b9430e2e2edba0478fc50f30e51de7b91893",
+    "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
+    "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
+    "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
+    "public/index.html": "b45ed656d6754fdae054c648925ffaf64d973c2393d2db624ac4960a83d55a75",
+    "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
+  }
 }
