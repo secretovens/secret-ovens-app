@@ -297,7 +297,7 @@ function pos_(b) {
     privacySweep_(sh);
     return { ok: true, riders: ridersLive_(), rdone: rdone, rzp: !!gw_(), gw: gw_(), orders: out, cancels: cancels, expired: expired, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
   }
-  return { ok: true, orders: [], done: done, menuV: getVal_(ROW.mv), now: Date.now() };
+  return { ok: true, riders: ridersLive_(), rdone: [], rzp: !!gw_(), gw: gw_(), orders: [], cancels: [], expired: [], conflicts: [], done: done, menuV: getVal_(ROW.mv), now: Date.now() };
 }
 
 // ---------------- privacy: keep customer details only as long as needed (DPDP Act 2023) ----------------
