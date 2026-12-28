@@ -72,8 +72,14 @@ function cfg_() { try { return JSON.parse(getVal_(ROW.cfg) || "{}"); } catch (e)
 function hb_() { return Number(getVal_(ROW.hb)) || 0; }
 
 function istNow_() { return Utilities.formatDate(new Date(), "Asia/Kolkata", "HH:mm"); }
+// weekly off (every / alternate week) and holiday dates, set in the billing app (owner 28 Dec 2026)
+function offDay_(off, ymd){ off = off || {}; if ((off.dates || []).indexOf(ymd) >= 0) return true; const wd = Number(off.wd); if (!(wd >= 0 && wd <= 6)) return false;
+  const [y, m, d] = ymd.split('-').map(Number), t = Date.UTC(y, m - 1, d); if (new Date(t).getUTCDay() !== wd) return false; if (Number(off.every) !== 2 || !/^\d{4}-\d{2}-\d{2}$/.test(off.from || '')) return true;
+  const [fy, fm, fd] = off.from.split('-').map(Number), wk = Math.round((t - Date.UTC(fy, fm - 1, fd)) / 604800000); return wk % 2 === 0; }
+const ymdIST_ = t => Utilities.formatDate(new Date(t || Date.now()), "Asia/Kolkata", "yyyy-MM-dd");
 function openNow_(cfg) {
   if (cfg.paused) return false;
+  if (offDay_(cfg.off, ymdIST_())) return false;
   const o = cfg.open || "13:00", c = cfg.close || "22:45", n = istNow_();
   return o <= c ? (n >= o && n <= c) : (n >= o || n <= c);
 }
@@ -130,7 +136,7 @@ function handleGet_(e) {
   } catch (err) { return json_({ ok: false, error: String(err) }); }
 }
 function publicCfg_(c) {
-  return { fssai: String(c.fssai || ""), owner: String(c.owner || ""), allowManual: c.allowManual === true, maxOrder: Number(c.maxOrder) || 3000, payWait: Number(c.payWait) || 20, delivery: c.delivery || { on: false }, rlat: c.lat || "", rlng: c.lng || "", rzp: !!gw_(), gw: gw_(), cookRefund: cookPct_(c), cashMax: Number(c.cashMax) || 0, load: Number(c.load) || 0, upi: c.upi || "", payee: c.payee || "Secret Ovens", prep: c.prep || { def: 30, rules: [] }, open: c.open || "13:00", close: c.close || "22:45", phone: c.phone || "", address: c.address || "", maps: c.maps || "", lat: c.lat || "", lng: c.lng || "", review: c.review || "", insta: c.insta || "", minOrder: Number(c.minOrder) || 0, notice: c.notice || "" };
+  return { fssai: String(c.fssai || ""), owner: String(c.owner || ""), allowManual: c.allowManual === true, maxOrder: Number(c.maxOrder) || 3000, payWait: Number(c.payWait) || 20, delivery: c.delivery || { on: false }, rlat: c.lat || "", rlng: c.lng || "", rzp: !!gw_(), gw: gw_(), cookRefund: cookPct_(c), off: c.off || { wd: -1 }, cashMax: Number(c.cashMax) || 0, load: Number(c.load) || 0, upi: c.upi || "", payee: c.payee || "Secret Ovens", prep: c.prep || { def: 30, rules: [] }, open: c.open || "13:00", close: c.close || "22:45", phone: c.phone || "", address: c.address || "", maps: c.maps || "", lat: c.lat || "", lng: c.lng || "", review: c.review || "", insta: c.insta || "", minOrder: Number(c.minOrder) || 0, notice: c.notice || "" };
 }
 
 // ---------------- POST ----------------
@@ -218,6 +224,7 @@ function placeOrder_(b) {
     when = Math.round(Number(b.when));
     if (!isFinite(when) || when % 60000 !== 0 || when < Date.now() + 40 * 60000 || when > Date.now() + 36 * 3600000) return { ok: false, error: "when", msg: "Please pick a later time (at least 45 minutes from now, up to tomorrow)." };
     const hm = Utilities.formatDate(new Date(when), "Asia/Kolkata", "HH:mm"), o = String(cfg.open || "13:00"), c = String(cfg.close || "22:45");
+    if (offDay_(cfg.off, ymdIST_(when))) return { ok: false, error: "when", msg: "We are closed on that day. Please pick another day." };
     if (!(o <= c ? (hm >= o && hm <= c) : (hm >= o || hm <= c))) return { ok: false, error: "when", msg: "We are closed at that time. Please pick a time between " + o + " and " + c + "." };
   }
   const gw = gw_();

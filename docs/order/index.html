@@ -496,7 +496,11 @@ function ist(){ const p = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Kolka
 let whenAt = 0;
 const istHM = t => new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Kolkata', hour:'2-digit', minute:'2-digit', hour12:false}).format(new Date(t));
 const istDay = t => new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Kolkata', day:'2-digit', month:'2-digit'}).format(new Date(t));
-function inHoursAt(t){ const n = istHM(t), o = cfg.open || '13:00', c = cfg.close || '22:45'; return o <= c ? (n >= o && n <= c) : (n >= o || n <= c); }
+const ymdIST = t => new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Kolkata', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(t));
+function offDay(off, ymd){ off = off || {}; if ((off.dates || []).indexOf(ymd) >= 0) return true; const wd = Number(off.wd); if (!(wd >= 0 && wd <= 6)) return false;
+  const [y, m, d] = ymd.split('-').map(Number), t = Date.UTC(y, m - 1, d); if (new Date(t).getUTCDay() !== wd) return false; if (Number(off.every) !== 2 || !/^\d{4}-\d{2}-\d{2}$/.test(off.from || '')) return true;
+  const [fy, fm, fd] = off.from.split('-').map(Number), wk = Math.round((t - Date.UTC(fy, fm - 1, fd)) / 604800000); return wk % 2 === 0; }
+function inHoursAt(t){ if (offDay(cfg.off, ymdIST(t))) return false; const n = istHM(t), o = cfg.open || '13:00', c = cfg.close || '22:45'; return o <= c ? (n >= o && n <= c) : (n >= o || n <= c); }
 function slots(){ const lead = Math.max(45, (typeof cartPrep === 'function' ? cartPrep() : 20) + 30) * 60000, Q = 15 * 60000, start = Math.ceil((Date.now() + lead) / Q) * Q, end = Date.now() + 34 * 3600000, out = [];
   const today = istDay(Date.now()), tmr = istDay(Date.now() + 86400000);
   for (let t = start; t <= end && out.length < 140; t += Q){ const d = istDay(t); if (d !== today && d !== tmr) continue; if (inHoursAt(t)) out.push({t, day:d === today ? 'Today' : 'Tomorrow'}); }
@@ -552,7 +556,8 @@ function payMethods(){ const out = [];
   return out; }
 
 /* ================= shop status ================= */
-function withinHours(){ const n = ist().hm, o = cfg.open || '13:00', c = cfg.close || '22:45'; return o <= c ? (n >= o && n <= c) : (n >= o || n <= c); }
+function nextOpenTxt(){ for (let i = 1; i < 15; i++){ const t = Date.now() + i * 86400000; if (!offDay(cfg.off, ymdIST(t))) return (i === 1 ? 'tomorrow' : new Intl.DateTimeFormat('en-IN', {timeZone:'Asia/Kolkata', weekday:'long'}).format(new Date(t))) + ' ' + ampm(cfg.open).replace(':00', ''); } return 'soon'; }
+function withinHours(){ if (offDay(cfg.off, ymdIST(Date.now()))) return false; const n = ist().hm, o = cfg.open || '13:00', c = cfg.close || '22:45'; return o <= c ? (n >= o && n <= c) : (n >= o || n <= c); }
 /* ---------- home delivery: distance + charge (same formula as the order inbox, which re-checks it) ---------- */
 const RLAT = () => Number(cfg.rlat || cfg.lat) || (DEMO ? 28.6746 : 0), RLNG = () => Number(cfg.rlng || cfg.lng) || (DEMO ? 77.4448 : 0);
 const DLV = () => Object.assign({}, DEF_CFG.delivery, cfg.delivery || {});
@@ -706,8 +711,8 @@ function statusUI(){ modeUI(); if ($('fFssai')) $('fFssai').innerHTML = cfg.fssa
   else if (!loaded){ tx.textContent = 'Checking…'; }
   else if (netErr){ st.classList.add('closed'); tx.textContent = 'Offline'; notice = '<div class="notice warn"><span>📶</span><span><b>No internet connection.</b>Check your connection — the menu below may be old.</span></div>'; }
   else if (paused){ st.classList.add('busy'); tx.textContent = 'Very busy'; notice = `<div class="notice warn"><span>🔥</span><span><b>Our kitchen is full right now.</b>App orders are paused for a little while — please check back soon or call <a href="tel:+91${REST.phone}">${REST.phone}</a>.</span></div>`; }
-  else if (!isOpen){ st.classList.add('closed'); const inH = withinHours(); tx.textContent = inH ? 'Not taking orders' : 'Closed · opens ' + ampm(cfg.open).replace(':00', '');
-    notice = `<div class="notice warn"><span>🕰</span><span><b>${inH ? 'We are not taking app orders right now.' : 'We are closed right now.'}</b>${inH ? 'Please call us on <a href="tel:+91' + REST.phone + '">' + REST.phone + '</a>.' : 'App orders open daily ' + ampm(cfg.open) + ' – ' + ampm(cfg.close) + '. Browse the menu meanwhile.'}</span></div>`; }
+  else if (!isOpen){ st.classList.add('closed'); const inH = withinHours(); const offT = offDay(cfg.off, ymdIST(Date.now())); tx.textContent = offT ? 'Closed today · opens ' + nextOpenTxt() : inH ? 'Not taking orders' : 'Closed · opens ' + ampm(cfg.open).replace(':00', '');
+    notice = `<div class="notice warn"><span>🕰</span><span><b>${offT ? 'Today is our day off. We open ' + nextOpenTxt() + '.' : inH ? 'We are not taking app orders right now.' : 'We are closed right now.'}</b>${inH ? 'Please call us on <a href="tel:+91' + REST.phone + '">' + REST.phone + '</a>.' : 'App orders open daily ' + ampm(cfg.open) + ' – ' + ampm(cfg.close) + '. Browse the menu meanwhile.'}</span></div>`; }
   else if (!canOrder()){ st.classList.add('closed'); tx.textContent = 'Online payment coming soon'; notice = `<div class="notice info"><span>💳</span><span><b>Online payment is being set up.</b>Browse the menu — until then, order on WhatsApp or call <a href="tel:+91${REST.phone}">${REST.phone}</a>.</span></div>`; }
   else tx.textContent = 'Open now';
   if (cfg.notice && !notice) notice = `<div class="notice info"><span>✨</span><span>${esc(cfg.notice)}</span></div>`;

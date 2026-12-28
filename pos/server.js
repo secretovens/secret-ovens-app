@@ -493,7 +493,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.51';
+const APP_VERSION = '2.52';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -613,7 +613,7 @@ function webCfg() {
   const s = (db && db.data.settings) || {};
   /* kitchen load = orders whose food is still being cooked (makes the ready time longer when busy) */
   const load = ((db && db.data.orders) || []).filter(o => (o.status === 'open' || (o.status === 'paid' && !o.handedAt && Date.now() - (o.paidAt || 0) < 3 * 3600000)) && o.lines.some(l => l.sentAt && !l.servedAt)).length;
-  return { load, fssai: s.fssai || '', owner: web.owner || '', allowManual: web.allowManual === true, cookRefund: web.cookRefund == null ? 50 : web.cookRefund, delivery: Object.assign({ on: false }, web.delivery || {}), cashMax: Number(web.cashMax) || 0, upi: web.upi, payee: web.payee || s.name || 'Secret Ovens', prep: web.prep, open: web.open, close: web.close, paused: !!web.paused, maps: web.maps, lat: web.lat, lng: web.lng, minOrder: Number(web.minOrder) || 0, notice: web.notice || '', block: web.block || [], maxOrder: Number(web.maxOrder) || 3000, payWait: Number(web.payWait) || 20,
+  return { load, fssai: s.fssai || '', owner: web.owner || '', allowManual: web.allowManual === true, cookRefund: web.cookRefund == null ? 50 : web.cookRefund, delivery: Object.assign({ on: false }, web.delivery || {}), cashMax: Number(web.cashMax) || 0, upi: web.upi, payee: web.payee || s.name || 'Secret Ovens', prep: web.prep, open: web.open, close: web.close, off: web.off || { wd: -1 }, paused: !!web.paused, maps: web.maps, lat: web.lat, lng: web.lng, minOrder: Number(web.minOrder) || 0, notice: web.notice || '', block: web.block || [], maxOrder: Number(web.maxOrder) || 3000, payWait: Number(web.payWait) || 20,
     riders: (web.riders || []).filter(r => r.on !== false).map(r => ({ id: r.id, name: r.name, phone: r.phone, pinH: r.pinH })), vapid: (web.riders || []).length ? vapidKeys().pub : '',
     phone: s.phone || '', address: s.address || '', review: s.reviewUrl || '', insta: s.insta || '' };
 }
@@ -977,6 +977,10 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req), x = b.cfg || {}, url = String(x.url || '').trim();
       if (url && !/^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) return send(res, 400, { error: 'The inbox link should look like https://script.google.com/macros/s/…/exec' });
       const rules = (Array.isArray(x.rules) ? x.rules : []).map(r => ({ m: String(r.m || '').trim().slice(0, 30), min: Math.min(180, Math.max(5, Math.round(Number(r.min) || 0))) })).filter(r => r.m).slice(0, 20);
+      const xo = x.off || {}, offDates = [...new Set(String(xo.dates || '').split(/[\s,]+/).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort().slice(-60);
+      web.off = { wd: [0, 1, 2, 3, 4, 5, 6].includes(Number(xo.wd)) ? Number(xo.wd) : -1, every: Number(xo.every) === 2 ? 2 : 1, from: /^\d{4}-\d{2}-\d{2}$/.test(xo.from || '') ? xo.from : '', dates: offDates };
+      if (web.off.every === 2 && web.off.wd >= 0 && !web.off.from) return send(res, 400, { error: 'For "alternate weeks", pick one date that is an off day.' });
+      if (web.off.from && new Date(web.off.from + 'T00:00:00Z').getUTCDay() !== web.off.wd && web.off.wd >= 0) return send(res, 400, { error: 'The off-day date must fall on the chosen weekday.' });
       Object.assign(web, { url, on: x.on !== false, upi: String(x.upi || '').trim().slice(0, 60), payee: String(x.payee || '').trim().slice(0, 40) || 'Secret Ovens',
         prep: { def: Math.min(180, Math.max(5, Math.round(Number(x.def) || 30))), rules, extra: Math.min(10, Math.max(0, Number(x.extra) || 0)), extraMax: Math.min(60, Math.max(0, Math.round(Number(x.extraMax) || 0))), busy: Math.min(20, Math.max(0, Math.round(Number(x.busy) || 0))), busyMax: Math.min(60, Math.max(0, Math.round(Number(x.busyMax) || 0))) }, cashMax: Math.max(0, Math.round(Number(x.cashMax) || 0)), open: hhmm(x.open) || web.open, close: hhmm(x.close) || web.close,
         delivery: { on: !!x.dOn, baseKm: Math.min(20, Math.max(0, Number(x.dBaseKm) || 0)), baseFee: Math.min(500, Math.max(0, Math.round(Number(x.dBaseFee) || 0))), perKm: Math.min(200, Math.max(0, Math.round(Number(x.dPerKm) || 0))), maxKm: Math.min(30, Math.max(1, Number(x.dMaxKm) || 5)), minOrder: Math.max(0, Math.round(Number(x.dMin) || 0)), minsPerKm: Math.min(15, Math.max(1, Number(x.dMinsKm) || 4)), pack: Math.min(100, Math.max(0, Math.round(Number(x.dPack) || 0))) },
