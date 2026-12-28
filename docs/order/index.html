@@ -505,26 +505,27 @@ section.cat{padding-top:18px}
 .ac-r{padding:13px 12px}.ac-r span b{font-size:14px}.ac-r span small{font-size:12px}.ac-r i{width:34px;height:34px;font-size:16px}
 .chip{font-size:11px}
 @media (max-width:379px){.brand{font-size:15.5px;letter-spacing:1px}.brand small{letter-spacing:1.2px;font-size:9.5px}}
-/* ---- why order direct (owner 29 Dec) ---- */
-.otk{display:flex;flex-wrap:wrap;gap:1px 10px;font-size:11.5px;color:#C8D7CE;line-height:1.5}.otk u{text-decoration:none;white-space:nowrap}
-.why{margin:18px 16px 4px;padding:20px 16px 16px;border-radius:24px;background:radial-gradient(120% 80% at 100% 0,#FFF3DC 0,rgba(255,243,220,0) 55%),#fff;border:1px solid #EFE3C8;box-shadow:var(--sh)}
-.why-k{margin:0;font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:#B4570A}
-.why h2{margin:6px 0 6px;font-family:var(--serif);font-size:23px;line-height:1.15;letter-spacing:-.4px;color:var(--ink)}
-.why h2 em{font-style:italic;color:var(--ok)}
-.why-s{margin:0 0 14px;font-size:13px;color:var(--mute);line-height:1.45}
-.vs{border-radius:16px;overflow:hidden;border:1px solid var(--line);font-size:12.5px}
-.vr{display:grid;grid-template-columns:1.05fr 1fr 1.1fr;align-items:center}
-.vr>span{padding:9px 8px;border-top:1px solid var(--line);line-height:1.3}
-.vr>span:first-child{font-weight:800;color:var(--ink)}
-.vr>span:nth-child(2){color:#8A8F8B;text-decoration:line-through;text-decoration-color:rgba(194,55,43,.45)}
-.vr>span.us{background:#EAF6EE;color:#0F5A35;font-weight:800;position:relative;padding-left:24px}
-.vr>span.us::before{content:"✓";position:absolute;left:8px;top:50%;transform:translateY(-50%);width:13px;height:13px;border-radius:50%;background:var(--ok);color:#fff;font-size:9px;display:grid;place-items:center}
-.vr.vh>span{border-top:0;font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--mute);text-decoration:none;padding-top:10px;padding-bottom:8px}
-.vr.vh>span.us{background:var(--em);color:var(--goldl);padding-left:8px}.vr.vh>span.us::before{display:none}
-.prom{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.prom>span{background:var(--card2);border-radius:14px;padding:10px 8px;font-size:11px;color:var(--mute);line-height:1.3;text-align:center}
-.prom i{display:block;font-style:normal;font-size:20px;margin-bottom:3px}.prom b{display:block;font-size:12.5px;color:var(--ink)}
-.why-f{margin:12px 0 0;font-size:12.5px;font-weight:700;color:#6B4A12;text-align:center}
+/* ---- why order here: visual, few words (owner 29 Dec) ---- */
+.hpills{position:relative;z-index:1;display:flex;gap:6px;margin-top:12px;flex-wrap:nowrap}
+.hpills span{flex:1 1 auto;white-space:nowrap;text-align:center;padding:8px 6px;border-radius:12px;background:rgba(240,212,138,.12);border:1px solid rgba(240,212,138,.3);color:#F3E3B5;font-size:11.5px;font-weight:700}
+.hpills b{color:#F6C35B;font-weight:900}
+.why{margin:18px 16px 4px;border-radius:24px;overflow:hidden;background:#fff;border:1px solid #EFE3C8;box-shadow:var(--sh)}
+.why-hd{position:relative;height:118px;display:grid;grid-template-columns:1fr 1fr 1fr}
+.why-hd img{width:100%;height:100%;object-fit:cover}
+.why-hd::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,45,34,.15),rgba(10,45,34,.85))}
+.why-hd h2{position:absolute;left:16px;bottom:12px;z-index:1;margin:0;font-family:var(--serif);font-size:24px;color:#fff;letter-spacing:-.3px}
+.wt{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 14px 4px}
+.wt span{background:var(--c);border-radius:18px;padding:14px 10px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.wt i{font-style:normal;font-size:30px;line-height:1;width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 14px -6px rgba(0,0,0,.25);margin-bottom:6px}
+.wt b{font-size:14.5px;color:var(--ink);font-weight:800}.wt small{font-size:11px;color:var(--mute);font-weight:600}
+.vs2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:10px 14px 0}
+.vs2>span{border-radius:14px;padding:9px 8px;text-align:center;font-size:11px;font-weight:700;color:var(--mute)}
+.vs2 b{display:block;font-size:14px;margin-top:1px}
+.vs2 .o{background:#F4F2EE}.vs2 .o b{color:#A33A2E;text-decoration:line-through;text-decoration-color:rgba(163,58,46,.5)}
+.vs2 .u{background:var(--em);color:#B9CDBF}.vs2 .u b{color:var(--goldl)}
+.vs2 .vsx{font:900 11px/1 var(--serif);color:#B4570A;width:30px;height:30px;border-radius:50%;background:#FFF1DC;display:grid;place-items:center}
+.wc{display:flex;justify-content:center;gap:5px;padding:12px 10px 14px;flex-wrap:nowrap}
+.wc span{white-space:nowrap;font-size:11.5px;font-weight:700;padding:6px 9px;border-radius:99px;background:var(--card2);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -535,8 +536,8 @@ section.cat{padding-top:18px}
 <div class="brand">SECRET OVENS<small>Good Food, Good Mood</small></div>
 <button type="button" class="myo" id="myOrders" aria-label="My orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>My Orders</span></button>
 </div>
-<div class="hl"><span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span><h1>Cravings? <em>Sorted.</em></h1><p>Straight from our kitchen to you. No middleman. No extra charges.</p></div>
-<div class="offer"><span class="oi">₹</span><span><b>Order here and save</b><span class="otk"><u>✓ No platform fee</u><u>✓ Same price as restaurant</u><u>✓ ₹50 off every 10th order</u></span></span></div>
+<div class="hl"><span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span><h1>Cravings? <em>Sorted.</em></h1><p>Fresh from our kitchen to you 🔥</p></div>
+<div class="hpills"><span>💸 <b>₹0</b> fees</span><span>🏷️ Restaurant price</span><span>🎁 <b>₹50</b> off</span></div>
 <div class="meta"><span><span class="vm"></span>Pure veg</span><span>🕐 <b id="hrs" style="font-weight:700">1 – 10:45 PM</b></span><span>📍 Shastri Nagar</span></div>
 </header>
 <div class="mode" role="tablist" aria-label="How you get your food">
@@ -553,19 +554,15 @@ section.cat{padding-top:18px}
 <button type="button" class="installBar hide" id="installBar"><img src="app-icon-192.png" alt=""><span><b>Install our app</b>Faster ordering · live tracking</span><em>Install</em></button>
 <div id="notice"></div>
 <section class="why" aria-labelledby="whyH">
-<p class="why-k">Why order here?</p>
-<h2 id="whyH">Same tasty food.<br><em>Lower price.</em></h2>
-<p class="why-s">Delivery apps add extra fees to your bill. Order here and pay only for your food.</p>
-<div class="vs" role="table" aria-label="Delivery apps compared with the Secret Ovens app">
-<div class="vr vh" role="row"><span role="columnheader"></span><span role="columnheader">Delivery apps</span><span role="columnheader" class="us">Our app</span></div>
-<div class="vr" role="row"><span role="rowheader">Platform fee</span><span>Extra fee on every order</span><span class="us">No extra fee</span></div>
-<div class="vr" role="row"><span role="rowheader">Menu price</span><span>Price can be higher</span><span class="us">Same as restaurant</span></div>
-<div class="vr" role="row"><span role="rowheader">Rewards</span><span>No reward</span><span class="us">₹50 off every 10th order</span></div>
-<div class="vr" role="row"><span role="rowheader">Need help?</span><span>Call centre</span><span class="us">Call the restaurant directly</span></div>
-<div class="vr" role="row"><span role="rowheader">Your money</span><span>Part goes to the app</span><span class="us">Goes to the restaurant</span></div>
+<div class="why-hd"><img src="img/panner-butter-masala.webp" alt="" loading="lazy"><img src="img/veg-tandoori-momos.webp" alt="" loading="lazy"><img src="img/malai-chaap.webp" alt="" loading="lazy"><h2 id="whyH">Why order here? 😋</h2></div>
+<div class="wt">
+<span style="--c:#E7F6EC"><i>💸</i><b>₹0 fees</b></span>
+<span style="--c:#FFF1DC"><i>🏷️</i><b>Restaurant price</b></span>
+<span style="--c:#FDE8EE"><i>🎁</i><b>₹50 off</b><small>every 10th order</small></span>
+<span style="--c:#E8F0FF"><i>📞</i><b>Direct to kitchen</b></span>
 </div>
-<div class="prom"><span><i>🌿</i><b>100% pure veg</b>Only veg food</span><span><i>🔥</i><b>Made fresh</b>Cooked after you order</span><span><i>⏰</i><b>Now or later</b>You choose the time</span></div>
-<p class="why-f">❤️ A local kitchen in Shastri Nagar. Thank you for ordering from us.</p>
+<div class="vs2"><span class="o">Other apps<b>+ fees 😕</b></span><span class="vsx">VS</span><span class="u">Our app<b>₹0 fees 😍</b></span></div>
+<div class="wc"><span>🌿 Pure veg</span><span>🔥 Made fresh</span><span>⏰ Order later</span></div>
 </section>
 <div class="sec"><div class="sh"><h2>What are you craving?</h2></div><div class="crave" id="crave"></div></div>
 <div class="sec" id="sigSec"><div class="sh"><h2>Signature specials</h2><span>Swipe for more</span></div><div class="sig" id="sig"></div></div>
