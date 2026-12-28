@@ -84,6 +84,9 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .trackBar .dot{width:10px;height:10px;border-radius:50%;background:#6EE7A6;box-shadow:0 0 0 5px rgba(110,231,166,.25);flex:none;animation:blink 1.6s infinite}
 @keyframes blink{50%{box-shadow:0 0 0 9px rgba(110,231,166,0)}}
 .trackBar span{flex:1;font-size:14px;line-height:1.3}.trackBar b{display:block;color:var(--goldl);font-size:15px}
+.trackBar.live{background:linear-gradient(135deg,#E07B2F,#C25E12);animation:mlive 1.6s ease-in-out infinite}.trackBar.live b{color:#fff}.trackBar.live .dot{background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.3)}
+.trackBar .lv{font-style:normal;font-size:10px;font-weight:900;letter-spacing:.6px;background:#fff;color:#C2372B;padding:2px 6px;border-radius:99px;margin-left:6px;vertical-align:2px}
+@media(max-width:379px){.myo{min-width:58px;padding:6px 6px 5px;font-size:11px}}
 /* mode */
 .mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:-30px 16px 0;position:relative;z-index:3;background:var(--card);border-radius:20px;padding:6px;box-shadow:0 2px 4px rgba(14,59,44,.06),0 16px 34px rgba(14,59,44,.16)}
 .mode button{border:1.5px solid transparent;background:none;border-radius:15px;padding:10px 4px 9px;font-weight:800;font-size:13.5px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1.15;text-align:center;min-height:86px;position:relative}
@@ -346,16 +349,24 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;font-weight:700
 .ist i{width:28px;height:28px;border-radius:50%;background:var(--em);color:var(--goldl);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;flex:none}
 .ist kbd{font:inherit;font-weight:800;background:var(--card2);border:1px solid var(--line);border-radius:7px;padding:1px 7px;white-space:nowrap}
 footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:center;line-height:1.7}
-.myo{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;border:1px solid rgba(240,212,138,.45);background:rgba(255,255,255,.08);color:var(--goldl);font-weight:800;font-size:12.5px;padding:7px 10px;border-radius:99px;white-space:nowrap}
-@media(max-width:379px){.myo .ml{display:none}}
-.myo b{background:var(--gold);color:#0E3B2C;border-radius:99px;min-width:18px;height:18px;display:grid;place-items:center;font-size:11px;padding:0 4px}
+.myo{margin-left:auto;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;border:1.5px solid rgba(240,212,138,.55);background:rgba(255,255,255,.08);color:var(--goldl);font-weight:800;font-size:11.5px;line-height:1.1;padding:6px 9px 5px;border-radius:14px;white-space:nowrap;position:relative}
+.myo svg{width:20px;height:20px}
+.myo.live{background:#E07B2F;border-color:#FFD29A;color:#fff;animation:mlive 1.6s ease-in-out infinite}
+.myo.live::after{content:"LIVE";position:absolute;top:-7px;right:-6px;background:#fff;color:#C2372B;font-size:9px;font-weight:900;letter-spacing:.5px;padding:2px 5px;border-radius:99px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+@keyframes mlive{50%{box-shadow:0 0 0 6px rgba(224,123,47,.35)}}
+.hsec{font-size:12px;font-weight:900;letter-spacing:1px;color:var(--mute);text-transform:uppercase;margin:18px 2px 4px}.hsec:first-child{margin-top:4px}
 .hrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:14px;border:1.5px solid var(--line);border-radius:16px;background:var(--card);margin-top:10px;color:inherit}
 .hrow i{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-style:normal;font-size:20px;flex:none;background:var(--card2)}
 .hrow span{flex:1;min-width:0}.hrow span b{display:block;font-size:15px}.hrow span small{display:block;color:var(--mute);font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hrow em{font-style:normal;font-size:12px;font-weight:800;padding:4px 9px;border-radius:99px;background:var(--card2);white-space:nowrap}
 .hrow em.ok{background:#E3F3EA;color:var(--ok)}.hrow em.bad{background:#FBE7E4;color:var(--err)}.hrow em.run{background:#FFF3DC;color:#8A5A00}
+.hrow.live{border:2px solid #E07B2F;background:linear-gradient(135deg,#FFF6EC,#FFFFFF);box-shadow:0 6px 18px rgba(224,123,47,.18);animation:glow 1.8s ease-in-out infinite}
+.hrow.live i{background:#E07B2F;color:#fff}.hrow.live em{background:#E07B2F;color:#fff;display:flex;align-items:center;gap:5px}
+.hrow.live em::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:ldot 1s infinite}
+@keyframes ldot{50%{opacity:.2}}
+.hrow .go{display:block;color:#C25E12;font-weight:800;font-size:12.5px;margin-top:3px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:50;background:#121A16;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.3)}
-@media(prefers-reduced-motion:reduce){.spin,.tick,.trackBar .dot,.rider.go{animation:none}.bar button{transition:none}}
+@media(prefers-reduced-motion:reduce){.spin,.tick,.trackBar .dot,.trackBar.live,.rider.go,.myo.live,.hrow.live,.hrow.live em::before{animation:none}.bar button{transition:none}}
 </style>
 </head>
 <body>
@@ -364,7 +375,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 <div class="top">
 <div class="logo"><img src="logo-bw.png" alt="Secret Ovens" width="40" height="40"></div>
 <div class="brand">SECRET OVENS<small>Good Food, Good Mood</small></div>
-<button type="button" class="myo" id="myOrders" aria-label="My orders">🧾<span class="ml">Orders</span></button>
+<button type="button" class="myo" id="myOrders" aria-label="My orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>My Orders</span></button>
 </div>
 <div class="hl"><span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span><h1>Cravings? <em>Sorted.</em></h1><p>North Indian, chaap, momos, Chinese &amp; more — made fresh, the way you love it.</p></div>
 <div class="offer"><span class="oi">₹</span><span><b>Online = Offline price</b>Same prices as our restaurant menu · no platform fee</span></div>
@@ -946,14 +957,21 @@ async function cfWatch(pd){
 /* ================= my orders (kept on this phone) ================= */
 const ST_TXT = {unpaid:['Payment pending', 'run'], new:['Placed', 'run'], accepted:['Cooking', 'run'], ready:['Ready', 'run'], out:['On the way', 'run'], done:['Completed', 'ok'], rejected:['Not accepted', 'bad'], cancelled:['Cancelled', 'bad'], expired:['Payment not received', 'bad']};
 const HSTAT = {};
-function myOrdersBtn(){ const b = $('myOrders'); if (!b) return; const n = (store.get('so_hist') || []).length; b.innerHTML = '🧾<span class="ml">Orders</span>' + (active ? '<b>1</b>' : ''); }
+const LIVE_ST = ['unpaid', 'new', 'accepted', 'ready', 'out'];
+const isLive = st => LIVE_ST.includes(st);
+function myOrdersBtn(){ const b = $('myOrders'); if (!b) return; const live = !!active && (!last || isLive(last.st)); b.classList.toggle('live', live); const tb = $('trackBar'); if (tb) tb.classList.toggle('live', live); b.setAttribute('aria-label', live ? 'My orders — 1 order running' : 'My orders'); }
 function drawHist(){
   const H = store.get('so_hist') || [], p = $('hiPanel');
-  const row = h => { const st = HSTAT[h.id], t = ST_TXT[st] || ['…', ''], d = new Date(h.at || Date.now());
+  const stOf = h => HSTAT[h.id] || (active && active.id === h.id && last ? last.st : null);
+  const STG = {unpaid:'💳 Confirming payment', new:'⏳ Waiting for the restaurant', accepted:'🍳 Cooking now', ready:'✅ Ready', out:'🛵 On the way'};
+  const row = h => { const st = stOf(h), live = isLive(st), t = ST_TXT[st] || ['…', ''], d = new Date(h.at || Date.now());
     const what = (h.items || []).map(i => i.q + ' × ' + i.n).join(', ') || 'Order';
-    return `<button type="button" class="hrow" data-hist="${esc(h.id)}"><i>${h.mode === 'delivery' ? '🛵' : h.mode === 'rider' ? '🏍' : '🛍'}</i><span><b>#${esc(h.id)} · ${rs(h.total)}</b><small>${esc(what)}</small><small>${d.toLocaleDateString('en-IN', {day:'numeric', month:'short', timeZone:'Asia/Kolkata'})} · ${clock(d)}</small></span><em class="${t[1]}">${t[0]}</em></button>`; };
-  p.innerHTML = `<div class="ph2"><button class="ic" data-close="hiSheet" aria-label="Close">${icX}</button><h4>My orders<small>On this phone · tap to track</small></h4></div><div class="pb">
-    ${H.length ? H.map(row).join('') : '<p class="empty">No orders yet.<br>Your orders will show here.</p>'}
+    return `<button type="button" class="hrow${live ? ' live' : ''}" data-hist="${esc(h.id)}"><i>${h.mode === 'delivery' ? '🛵' : h.mode === 'rider' ? '🏍' : '🛍'}</i><span><b>#${esc(h.id)} · ${rs(h.total)}</b><small>${esc(what)}</small><small>${d.toLocaleDateString('en-IN', {day:'numeric', month:'short', timeZone:'Asia/Kolkata'})} · ${clock(d)}</small>${live ? `<span class="go">${STG[st] || ''} · Track ›</span>` : ''}</span><em class="${live ? '' : t[1]}">${live ? 'LIVE' : t[0]}</em></button>`; };
+  const run = H.filter(h => isLive(stOf(h))), past = H.filter(h => !isLive(stOf(h)));
+  p.innerHTML = `<div class="ph2"><button class="ic" data-close="hiSheet" aria-label="Close">${icX}</button><h4>My Orders<small>Running and past orders on this phone</small></h4></div><div class="pb">
+    ${!H.length ? '<p class="empty">No orders yet.<br>Your orders will show here.</p>' : ''}
+    ${run.length ? `<div class="hsec">🔴 Running now</div>${run.map(row).join('')}` : ''}
+    ${past.length ? `<div class="hsec">Past orders</div>${past.map(row).join('')}` : ''}
     <p class="tiny" style="text-align:center;margin-top:16px">Need help with an order? <a href="tel:+91${esc(cfg.phone || REST.phone)}">📞 ${esc(cfg.phone || REST.phone)}</a></p></div>`;
 }
 async function openHist(){
@@ -1025,7 +1043,7 @@ function openTrack(){ if (!active) return; $('trSheet').classList.add('on'); doc
 function trackBar(){
   const b = $('trackBar'); myOrdersBtn(); if (!active){ b.classList.add('hide'); return; }
   b.classList.remove('hide'); const o = last || {st:'new'};
-  $('tbT').textContent = 'Order #' + active.id;
+  $('tbT').innerHTML = 'Order #' + esc(active.id) + ((!last || isLive(last.st)) ? '<i class="lv">LIVE</i>' : '');
   if (o.st === 'out' && active.mode === 'delivery'){ const e = etaOf(o); $('tbS').textContent = '🛵 On the way · ' + (e.min === 0 ? 'arriving now' : 'arriving in ' + e.min + ' min'); return; }
   $('tbS').textContent = o.st === 'expired' ? 'Payment not received — cancelled' : o.st === 'new' ? (active.pay === 'upi' || active.pay === 'qr' ? 'Checking your payment…' : 'Waiting for the restaurant to confirm') : o.st === 'accepted' ? (active.mode === 'delivery' ? 'Cooking · at your door ' + (o.ready ? '~' + clock(o.ready + travelMin(active.km || 0) * 60000) : 'soon') : 'Cooking · ready ' + (o.ready ? 'at ' + clock(o.ready) : 'soon')) : o.st === 'ready' ? (active.mode === 'delivery' ? 'Packed — leaving soon' : active.mode === 'rider' ? 'Ready! Send your rider' : 'Ready! Come and collect') : o.st === 'out' ? 'On the way to you 🛵' : o.st === 'done' ? (active.mode === 'delivery' ? 'Delivered · enjoy!' : 'Picked up · enjoy!') : o.st === 'rejected' ? 'Not accepted — tap for details' : o.st === 'cancelled' ? 'Cancelled — tap for details' : o.st === 'unpaid' ? (Date.now() - active.at < 10 * 60000 ? 'Confirming payment…' : 'Payment not completed') : '';
 }
