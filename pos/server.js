@@ -493,7 +493,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.48';
+const APP_VERSION = '2.49';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -671,12 +671,12 @@ async function webSync() {
       if (w.st === 'custcancel') continue;
       const late = w.st === 'accepted';
       const autoRef = /refunded online/i.test(c.reason || '');
-      Object.assign(w, { st: 'custcancel', refund: !/cash/i.test(c.pay || '') && !/not paid/i.test(c.pay || ''), refunded: autoRef, refundedAt: autoRef ? Date.now() : undefined, refundedBy: autoRef ? 'Razorpay (automatic)' : undefined, cancAt: Date.now(), late });
+      Object.assign(w, { st: 'custcancel', refund: !/cash/i.test(c.pay || '') && !/not paid/i.test(c.pay || ''), refunded: autoRef, refundedAt: autoRef ? Date.now() : undefined, refundedBy: autoRef ? ((webSt.gw === 'cf' ? 'Cashfree' : 'Razorpay') + ' (automatic)') : undefined, cancAt: Date.now(), late });
       if (webo.pushed[w.id]) delete webo.pushed[w.id];
       cancelled++;
       audit('system', 'app_cancel', 'App order ' + w.id + ' (' + w.name + ', ₹' + w.total + ') CANCELLED by the customer' + (late ? ' after it was accepted — stop cooking and cancel the bill' : '') + (w.refund ? ' — refund ₹' + w.total + ' to ' + w.phone : ''), true);
     }
-    webSt.rzp = !!r.rzp;
+    webSt.rzp = !!r.rzp; webSt.gw = r.gw || (r.rzp ? 'rzp' : '');
     /* v2.42 rider app: live positions, and orders the rider delivered himself (customer's code checked by the inbox) */
     if (Array.isArray(r.riders)) webSt.riders = r.riders;
     let rd = 0;
@@ -879,7 +879,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/web' && req.method === 'GET') {
       const now = Date.now();
       for (const w of webo.list) if (w.st === 'accepting' && now - (w.claimAt || 0) > 120000) w.st = 'new'; /* a device that claimed and then failed */
-      return send(res, 200, { riders: ridersView(), autoAssign: web.autoAssign === true, rzp: !!webSt.rzp, payWait: Number(web.payWait) || 20, on: !!(web.url && web.on), url: !!web.url, paused: !!web.paused, lastOk: webSt.lastOk, error: webSt.lastErr, pending: webPending(), refunds: webo.list.filter(w => w.st === 'custcancel' && w.refund && !w.refunded), recent: webo.list.filter(w => w.st !== 'new').slice(-15).reverse() });
+      return send(res, 200, { riders: ridersView(), autoAssign: web.autoAssign === true, rzp: !!webSt.rzp, gw: webSt.gw || '', payWait: Number(web.payWait) || 20, on: !!(web.url && web.on), url: !!web.url, paused: !!web.paused, lastOk: webSt.lastOk, error: webSt.lastErr, pending: webPending(), refunds: webo.list.filter(w => w.st === 'custcancel' && w.refund && !w.refunded), recent: webo.list.filter(w => w.st !== 'new').slice(-15).reverse() });
     }
     if (p === '/api/web/act' && req.method === 'POST') {
       const b = await body(req), w = webo.list.find(x => x.id === String(b.id || ''));

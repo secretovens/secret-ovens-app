@@ -480,7 +480,8 @@ const canOrder = () => (DEMO || (API && isOpen)) && (DEMO || !!cfg.rzp || manual
    Plain UPI/QR (customer says "I have paid") only if the owner switches it on in the billing app. */
 const manualOK = () => DEMO || (cfg.allowManual === true && !!UPI());
 function payMethods(){ const out = [];
-  if (cfg.rzp){ out.push(['rzp_upi', 'UPI', 'GPay · PhonePe · Paytm · BHIM', 'upi']); out.push(['rzp_card', 'Debit / credit card', 'Visa, Mastercard, RuPay · net banking', 'card']); }
+  if (cfg.rzp && cfg.gw === 'cf') out.push(['rzp_upi', 'Pay online', 'UPI · Cards · Net banking', 'upi']);
+  else if (cfg.rzp){ out.push(['rzp_upi', 'UPI', 'GPay · PhonePe · Paytm · BHIM', 'upi']); out.push(['rzp_card', 'Debit / credit card', 'Visa, Mastercard, RuPay · net banking', 'card']); }
   if (manualOK()){ out.push(['upi', cfg.rzp ? 'UPI (direct)' : 'UPI', 'GPay · PhonePe · Paytm · BHIM', 'upi']); if (UPI() || window.SO_PAY_QR) out.push(['qr', 'QR code', 'Scan or tap to pay', 'qr']); }
   return out; }
 
@@ -816,7 +817,7 @@ function renderCO(){
       ${isIOS ? '<p class="tiny" style="margin:10px 0 4px">On this iPhone, tap your UPI app to pay:</p>' + iosApps : ''}
       <p class="tiny" style="margin:10px 0 0;text-align:center">${isPhone ? 'Paying from another phone? Scan this QR and enter exactly ' + rs2(amt) + '.' : 'Scan with any UPI app on your phone and pay exactly ' + rs2(amt) + '.'}</p>${altPay(amt)}</div>`; }
   else if (payM === 'cash') detail = `<div class="card"><h5>💵 Pay when you collect</h5><p class="tiny" style="margin:0;font-size:14px">Pay <b>${rs(amt)}</b> at the counter in cash or UPI when you pick up. Please collect within 30 minutes of the ready time.</p><ol class="howpay"><li>We accept your order (usually within 2 minutes)</li><li>You see the ready time and we tell you when to leave</li><li>Say order no. <b>${payId}</b> at the counter, pay and collect</li></ol></div>`;
-  else if (payM) detail = `<div class="card"><h5>🔒 Secure payment · Razorpay</h5><p class="tiny" style="margin:0;font-size:14px">⚡ Confirmed instantly</p></div>`;
+  else if (payM) detail = `<div class="card"><h5>🔒 Secure payment · ${cfg.gw === 'cf' ? 'Cashfree' : 'Razorpay'}</h5><p class="tiny" style="margin:0;font-size:14px">⚡ Confirmed instantly</p></div>`;
   const manual = payM === 'upi' || payM === 'qr';
   if (manual) paidOk = payTry > 0 || payM === 'qr';
   const btn = manual ? (paidOk ? `<span>✔ I've paid · place order</span><span class="amt2">${rs(amt)}</span>` : `<span>Pay first ↑</span><span class="amt2">${rs(amt)}</span>`) : payM === 'cash' ? `<span>Place order · pay at counter</span><span class="amt2">${rs(amt)}</span>` : `<span>Pay ${rs(amt)} securely</span>`;
@@ -843,6 +844,17 @@ async function rzpPay(r, body){
     rp.on('payment.failed', () => {});
     rp.open();
   });
+}
+/* Cashfree checkout (UPI / card / net banking). Paid only when the inbox hears PAID from Cashfree's own server. */
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+async function cfPaid(id, t, tries){ for (let i = 0; i < tries; i++){ try{ const v = await postJSON(API, {a:'cf_verify', id, t}); if (v.paid) return true; }catch(e){} if (i < tries - 1) await sleep(2500); } return false; }
+async function cfPay(r){
+  try{ await loadScript('https://sdk.cashfree.com/js/v3/cashfree.js'); }catch(e){ return {ok:false, msg:'Payment page could not open. Check your internet and try again.'}; }
+  let res = {};
+  try{ res = await window.Cashfree({mode:r.cf.mode}).checkout({paymentSessionId:r.cf.sid, redirectTarget:'_modal'}) || {}; }catch(e){ res = {error:e}; }
+  if (res.redirect) return new Promise(() => {}); /* in-app browser: Cashfree opens its own page and brings the customer back here (?cfo=) */
+  if (await cfPaid(r.id, r.t, res.paymentDetails ? 5 : 2)) return {ok:true};
+  return {ok:false, msg:'Payment not completed. You can try again.'};
 }
 /* The link copies our Paytm QR exactly (same name and note) and only adds the amount — UPI apps trust that more than a link with a new name. */
 function upiLink(amt, id){ const base = String(window.SO_UPI_LINK || '').startsWith('upi://pay?') && window.SO_UPI_LINK.includes(UPI()) ? window.SO_UPI_LINK : 'upi://pay?pa=' + encodeURIComponent(UPI()) + '&pn=' + encodeURIComponent(cfg.payee || 'Secret Ovens');
@@ -876,7 +888,7 @@ async function place(){
   const pay = payM === 'cash' ? 'cash' : (payM === 'upi' || payM === 'qr') ? 'upi' : 'rzp';
 
   const dd = dlv(); if (mode === 'delivery' && (!dd.set || dd.far)){ placing = false; step = 2; renderCO(); return; }
-  const body = {a:'order', pay, id:payId, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:payNow(), offers:!!cust.offers,
+  const body = {a:'order', pay, id:payId, ret:location.origin + location.pathname, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:payNow(), offers:!!cust.offers,
     ...(mode === 'delivery' ? {lat:+(+addr.lat).toFixed(6), lng:+(+addr.lng).toFixed(6), addr:Object.assign({house:addr.house || '', area:addr.area || '', landmark:addr.landmark || ''}, addr.forOther ? {forName:addr.forName || '', forPhone:addr.forPhone || ''} : {})} : {}),
     items:L.map(l => ({id:l.it.id, n:l.it.n, vl:l.vl, q:l.q, note:l.note}))};
   try{
@@ -884,16 +896,30 @@ async function place(){
     if (DEMO){ await new Promise(ok => setTimeout(ok, 900)); r = {ok:true, id:payId, t:'demo', prep:cartPrep(), total:body.total}; demoStart(body, r); }
     else r = await postJSON(API, body);
     if (r.ok && r.rzp){ const res = await rzpPay(r, body); if (!res.ok){ coErr = res.msg; placing = false; payId = null; renderCO(); return; } }
+    const mk = () => ({id:r.id, t:r.t, at:Date.now(), total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', forName:mode === 'delivery' && addr.forOther ? addr.forName : '', forPhone:mode === 'delivery' && addr.forOther ? addr.forPhone : '', name:cust.n, loc:mode === 'delivery' && addr.lat ? (+addr.lat).toFixed(6) + ',' + (+addr.lng).toFixed(6) : '', items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))});
+    if (r.ok && r.cf){ store.set('so_pend', mk()); const res = await cfPay(r); if (!res.ok){ store.del('so_pend'); coErr = res.msg; placing = false; payId = null; renderCO(); return; } store.del('so_pend'); }
     if (!r.ok){
       coErr = r.msg || ({details:'Please check your name and mobile number.', empty:'Your cart is empty.', busy:'Please try again in a minute.', closed:'We are not taking orders right now.'})[r.error] || 'Could not place the order. Please try again.';
       if (r.error === 'price' || r.error === 'menu'){ await loadMenu(); step = 1; }
       if (['details', 'addr', 'loc', 'far', 'mode'].includes(r.error)){ step = 2; }
       placing = false; renderCO(); return;
     }
-    active = {id:r.id, t:r.t, at:Date.now(), total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', forName:mode === 'delivery' && addr.forOther ? addr.forName : '', forPhone:mode === 'delivery' && addr.forOther ? addr.forPhone : '', name:cust.n, loc:mode === 'delivery' && addr.lat ? (+addr.lat).toFixed(6) + ',' + (+addr.lng).toFixed(6) : '', items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))};
-    store.set('so_active', active); const hist = store.get('so_hist') || []; hist.unshift({id:r.id, t:r.t, at:Date.now(), total:r.total}); store.set('so_hist', hist.slice(0, 10));
-    cart = {}; save(); payId = null; placing = false; step = 1; closeSheet('coSheet'); refresh(); openTrack();
+    finishOrder(mk());
   }catch(e){ placing = false; coErr = 'No internet? Your order was not sent. Check your connection and press the button again — you will NOT be charged twice for pressing it.'; renderCO(); }
+}
+
+function finishOrder(a){
+  active = a; store.set('so_active', active); const hist = store.get('so_hist') || []; hist.unshift({id:a.id, t:a.t, at:Date.now(), total:a.total}); store.set('so_hist', hist.slice(0, 10));
+  cart = {}; save(); payId = null; placing = false; step = 1; closeSheet('coSheet'); refresh(); openTrack();
+}
+/* back from Cashfree's own payment page (?cfo=order no.) — confirm with the inbox, then show tracking */
+async function cfReturn(){
+  const m = location.search.match(/[?&]cfo=([A-Z0-9]+)/); if (!m || DEMO || !API) return;
+  try{ history.replaceState(null, '', location.pathname); }catch(e){}
+  const pd = store.get('so_pend'); if (!pd || pd.id !== m[1]) return;
+  toast('Confirming payment…');
+  if (await cfPaid(pd.id, pd.t, 5)){ store.del('so_pend'); finishOrder(pd); }
+  else { store.del('so_pend'); toast('Payment not completed — your cart is still here'); }
 }
 
 /* ================= order tracking ================= */
@@ -1134,6 +1160,7 @@ index(); setMode(mode); renderAll(); statusUI(); trackBar();
 loadMenu(); setInterval(loadMenu, 60000);
 if (active){ poll(); }
 installUI();
+setTimeout(cfReturn, 800);
 if (/[?&]install=1/.test(location.search) && !standalone() && !DEMO) setTimeout(openInstall, 900); /* QR code on the table / poster opens this */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

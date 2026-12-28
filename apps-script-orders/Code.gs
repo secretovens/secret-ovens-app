@@ -42,9 +42,12 @@ function setupSheet_() {
     sh.getRange("A:A").setFontWeight("bold"); sh.setColumnWidth(1, 160); sh.setColumnWidth(2, 420);
   }
   if (!sh.getRange(6, 1).getValue()) sh.getRange(6, 1, 2, 1).setValues([["Razorpay Key ID"], ["Razorpay Key Secret"]]);
+  if (!sh.getRange(8, 1).getValue()) sh.getRange(8, 1, 2, 1).setValues([["Cashfree App ID"], ["Cashfree Secret Key"]]);
   return sh;
 }
-const ROW = { key: 1, hb: 2, menu: 3, cfg: 4, mv: 5, rzpId: 6, rzpSecret: 7 };
+const ROW = { key: 1, hb: 2, menu: 3, cfg: 4, mv: 5, rzpId: 6, rzpSecret: 7, cfId: 8, cfSecret: 9 };
+// which online payment gateway is set up: Cashfree first, else Razorpay, else none
+function gw_() { if (getVal_(ROW.cfId) && getVal_(ROW.cfSecret)) return "cf"; if (getVal_(ROW.rzpId) && getVal_(ROW.rzpSecret)) return "rzp"; return ""; }
 const CHUNK = 45000;
 function getVal_(r) {
   const cache = CacheService.getScriptCache(), c = cache.get("v" + r);
@@ -127,7 +130,7 @@ function handleGet_(e) {
   } catch (err) { return json_({ ok: false, error: String(err) }); }
 }
 function publicCfg_(c) {
-  return { fssai: String(c.fssai || ""), owner: String(c.owner || ""), allowManual: c.allowManual === true, maxOrder: Number(c.maxOrder) || 3000, payWait: Number(c.payWait) || 20, delivery: c.delivery || { on: false }, rlat: c.lat || "", rlng: c.lng || "", rzp: !!getVal_(ROW.rzpId) && !!getVal_(ROW.rzpSecret), cashMax: Number(c.cashMax) || 0, load: Number(c.load) || 0, upi: c.upi || "", payee: c.payee || "Secret Ovens", prep: c.prep || { def: 30, rules: [] }, open: c.open || "13:00", close: c.close || "22:45", phone: c.phone || "", address: c.address || "", maps: c.maps || "", lat: c.lat || "", lng: c.lng || "", review: c.review || "", insta: c.insta || "", minOrder: Number(c.minOrder) || 0, notice: c.notice || "" };
+  return { fssai: String(c.fssai || ""), owner: String(c.owner || ""), allowManual: c.allowManual === true, maxOrder: Number(c.maxOrder) || 3000, payWait: Number(c.payWait) || 20, delivery: c.delivery || { on: false }, rlat: c.lat || "", rlng: c.lng || "", rzp: !!gw_(), gw: gw_(), cashMax: Number(c.cashMax) || 0, load: Number(c.load) || 0, upi: c.upi || "", payee: c.payee || "Secret Ovens", prep: c.prep || { def: 30, rules: [] }, open: c.open || "13:00", close: c.close || "22:45", phone: c.phone || "", address: c.address || "", maps: c.maps || "", lat: c.lat || "", lng: c.lng || "", review: c.review || "", insta: c.insta || "", minOrder: Number(c.minOrder) || 0, notice: c.notice || "" };
 }
 
 // ---------------- POST ----------------
@@ -143,6 +146,7 @@ function handlePost_(e) {
     if (b.a === "order") return json_(placeOrder_(b));
     if (b.a === "pos") return json_(pos_(b));
     if (b.a === "rzp_verify") return json_(rzpVerify_(b));
+    if (b.a === "cf_verify") return json_(cfVerify_(b));
     if (b.a === "cancel") return json_(cancel_(b));
     if (b.a === "rlogin") return json_(riderLogin_(b));
     if (b.a === "rdone") return json_(riderDone_(b));
@@ -205,7 +209,8 @@ function placeOrder_(b) {
   // direct UPI: the 12-digit UPI reference (UTR) is required, and one UTR can be used only once
   const utr = String(b.utr || "").replace(/\D/g, "");
   // (owner, 6 Dec 2026: UTR is optional — the counter checks the UPI app before Accept)
-  if (pay === "rzp" && !(getVal_(ROW.rzpId) && getVal_(ROW.rzpSecret))) return { ok: false, error: "pay", msg: "Card payment is not available right now." };
+  const gw = gw_();
+  if (pay === "rzp" && !gw) return { ok: false, error: "pay", msg: "Card payment is not available right now." };
   // direct UPI/QR: the phone adds 11–49 paise so every order has its own amount to find in Paytm (₹296.37)
   const paise = pay === "upi" ? Math.round((Number(b.total) - total) * 100) : 0;
   if (paise < 0 || paise > 49 || (pay !== "upi" && paise !== 0)) return { ok: false, error: "price", total: total, msg: "Prices were updated. Please check your cart." };
@@ -229,16 +234,24 @@ function placeOrder_(b) {
   const txt = lines.map(function (l) { return l.q + " × " + l.n + (l.vl ? " (" + l.vl + ")" : "") + (l.note ? " [" + l.note + "]" : ""); }).join("\n");
   const mode = dl ? "Home delivery" : self ? "Takeaway (customer collects)" : "Customer's rider";
   let rz = null;
-  if (pay === "rzp") {
+  let cf = null;
+  if (pay === "rzp" && gw === "cf") {
+    // Cashfree: our order no. is also Cashfree's order id; the customer comes back to the app after paying
+    let ret = String(b.ret || "").split("?")[0].split("#")[0];
+    if (!/^https:\/\/[\w.-]+(\/[\w.\-]*)*\/?$/.test(ret) || ret.length > 180) ret = "https://secretovens.github.io/secret-ovens-app/order/";
+    cf = cfApi_("post", "/orders", { order_id: id, order_amount: total, order_currency: "INR", customer_details: { customer_id: "c" + phone, customer_phone: phone, customer_name: name.slice(0, 40) }, order_meta: { return_url: ret + "?cfo=" + id }, order_note: "Secret Ovens " + id });
+    if (!cf || !cf.payment_session_id) return { ok: false, error: "pay", msg: "Online payment could not start. Please try again." };
+  } else if (pay === "rzp") {
     rz = rzpApi_("post", "/orders", { amount: total * 100, currency: "INR", receipt: id, payment_capture: 1, notes: { order: id, name: name, phone: phone } });
     if (!rz || !rz.id) return { ok: false, error: "pay", msg: "Card payment could not start. Please try UPI." };
   }
   const payTxt = pay === "cash" ? "Cash at counter" : pay === "rzp" ? "Online (not paid yet)" : "UPI (check app)";
   sh.appendRow([id, new Date(now), name, "'" + phone, mode, txt, total, "'" + String(b.utr || "").replace(/[^\w]/g, "").slice(0, 22), String(b.note || "").trim().slice(0, 120), pay === "rzp" ? "unpaid" : "new", now, "", "", "", prep, tok,
-    JSON.stringify(lines.map(function (l) { return { id: l.id, n: l.n, vl: l.vl, p: l.p, q: l.q, note: l.note }; })), payTxt, rz ? rz.id : "",
+    JSON.stringify(lines.map(function (l) { return { id: l.id, n: l.n, vl: l.vl, p: l.p, q: l.q, note: l.note }; })), payTxt, rz ? rz.id : cf ? "cf:" + id : "",
     dl ? dl.addr : "", dl ? dl.km : "", dl ? dl.fee : "", dl ? dl.loc : "", pack || "", payAmt, offers, "'" + code]);
   const out = { ok: true, id: id, t: tok, prep: prep, total: total, payAmt: payAmt, code: code, fee: dl ? dl.fee : 0, pack: pack, km: dl ? dl.km : 0 };
   if (rz) out.rzp = { key: getVal_(ROW.rzpId), order_id: rz.id, amount: total * 100 };
+  if (cf) out.cf = { sid: cf.payment_session_id, mode: cfSandbox_() ? "sandbox" : "production" };
   return out;
 }
 
@@ -282,7 +295,7 @@ function pos_(b) {
     const expired = rows.filter(function (r) { return String(r[C.st]) === "expired" && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return String(r[C.id]); });
     const rdone = rows.filter(function (r) { return String(r[C.st]) === "done" && String(r[C.reason]).indexOf("Delivered by ") === 0 && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return { id: String(r[C.id]), by: String(r[C.reason]).slice(13), at: Number(r[C.stAt]) || Date.now() }; });
     privacySweep_(sh);
-    return { ok: true, riders: ridersLive_(), rdone: rdone, rzp: !!getVal_(ROW.rzpId) && !!getVal_(ROW.rzpSecret), orders: out, cancels: cancels, expired: expired, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
+    return { ok: true, riders: ridersLive_(), rdone: rdone, rzp: !!gw_(), gw: gw_(), orders: out, cancels: cancels, expired: expired, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
   }
   return { ok: true, orders: [], done: done, menuV: getVal_(ROW.mv), now: Date.now() };
 }
@@ -322,6 +335,7 @@ function rzpApi_(method, path, payload) {
 // automatic refund through Razorpay (online-paid orders only). Money goes back to the same UPI / card.
 function rzpRefund_(sh, r) {
   const row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0], payId = String(row[C.utr] || "").replace(/^'/, "");
+  if (String(row[C.rzp]).indexOf("cf:") === 0) return cfRefund_(row);
   if (String(row[C.pay] || "").indexOf("Paid online") !== 0 || payId.indexOf("pay_") !== 0 || /refunded online/i.test(String(row[C.reason] || ""))) return false;
   const res = rzpApi_("post", "/payments/" + encodeURIComponent(payId) + "/refund", { amount: Math.round(Number(row[C.total]) * 100), speed: "optimum", notes: { order: String(row[C.id]) } }) || {};
   return !!res.id;
@@ -350,11 +364,52 @@ function rzpVerify_(b) {
 // if the customer closed the page after paying, ask Razorpay directly
 function rzpCheck_(sh, r) {
   const oid = String(sh.getRange(r, C.rzp + 1).getValue() || ""); if (!oid) return false;
+  if (oid.indexOf("cf:") === 0) return cfCheck_(sh, r);
   const res = rzpApi_("get", "/orders/" + encodeURIComponent(oid) + "/payments");
   const paid = res && res.items ? res.items.filter(function (p) { return p.status === "captured" || p.status === "authorized"; })[0] : null;
   if (!paid) return false;
   markPaid_(sh, r, paid.id, paid.method);
   return true;
+}
+
+// ---------------- Cashfree (UPI, cards, net banking — checked with Cashfree's server) ----------------
+// Put your Cashfree App ID and Secret Key in the Setup tab (Cashfree Dashboard → Developers → API Keys).
+// Test keys (App ID starting with "TEST") talk to Cashfree's sandbox; live keys to the real gateway.
+function cfSandbox_() { return /^TEST/i.test(getVal_(ROW.cfId)); }
+function cfApi_(method, path, payload) {
+  const id = getVal_(ROW.cfId), sec = getVal_(ROW.cfSecret);
+  if (!id || !sec) return null;
+  const opt = { method: method, muteHttpExceptions: true, contentType: "application/json", headers: { "x-client-id": id, "x-client-secret": sec, "x-api-version": "2023-08-01" } };
+  if (payload) opt.payload = JSON.stringify(payload);
+  const res = UrlFetchApp.fetch((cfSandbox_() ? "https://sandbox.cashfree.com/pg" : "https://api.cashfree.com/pg") + path, opt);
+  try { return JSON.parse(res.getContentText()); } catch (e) { return null; }
+}
+// paid only if Cashfree itself says PAID for the full amount — the phone's word is never trusted
+function cfCheck_(sh, r) {
+  const row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0], oid = String(row[C.rzp]).slice(3);
+  if (!oid || String(row[C.st]) !== "unpaid") return false;
+  const o = cfApi_("get", "/orders/" + encodeURIComponent(oid));
+  if (!o || o.order_status !== "PAID" || Math.abs(Number(o.order_amount) - Number(row[C.total])) > 0.001) return false;
+  const ps = cfApi_("get", "/orders/" + encodeURIComponent(oid) + "/payments") || [];
+  const p = (Array.isArray(ps) ? ps : []).filter(function (x) { return x.payment_status === "SUCCESS"; })[0] || {};
+  const grp = String(p.payment_group || "");
+  markPaid_(sh, r, "cf_" + (p.cf_payment_id || oid), /upi/i.test(grp) ? "upi" : /card/i.test(grp) ? "card" : grp.replace(/_/g, " "));
+  return true;
+}
+function cfVerify_(b) {
+  const sh = ordSheet_(), r = findRow_(sh, String(b.id || ""));
+  if (!r) return { ok: false, error: "notfound" };
+  const row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0];
+  if (String(row[C.tok]) !== String(b.t || "")) return { ok: false, error: "notfound" };
+  if (String(row[C.st]) !== "unpaid") return { ok: true, already: true, paid: String(row[C.st]) !== "cancelled" };
+  return cfCheck_(sh, r) ? { ok: true, paid: true } : { ok: true, paid: false };
+}
+// automatic refund (restaurant declined / customer cancelled) — money goes back to the same UPI / card
+function cfRefund_(row) {
+  if (String(row[C.pay] || "").indexOf("Paid online") !== 0 || /refunded online/i.test(String(row[C.reason] || ""))) return false;
+  const oid = String(row[C.rzp]).slice(3);
+  const res = cfApi_("post", "/orders/" + encodeURIComponent(oid) + "/refunds", { refund_amount: Number(row[C.total]), refund_id: ("R" + oid).replace(/[^A-Za-z0-9]/g, "").slice(0, 40), refund_note: "Order " + oid + " refund", refund_speed: "STANDARD" }) || {};
+  return !!(res.cf_refund_id || res.refund_id);
 }
 
 // ---------------- customer cancels (only before the restaurant accepts) ----------------
