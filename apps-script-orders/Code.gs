@@ -130,7 +130,7 @@ function handleGet_(e) {
   } catch (err) { return json_({ ok: false, error: String(err) }); }
 }
 function publicCfg_(c) {
-  return { fssai: String(c.fssai || ""), owner: String(c.owner || ""), allowManual: c.allowManual === true, maxOrder: Number(c.maxOrder) || 3000, payWait: Number(c.payWait) || 20, delivery: c.delivery || { on: false }, rlat: c.lat || "", rlng: c.lng || "", rzp: !!gw_(), gw: gw_(), cashMax: Number(c.cashMax) || 0, load: Number(c.load) || 0, upi: c.upi || "", payee: c.payee || "Secret Ovens", prep: c.prep || { def: 30, rules: [] }, open: c.open || "13:00", close: c.close || "22:45", phone: c.phone || "", address: c.address || "", maps: c.maps || "", lat: c.lat || "", lng: c.lng || "", review: c.review || "", insta: c.insta || "", minOrder: Number(c.minOrder) || 0, notice: c.notice || "" };
+  return { fssai: String(c.fssai || ""), owner: String(c.owner || ""), allowManual: c.allowManual === true, maxOrder: Number(c.maxOrder) || 3000, payWait: Number(c.payWait) || 20, delivery: c.delivery || { on: false }, rlat: c.lat || "", rlng: c.lng || "", rzp: !!gw_(), gw: gw_(), cookRefund: cookPct_(c), cashMax: Number(c.cashMax) || 0, load: Number(c.load) || 0, upi: c.upi || "", payee: c.payee || "Secret Ovens", prep: c.prep || { def: 30, rules: [] }, open: c.open || "13:00", close: c.close || "22:45", phone: c.phone || "", address: c.address || "", maps: c.maps || "", lat: c.lat || "", lng: c.lng || "", review: c.review || "", insta: c.insta || "", minOrder: Number(c.minOrder) || 0, notice: c.notice || "" };
 }
 
 // ---------------- POST ----------------
@@ -335,11 +335,15 @@ function rzpApi_(method, path, payload) {
   try { return JSON.parse(res.getContentText()); } catch (e) { return null; }
 }
 // automatic refund through Razorpay (online-paid orders only). Money goes back to the same UPI / card.
-function rzpRefund_(sh, r) {
+// owner (28 Dec 2026): refund % when the customer cancels while the food is cooking (not yet ready) — like Zomato/Swiggy, but kinder
+function cookPct_(c) { const n = Number((c || {}).cookRefund); return isFinite(n) && String((c || {}).cookRefund) !== "" && (c || {}).cookRefund != null ? Math.min(100, Math.max(0, Math.round(n))) : 50; }
+function rzpRefund_(sh, r, amt) {
   const row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0], payId = String(row[C.utr] || "").replace(/^'/, "");
-  if (String(row[C.rzp]).indexOf("cf:") === 0) return cfRefund_(row);
+  if (amt === undefined) amt = Number(row[C.total]);
+  if (!(amt > 0)) return false;
+  if (String(row[C.rzp]).indexOf("cf:") === 0) return cfRefund_(row, amt);
   if (String(row[C.pay] || "").indexOf("Paid online") !== 0 || payId.indexOf("pay_") !== 0 || /refunded online/i.test(String(row[C.reason] || ""))) return false;
-  const res = rzpApi_("post", "/payments/" + encodeURIComponent(payId) + "/refund", { amount: Math.round(Number(row[C.total]) * 100), speed: "optimum", notes: { order: String(row[C.id]) } }) || {};
+  const res = rzpApi_("post", "/payments/" + encodeURIComponent(payId) + "/refund", { amount: Math.round(amt * 100), speed: "optimum", notes: { order: String(row[C.id]) } }) || {};
   return !!res.id;
 }
 function hex_(bytes) { return bytes.map(function (b) { return ("0" + (b & 255).toString(16)).slice(-2); }).join(""); }
@@ -407,10 +411,10 @@ function cfVerify_(b) {
   return cfCheck_(sh, r) ? { ok: true, paid: true } : { ok: true, paid: false };
 }
 // automatic refund (restaurant declined / customer cancelled) — money goes back to the same UPI / card
-function cfRefund_(row) {
+function cfRefund_(row, amt) {
   if (String(row[C.pay] || "").indexOf("Paid online") !== 0 || /refunded online/i.test(String(row[C.reason] || ""))) return false;
   const oid = String(row[C.rzp]).slice(3);
-  const res = cfApi_("post", "/orders/" + encodeURIComponent(oid) + "/refunds", { refund_amount: Number(row[C.total]), refund_id: ("R" + oid).replace(/[^A-Za-z0-9]/g, "").slice(0, 40), refund_note: "Order " + oid + " refund", refund_speed: "STANDARD" }) || {};
+  const res = cfApi_("post", "/orders/" + encodeURIComponent(oid) + "/refunds", { refund_amount: Math.round(Number(amt) * 100) / 100, refund_id: ("R" + oid).replace(/[^A-Za-z0-9]/g, "").slice(0, 40), refund_note: "Order " + oid + " refund", refund_speed: "STANDARD" }) || {};
   return !!(res.cf_refund_id || res.refund_id);
 }
 
@@ -423,11 +427,21 @@ function cancel_(b) {
   if (String(row[C.tok]) !== String(b.t || "")) return { ok: false, error: "notfound" };
   const st = String(row[C.st]);
   if (st === "cancelled") return { ok: true, already: true };
-  if (st !== "new" && st !== "unpaid") return { ok: false, error: "late", msg: "The kitchen has already started your order, so it can't be cancelled here. Please call us." };
+  // owner (28 Dec 2026): before accept → full refund; while cooking (accepted, not ready) → part refund; ready / out / done → no cancel
+  if (st !== "new" && st !== "unpaid" && st !== "accepted") return { ok: false, error: "late", msg: "Your food is ready, so the order can't be cancelled now. Please call us." };
+  const online = String(row[C.pay] || "").indexOf("Paid online") === 0;
+  if (st === "accepted") {
+    if (!online) return { ok: false, error: "late", msg: "The kitchen has already started your order. Please call us." };
+    const total = Number(row[C.total]) || 0, pct = cookPct_(cfg_()), amt = Math.round(total * pct) / 100;
+    if (b.pct !== undefined && Number(b.pct) !== pct) return { ok: false, error: "changed", pct: pct, amt: amt, msg: "The refund for cancelling now is ₹" + amt + " (" + pct + "%). Please confirm again." };
+    const auto2 = amt > 0 && rzpRefund_(sh, r, amt);
+    sh.getRange(r, C.st + 1, 1, 4).setValues([["cancelled", Date.now(), "", "Cancelled by customer while cooking — refund ₹" + amt + " of ₹" + total + " (" + pct + "%)" + (amt > 0 ? (auto2 ? " — refunded online ✓" : " — refund due") : "")]]);
+    return { ok: true, refund: amt > 0, auto: auto2, amt: amt, pct: pct };
+  }
   const paid = st === "new" && String(row[C.pay] || "").indexOf("Cash") < 0;
   const auto = paid && rzpRefund_(sh, r);   // paid online → refund starts at once, no one has to do it by hand
   sh.getRange(r, C.st + 1, 1, 4).setValues([["cancelled", Date.now(), "", paid ? (auto ? "Cancelled by customer — refunded online ✓" : "Cancelled by customer — refund due") : "Cancelled by customer"]]);
-  return { ok: true, refund: paid, auto: auto };
+  return { ok: true, refund: paid, auto: auto, amt: paid ? Number(row[C.total]) : 0, pct: 100 };
 }
 
 // ---------------- home delivery: distance and charge ----------------

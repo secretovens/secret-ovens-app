@@ -1,8 +1,8 @@
 {
- "version": "2.49",
- "notes": "Online payment through Cashfree (UPI, cards, net banking) — orders reach the counter only after Cashfree confirms the money; automatic refunds through Cashfree.",
+ "version": "2.50",
+ "notes": "Customer can cancel while the food is cooking (not ready yet) and gets a part refund (default 50%, change it in Settings → Online orders); billing app shows a red \"Cancelled while cooking — stop cooking\" card. Once Ready, no cancellation.",
  "files": {
-  "server.js": "7644ca94f9bbbcc1b51e57465a93b7ad17ead428aad98875ee4376bb31af8e49",
+  "server.js": "04f6ea014075ce1b6cc880494583ca8d36891cc13d74d19c6ab52b951fc96c5a",
   "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
   "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
   "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
   "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
   "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
   "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-  "public/index.html": "6f65b43fe6a2444248c5cbedf4bbb090ff66cf1268adba84d0f359ca139a0823",
+  "public/index.html": "9d39e6642d75ecc1063ee5947066ce7c54fe954dc14415ec48cbc51785cf793a",
   "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
  }
 }
