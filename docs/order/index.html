@@ -1135,7 +1135,7 @@ function openPast(h, o){
 /* ================= login (mobile + OTP once per phone) & my account — like Zomato / Swiggy ================= */
 function saveMe(){ if (ME) store.set('so_me', ME); else store.del('so_me'); myOrdersBtn(); }
 function useMe(){ if (!ME || !ME.user) return; cust.n = ME.user.name || cust.n; cust.p = ME.user.phone; store.set('so_cust', cust); }
-function openLogin(){ LG.step = 'phone'; LG.err = ''; LG.phone = (cust.p && /^[6-9]\d{9}$/.test(cust.p)) ? cust.p : ''; drawLogin(); $('lgSheet').classList.add('on'); document.body.style.overflow = 'hidden'; setTimeout(() => $('lgPh') && $('lgPh').focus(), 250); }
+function openLogin(){ if (!DEMO && API) fetch(API + '?a=ping&_=' + Date.now()).catch(() => {}); LG.step = 'phone'; LG.err = ''; LG.phone = (cust.p && /^[6-9]\d{9}$/.test(cust.p)) ? cust.p : ''; drawLogin(); $('lgSheet').classList.add('on'); document.body.style.overflow = 'hidden'; setTimeout(() => $('lgPh') && $('lgPh').focus(), 250); }
 function drawLogin(){
   const top = `<div class="lg-top"><img src="logo-bw.png" alt=""><h2>SECRET OVENS</h2><p>GOOD FOOD, GOOD MOOD</p></div>`;
   let b = '';
@@ -1145,10 +1145,10 @@ function drawLogin(){
     <button class="cta" id="lgGo" style="width:100%" ${LG.busy ? 'disabled' : ''}>${LG.busy ? 'Please wait…' : 'Continue'}</button>
     <p class="lg-tiny">We use your number only for order updates — never shared.<br>By continuing you agree to our <a href="terms.html" target="_blank">Terms</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</p>`;
   else if (LG.step === 'otp'){ const w = Math.max(0, Math.ceil((LG.until - Date.now()) / 1000));
-    b = `<h3>Enter OTP</h3><p class="sub">Sent by SMS to <b>+91 ${esc(LG.phone)}</b> · <button class="linkb" id="lgChange">Change</button></p>
+    b = `<h3>Enter OTP</h3><p class="sub">${LG.sending ? 'Sending SMS to' : 'Sent by SMS to'} <b>+91 ${esc(LG.phone)}</b> · <button class="linkb" id="lgChange">Change</button></p>
     <input id="lgOtp" class="otp-in" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="${LG.len}" placeholder="${'•'.repeat(LG.len)}" aria-label="OTP">
     <div class="lg-err" role="alert">${esc(LG.err)}</div>
-    <button class="cta" id="lgVerify" style="width:100%" ${LG.busy ? 'disabled' : ''}>${LG.busy ? 'Checking…' : 'Verify'}</button>
+    <button class="cta" id="lgVerify" style="width:100%" ${LG.busy || LG.sending ? 'disabled' : ''}>${LG.busy ? 'Checking…' : LG.sending ? 'Sending OTP…' : 'Verify'}</button>
     <p style="text-align:center;margin-top:12px">${w ? `<span class="tiny">Resend OTP in <b id="lgWait">${w}</b>s</span>` : '<button class="linkb" id="lgResend">Resend OTP</button>'}</p>`; }
   else b = `<h3>Welcome! 👋</h3><p class="sub">Tell us your name so the kitchen knows whose order it is</p>
     <label class="f" for="lgName">Your name</label><input class="in" id="lgName" maxlength="40" autocomplete="name" placeholder="Full name" value="${esc(meName() || cust.n || '')}">
@@ -1161,13 +1161,17 @@ async function lgStart(resend){
   const ph = resend ? LG.phone : String(($('lgPh') || {}).value || '').replace(/\D/g, '').slice(-10);
   if (!/^[6-9]\d{9}$/.test(ph)){ LG.err = 'Enter a valid 10-digit mobile number'; drawLogin(); return; }
   if (navigator.onLine === false){ LG.err = '📡 No internet. Please reconnect.'; drawLogin(); return; }
-  LG.phone = ph; LG.busy = true; LG.err = ''; drawLogin();
+  LG.phone = ph; LG.err = '';
+  /* show the OTP screen at once (like Zomato) — the SMS goes out in the background */
+  if (cfg.otp !== false){ LG.step = 'otp'; LG.sending = true; LG.until = Date.now() + 30000; drawLogin(); setTimeout(() => $('lgOtp') && $('lgOtp').focus(), 150); }
+  else { LG.busy = true; drawLogin(); }
   try{
     const r = DEMO ? {ok:true, otp:true, len:4, wait:30} : await postJSON(API, {a:'auth_start', phone:ph});
-    LG.busy = false; if (!r.ok){ LG.err = r.msg || 'Could not continue. Try again.'; drawLogin(); return; }
-    if (r.otp){ LG.step = 'otp'; LG.len = r.len || 4; LG.until = Date.now() + (r.wait || 30) * 1000; drawLogin(); setTimeout(() => $('lgOtp') && $('lgOtp').focus(), 200); if (DEMO) toast('Demo: use OTP 1234'); }
-    else await lgVerify('');
-  }catch(e){ LG.busy = false; LG.err = 'Network problem. Please try again.'; drawLogin(); }
+    LG.busy = false; LG.sending = false;
+    if (!r.ok){ LG.step = 'phone'; LG.err = r.msg || 'Could not continue. Try again.'; drawLogin(); return; }
+    if (r.otp){ cfg.otp = true; LG.step = 'otp'; LG.len = r.len || 4; LG.until = Date.now() + (r.wait || 30) * 1000; const v = ($('lgOtp') || {}).value || ''; drawLogin(); if ($('lgOtp')){ $('lgOtp').value = v; $('lgOtp').focus(); } if (DEMO) toast('Demo: use OTP 1234'); }
+    else { cfg.otp = false; await lgVerify(''); }
+  }catch(e){ LG.busy = false; LG.sending = false; LG.step = 'phone'; LG.err = 'Network problem. Please try again.'; drawLogin(); }
 }
 async function lgVerify(code){
   if (code !== '' && !new RegExp('^\\d{' + LG.len + '}$').test(code)){ LG.err = 'Enter the ' + LG.len + '-digit OTP'; drawLogin(); return; }
@@ -1528,7 +1532,7 @@ function demoState(){ if (last && last.st === 'cancelled') return last; if (!dem
 
 /* ================= events ================= */
 function setMode(m){ mode = m === 'delivery' && dlvOn() ? 'delivery' : m === 'rider' ? 'rider' : 'self'; modeUI(); store.set('so_mode', mode); document.querySelectorAll('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode)); refresh(); }
-document.addEventListener('input', e => { if (['ah', 'aa', 'al'].includes(e.target.id) && addr.sid){ addr.sid = ''; } if (e.target.id === 'lgPh' || e.target.id === 'lgOtp'){ e.target.value = e.target.value.replace(/\D/g, ''); if (e.target.id === 'lgOtp' && e.target.value.length === LG.len && !LG.busy) lgVerify(e.target.value); return; } if (e.target.id === 'lq'){ lsearch(e.target.value); return; } if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } const ER = {cn:'en', cp:'ep', ah:'eah', aa:'eaa', rn:'ern', rp:'erp'}[e.target.id]; if (ER && $(ER)) $(ER).textContent = ''; if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
+document.addEventListener('input', e => { if (['ah', 'aa', 'al'].includes(e.target.id) && addr.sid){ addr.sid = ''; } if (e.target.id === 'lgPh' || e.target.id === 'lgOtp'){ e.target.value = e.target.value.replace(/\D/g, ''); if (e.target.id === 'lgOtp' && e.target.value.length === LG.len && !LG.busy && !LG.sending) lgVerify(e.target.value); return; } if (e.target.id === 'lq'){ lsearch(e.target.value); return; } if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } const ER = {cn:'en', cp:'ep', ah:'eah', aa:'eaa', rn:'ern', rp:'erp'}[e.target.id]; if (ER && $(ER)) $(ER).textContent = ''; if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
 document.addEventListener('change', e => { if (e.target.id === 'wday'){ keep(); const S = slots().filter(x => x.day === e.target.value); if (S.length) whenAt = S[0].t; renderCO(); return; } if (e.target.id === 'wtime'){ whenAt = Number(e.target.value) || whenAt; keep(); renderCO(); return; } if (e.target.name === 'pay'){ payM = e.target.value; coErr = ''; paidOk = false; renderCO(); return; }
   if (e.target.id === 'paidOk'){ paidOk = e.target.checked; const pl = $('place'); if (pl) pl.disabled = !paidOk || placing; return; } if (opt && e.target.matches('.radio input')){ opt[e.target.name] = +e.target.value; drawOpt(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'lgPh'){ lgStart(false); return; } if (e.key === 'Enter' && e.target.id === 'lgOtp'){ lgVerify(e.target.value); return; } if (e.key === 'Enter' && e.target.id === 'lgName'){ lgSave(); return; } if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.card){ e.preventDefault(); trackFromHist(e.target.dataset.card); } });

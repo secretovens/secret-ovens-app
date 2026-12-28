@@ -118,6 +118,7 @@ function findRow_(sh, id) {
 function doGet(e) { return handleGet_(e); }
 function handleGet_(e) {
   const p = (e && e.parameter) || {};
+  if (p.a === "ping") return json_({ ok: true });   // wakes the script up before a login
   try {
     if (p.a === "menu") {
       const cfg = cfg_(), hb = hb_(), live = Date.now() - hb < LIVE_MS;
@@ -147,6 +148,13 @@ function handlePost_(e) {
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: "bad" }); }
   if (b.a === "rpick") { try { const rd = riderAuth_(b); if (!rd) return json_({ ok: false, error: "auth" }); PropertiesService.getScriptProperties().setProperty("rpk_" + String(b.id || "").slice(0, 20), String(Date.now())); return json_({ ok: true }); } catch (err) { return json_({ ok: false, error: String(err) }); } }
   if (b.a === "rsync") { try { return json_(riderSync_(b)); } catch (err) { return json_({ ok: false, error: String(err) }); } }
+  // login / account reads don't wait behind the billing app's sync (OTP was taking ~20 s)
+  try {
+    if (b.a === "auth_start") return json_(authStart_(b));
+    if (b.a === "auth_verify") return json_(authVerify_(b));
+    if (b.a === "me") return json_(me_(b));
+    if (b.a === "me_orders") return json_(meOrders_(b));
+  } catch (err) { return json_({ ok: false, error: "server", msg: "Something went wrong. Please try again." }); }
   const lock = LockService.getScriptLock();
   try { lock.waitLock(20000); } catch (err) { return json_({ ok: false, error: "busy" }); }
   try {
@@ -156,11 +164,7 @@ function handlePost_(e) {
     if (b.a === "cf_verify") return json_(cfVerify_(b));
     if (b.a === "cancel") return json_(cancel_(b));
     if (b.a === "rate") return json_(rate_(b));
-    if (b.a === "auth_start") return json_(authStart_(b));
-    if (b.a === "auth_verify") return json_(authVerify_(b));
-    if (b.a === "me") return json_(me_(b));
     if (b.a === "me_save") return json_(meSave_(b));
-    if (b.a === "me_orders") return json_(meOrders_(b));
     if (b.a === "logout") return json_(logout_(b));
     if (b.a === "me_delete") return json_(meDelete_(b));
     if (b.a === "rlogin") return json_(riderLogin_(b));
@@ -681,6 +685,8 @@ function authVerify_(b) {
     if (d.verificationStatus !== "VERIFICATION_COMPLETED") { o.tries++; c.put("otp_" + phone, JSON.stringify(o), 600); return { ok: false, error: "code", msg: Number(j.responseCode) === 705 ? "OTP expired. Tap Resend." : "Wrong OTP. Please check and try again." }; }
     c.remove("otp_" + phone); verified = true;
   }
+  const lk = LockService.getScriptLock(); try { lk.waitLock(20000); } catch (e) { return { ok: false, error: "busy", msg: "Please try again." }; }
+  try {
   const sh = accSheet_(); let r = accFind_(phone);
   if (!r) { sh.appendRow(["'" + phone, "", "", new Date(), new Date(), verified ? "Yes" : "No", "", "[]", ""]); r = sh.getLastRow(); }
   const u = accRow_(r);
@@ -690,6 +696,7 @@ function authVerify_(b) {
   if (u.st === "deleted") sh.getRange(r, A.st + 1).setValue("");
   u.ver = verified || u.ver; u.st = "";
   return { ok: true, tok: tok, user: pubUser_(u), isNew: !u.name };
+  } finally { lk.releaseLock(); }
 }
 function me_(b) { const u = sessUser_(b.tok); return u ? { ok: true, user: pubUser_(u) } : { ok: false, error: "login" }; }
 const cleanTxt_ = (t, n) => String(t || "").replace(/[\u0000-\u001f<>]/g, " ").replace(/^[=+\-@]+/, "").replace(/\s+/g, " ").trim().slice(0, n);
