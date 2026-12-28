@@ -440,7 +440,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 .tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}.tags button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:8px 12px;font-weight:700;font-size:13px}.tags button.on{background:var(--em);border-color:var(--em);color:#fff}
 .ratebtn{background:#FFF6DD;color:#8A5A00;border:1.5px solid #F0D48A}
 .od-bar{position:sticky;bottom:0;padding:12px 0 6px;background:linear-gradient(180deg,rgba(247,245,240,0),var(--bg) 30%)}
-.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:50;background:#121A16;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.3)}
+.toast{position:fixed;left:50%;bottom:auto;top:calc(12px + env(safe-area-inset-top));animation:tin .25s ease;transform:translateX(-50%);z-index:50;background:#121A16;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.3)}
 @media(prefers-reduced-motion:reduce){.spin,.tick,.trackBar .dot,.trackBar.live,.rider.go,.myo.live,.oc.live,.chip.run::before{animation:none}.bar button{transition:none}}
 
 .bill.rw{color:#B4570A;font-weight:800}
@@ -518,7 +518,7 @@ section.cat{padding-top:18px}
 .wt span{background:var(--c);border-radius:18px;padding:14px 10px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
 .wt i{font-style:normal;font-size:30px;line-height:1;width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 14px -6px rgba(0,0,0,.25);margin-bottom:6px}
 .wt b{font-size:14.5px;color:var(--ink);font-weight:800}.wt small{font-size:11px;color:var(--mute);font-weight:600}
-.vs2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:10px 14px 0}
+.vs2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:4px 14px 14px}
 .vs2>span{border-radius:14px;padding:9px 8px;text-align:center;font-size:11px;font-weight:700;color:var(--mute)}
 .vs2 b{display:block;font-size:14px;margin-top:1px}
 .vs2 .o{background:#F4F2EE}.vs2 .o b{color:#A33A2E;text-decoration:line-through;text-decoration-color:rgba(163,58,46,.5)}
@@ -526,6 +526,7 @@ section.cat{padding-top:18px}
 .vs2 .vsx{font:900 11px/1 var(--serif);color:#B4570A;width:30px;height:30px;border-radius:50%;background:#FFF1DC;display:grid;place-items:center}
 .wc{display:flex;justify-content:center;gap:5px;padding:12px 10px 14px;flex-wrap:nowrap}
 .wc span{white-space:nowrap;font-size:11.5px;font-weight:700;padding:6px 9px;border-radius:99px;background:var(--card2);color:var(--ink)}
+@keyframes tin{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
 </style>
 </head>
 <body>
@@ -537,7 +538,7 @@ section.cat{padding-top:18px}
 <button type="button" class="myo" id="myOrders" aria-label="My orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>My Orders</span></button>
 </div>
 <div class="hl"><span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span><h1>Cravings? <em>Sorted.</em></h1><p>Fresh from our kitchen to you 🔥</p></div>
-<div class="hpills"><span>💸 <b>₹0</b> fees</span><span>🏷️ Restaurant price</span><span>🎁 <b>₹50</b> off</span></div>
+
 <div class="meta"><span><span class="vm"></span>Pure veg</span><span>🕐 <b id="hrs" style="font-weight:700">1 – 10:45 PM</b></span><span>📍 Shastri Nagar</span></div>
 </header>
 <div class="mode" role="tablist" aria-label="How you get your food">
@@ -556,13 +557,12 @@ section.cat{padding-top:18px}
 <section class="why" aria-labelledby="whyH">
 <div class="why-hd"><img src="img/panner-butter-masala.webp" alt="" loading="lazy"><img src="img/veg-tandoori-momos.webp" alt="" loading="lazy"><img src="img/malai-chaap.webp" alt="" loading="lazy"><h2 id="whyH">Why order here? 😋</h2></div>
 <div class="wt">
-<span style="--c:#E7F6EC"><i>💸</i><b>₹0 fees</b></span>
-<span style="--c:#FFF1DC"><i>🏷️</i><b>Restaurant price</b></span>
-<span style="--c:#FDE8EE"><i>🎁</i><b>₹50 off</b><small>every 10th order</small></span>
-<span style="--c:#E8F0FF"><i>📞</i><b>Direct to kitchen</b></span>
+<span style="--c:#FFF1DC"><i>🏷️</i><b>Restaurant price</b><small>Same as our menu</small></span>
+<span style="--c:#FDE8EE"><i>🎁</i><b>Every 10th order</b><small>₹50 off, automatically</small></span>
+<span style="--c:#FFEDE3"><i>🔥</i><b>Made fresh</b><small>Cooked after you order</small></span>
+<span style="--c:#E8F0FF"><i>⏰</i><b>Now or later</b><small>You pick the time</small></span>
 </div>
-<div class="vs2"><span class="o">Other apps<b>+ fees 😕</b></span><span class="vsx">VS</span><span class="u">Our app<b>₹0 fees 😍</b></span></div>
-<div class="wc"><span>🌿 Pure veg</span><span>🔥 Made fresh</span><span>⏰ Order later</span></div>
+<div class="vs2"><span class="o">😕 Other apps<b>Extra fees</b></span><span class="vsx">VS</span><span class="u">😍 Our app<b>No extra fees</b></span></div>
 </section>
 <div class="sec"><div class="sh"><h2>What are you craving?</h2></div><div class="crave" id="crave"></div></div>
 <div class="sec" id="sigSec"><div class="sh"><h2>Signature specials</h2><span>Swipe for more</span></div><div class="sig" id="sig"></div></div>
@@ -632,7 +632,7 @@ const emo = n => { const k = String(n).toLowerCase(); const e = EMO.find(x => x[
 const vm = '<span class="vm" aria-label="Pure veg"></span>';
 const icX = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const icBack = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function toast(m){ let t = document.querySelector('.toast'); if (!t){ t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2600); }
+function toast(m){ let t = document.querySelector('.toast'); if (!t){ t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 1800); }
 function copy(text, btn){ const done = () => { if (btn){ const o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = o, 1600); } else toast('Copied'); };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done)); else fallbackCopy(text, done); }
 function fallbackCopy(text, done){ const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); done(); }catch(e){ toast('Copy: ' + text); } ta.remove(); }
@@ -904,7 +904,7 @@ function renderMenu(){
   groups().forEach(g => {
     const L = I.filter(it => it.g === g && (!s || (it.n + ' ' + it.s + ' ' + g).toLowerCase().includes(s))); if (!L.length) return;
     const gp = GROUP_PIC[g] ? 'img/' + GROUP_PIC[g] + '.webp' : '';
-    h += `<section class="cat" id="${gid(g)}"><div class="cath">${gp ? `<img src="${gp}" alt="" loading="lazy">` : ''}<div><h2>${esc(GROUP_LABEL[g] || g)}</h2><small>${L.length} dishes</small></div></div>`;
+    h += `<section class="cat" id="${gid(g)}"><div class="cath">${gp ? `<img src="${gp}" alt="" loading="lazy">` : ''}<div><h2>${esc(GROUP_LABEL[g] || g)}</h2><small>${L.length} ${L.length === 1 ? 'dish' : 'dishes'}</small></div></div>`;
     let last = '';
     L.forEach(it => { if (it.s !== last){ last = it.s; h += `<h3>${esc(it.s)}<em>⏱ ~${prepOf(it)} min</em></h3>`; } h += dishHTML(it); });
     h += '</section>';
@@ -967,7 +967,7 @@ function billRows(){ const s = subT(), d = dlv(), D = DLV();
   const del = mode === 'delivery' ? (d.set && !d.far ? `<div class="bill"><span>Delivery fee · your home is ${d.km} km away</span><span>${rs(d.fee)}</span></div>` : `<div class="bill"><span>Delivery fee <small class="tiny">(set your location)</small></span><span>from ${rs(D.baseFee)}</span></div>`)
     : `<div class="bill fr"><span>${mode === 'rider' ? 'Delivery' : 'Takeaway'}</span><span>${mode === 'rider' ? 'Your rider' : 'FREE'}</span></div>`;
   const pk = packNow();
-  return `<div class="bill"><span>Item total <small class="tiny">· restaurant menu prices</small></span><span>${rs(s)}</span></div><div class="bill fr"><span>Platform fee</span><span>₹0</span></div>${pk ? `<div class="bill"><span>Packaging</span><span>${rs(pk)}</span></div>` : ''}${del}${rewNow() ? `<div class="bill rw"><span>🎁 10th order reward</span><span>−${rs(rewNow())}</span></div>` : ''}<div class="bill t"><span>To pay</span><span>${rs(grand())}</span></div>${ME && RW && !RW.now && RW.left ? `<div class="rwnote">🎁 ${RW.left} more order${RW.left > 1 ? 's' : ''} to unlock ₹${RW.amt} off</div>` : ''}`; }
+  return `<div class="bill"><span>Item total <small class="tiny">· restaurant menu prices</small></span><span>${rs(s)}</span></div><div class="bill fr"><span>Platform fee</span><span>₹0</span></div>${pk ? `<div class="bill"><span>Packaging</span><span>${rs(pk)}</span></div>` : ''}${del}${rewNow() ? `<div class="bill rw"><span>🎁 10th order reward</span><span>−${rs(rewNow())}</span></div>` : ''}<div class="bill t"><span>To pay</span><span>${rs(grand())}</span></div>${ME && RW && !RW.now && RW.left ? `<div class="rwnote">🎁 ${RW.left} more order${RW.left > 1 ? 's' : ''}, then ₹${RW.amt} off</div>` : ''}`; }
 const SEARCHBOX = ph => `<div class="lsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input class="in" id="lq" type="search" maxlength="80" placeholder="${ph}" autocomplete="off" enterkeyhint="search"></div><div id="lres"></div>`;
 const MICO = {self:'<path d="M5 8h14l-1 12H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/>', rider:'<circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', delivery:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'};
 function modeLock(){ const t = {self:['Takeaway', 'You collect from SC-43, Shastri Nagar'], rider:['Your rider', 'You book Rapido / Uber / Ola / Porter after we confirm'], delivery:['Home delivery', 'Our delivery partner brings it to your door']}[mode];
@@ -1336,7 +1336,7 @@ function drawAcct(){
     <div class="ac-h"><i class="big">${esc((first(u.name) || '?')[0].toUpperCase())}</i><div><b>${esc(u.name || 'Add your name')}</b><small>+91 ${esc(u.phone)}${u.verified ? '<span class="vf">✓ Verified</span>' : ''}</small>${u.email ? `<small>${esc(u.email)}</small>` : ''}</div><button id="acEdit">Edit</button></div>
     <div class="ac-l">
       <button class="ac-r" id="acOrders"><i>🧾</i><span><b>Your orders</b><small>${H.length ? H.length + ' order' + (H.length > 1 ? 's' : '') + ' · track, rate, reorder' : 'Track, rate and reorder'}</small></span></button>
-      ${RW ? `<div class="ac-rw"><i>🎁</i><span><b>${RW.now ? 'Your ₹' + RW.amt + ' reward is ready!' : RW.left + ' more order' + (RW.left > 1 ? 's' : '') + ' to ₹' + RW.amt + ' off'}</b><small>${RW.now ? 'Taken off your next order automatically' : '₹' + RW.amt + ' off on every ' + RW.every + 'th order'}</small><em class="rwbar"><u style="width:${RW.now ? 100 : Math.round((RW.every - RW.left) / RW.every * 100)}%"></u></em></span></div>` : ''}
+      ${RW ? `<div class="ac-rw"><i>🎁</i><span><b>${RW.now ? 'Your next order is ₹' + RW.amt + ' off!' : RW.left + ' more order' + (RW.left > 1 ? 's' : '') + ', then ₹' + RW.amt + ' off'}</b><small>${RW.now ? 'Taken off automatically at checkout' : 'Every ' + RW.every + 'th order is ₹' + RW.amt + ' off'}</small><em class="rwbar"><u style="width:${RW.now ? 100 : Math.round((RW.every - RW.left) / RW.every * 100)}%"></u></em></span></div>` : ''}
       <button class="ac-r" id="acAddrs"><i>📍</i><span><b>Saved addresses</b><small>${A.length ? A.map(a => a.lbl).join(' · ') : 'Add Home, Work…'}</small></span></button>
       <button class="ac-r" id="acCards"><i>💳</i><span><b>Payments & saved cards</b><small>UPI · cards · net banking</small></span></button>
     </div>
@@ -1438,7 +1438,7 @@ function showSuggest(id){
 }
 function hideSuggest(){ clearTimeout(sgT); const el = $('sgBar'); if (el) el.classList.add('hide'); }
 function sgAdd(id){ const it = I.find(i => i.id === id); if (!it || it.a === false) return; if (it.v.length === 1){ bump(it.id + '|' + it.v[0][0], 1); toast('✔ ' + it.n + ' added'); if ($('coSheet').classList.contains('on')) renderCO(); else hideSuggest(); } else { hideSuggest(); openOpt(it.id); } }
-function mealRail(){ const S = suggestFor(Object.values(cart).map(c => c.id), 8); return S.length ? `<div class="card cmeal"><h5>🍽 Complete your meal</h5><div class="sgr">${S.map(sgCard).join('')}</div></div>` : ''; }
+function mealRail(){ const S = suggestFor(Object.values(cart).map(c => c.id), 8); return S.length ? `<div class="card cmeal"><h5>😋 Complete your meal</h5><div class="sgr">${S.map(sgCard).join('')}</div></div>` : ''; }
 
 /* ================= rating (Uber Eats / DoorDash style) ================= */
 const RT = {id:null, stars:0, tags:new Set()};

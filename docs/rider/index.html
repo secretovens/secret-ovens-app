@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script src="../order/config.js"></script>
 <style>
 :root{--bg:#F6F3EE;--ink:#1d1a16;--mut:#6f675d;--card:#fff;--dk:#1c1712;--em:#0E3B2C;--gold:#D9A93F;--or:#E8742A;--ok:#1f8a4c;--red:#c62828;--line:#e6dfd3}
@@ -159,16 +159,68 @@ input.in:focus{border-color:var(--em);box-shadow:0 0 0 4px rgba(14,59,44,.1)}
 .hero.off h2{margin-bottom:16px}
 .hero.on{background:linear-gradient(160deg,#0E3B2C,#155A42)}.hero.off{border-top-color:var(--red)}.offb{background:var(--red)}.badge.off{color:var(--red)}.badge.off i{background:var(--red)}
 .bar .big.gr{background:#fff;border:1px solid var(--line)}
+/* ===== Rider v2 — world-class polish (29 Dec) ===== */
+:root{--serif:'Fraunces',Georgia,serif;--sh:0 1px 2px rgba(22,32,27,.04),0 10px 30px -8px rgba(22,32,27,.14)}
+html,body{font-size:16px;background:#F4F1EA}
+.top{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:12px;background:linear-gradient(135deg,#0B3226,#14523D)}
+.top b{font-family:var(--serif);font-size:19px;letter-spacing:.2px;color:#F0D48A}
+.top img{background:#fff;object-fit:contain;padding:3px}
+.card{border-radius:22px;border:1px solid rgba(233,230,223,.8)}
+h1,.hero h2,.who,.shd b{font-family:var(--serif);letter-spacing:-.3px}
+.big{min-height:58px;font-size:18px;border-radius:18px;transition:transform .12s}
+.big:active{transform:scale(.98)}
+.big.ok{background:linear-gradient(180deg,#1C8D55,#137343);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 12px 24px -10px rgba(19,115,67,.6)}
+.big.gr{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
+input.in{font-size:20px;border-radius:16px;border:1.5px solid #E3DDD1;padding:14px}
+/* login */
+.lgc{padding:0 18px 18px;overflow:hidden}
+.lgc .lgh{margin:0 -18px 4px}
+.lgh{background:radial-gradient(90% 120% at 100% 0,#1E6A4E,rgba(30,106,78,0) 60%),linear-gradient(160deg,#0F4232,#0A2D22);color:#fff;text-align:center;padding:26px 18px 22px;margin-bottom:4px}
+.lgl{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 10px;border-radius:50%;background:#fff;border:3px solid #C9A23A;box-shadow:0 0 0 5px rgba(201,162,58,.18)}
+.lgl img{width:58px;height:58px;object-fit:contain}
+.lgh h1{margin:0;color:#F0D48A;font-size:26px}.lgh p{margin:4px 0 0;color:#CFE3D7;font-size:14px;font-weight:600}
+.lang{gap:0;background:#F1EDE5;border-radius:14px;padding:4px;width:max-content;margin-left:auto!important;margin-right:auto!important}
+.lang button{border:0;background:none;border-radius:11px;padding:8px 18px;color:var(--mut)}
+.lang button.on{background:#fff;color:var(--em);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+/* duty + hero */
+.dbar{border-radius:16px;padding:10px 12px;box-shadow:var(--sh);border:0}
+.hero{border-radius:26px;box-shadow:var(--sh);border:0}
+.hero h2{font-size:26px}
+.tday{border-radius:16px}
+/* steps */
+.stp span{font-size:12.5px;padding:8px 4px}.stp span.on{box-shadow:0 6px 14px -6px rgba(14,59,44,.6)}
+/* job + new-order sheet */
+.pk{border-radius:18px;background:linear-gradient(120deg,#FFF6E6,#FFEFD6)}
+.sheet2{border-radius:28px 28px 0 0}
+.rbell{background:linear-gradient(140deg,#FFE7B8,#FFD48A)}
+.rchips span{background:#F4F1EA}
+.code input{border-radius:16px;border:1.5px solid #E3DDD1;box-shadow:0 2px 6px rgba(0,0,0,.04)}
+.code input:focus{border-color:var(--ok);box-shadow:0 0 0 4px rgba(18,128,74,.12)}
+/* navigation */
+.nvTop b.sm{font-size:19px;white-space:nowrap}.nvTop span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nv{border-radius:22px}
+/* menu sheet */
+.sheet{background:rgba(10,20,15,.55);backdrop-filter:blur(3px);padding:0}
+.msh{border-radius:28px 28px 0 0;margin:0;padding:10px 16px max(16px,env(safe-area-inset-bottom));animation:up .25s ease-out}
+.mgrab{width:40px;height:5px;border-radius:9px;background:#DDD6CA;margin:0 auto 12px}
+.mrow{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:800;font-size:17px;text-decoration:none}
+.mrow.red{color:var(--red);border-color:#F3C6BE;background:#FDF3F1}
+/* delivered */
+.done{background:radial-gradient(80% 60% at 50% 35%,#1C9A5C,#0F6B3E)}
+.done .t svg .ck{stroke-dasharray:40;stroke-dashoffset:40;animation:ck .5s .15s ease forwards}
+.done b{font-family:var(--serif);font-size:34px}
+@keyframes ck{to{stroke-dashoffset:0}}
+.bar{box-shadow:0 -6px 20px rgba(0,0,0,.06);border-top:0}
 </style>
 </head>
 <body>
 <div class="top"><img src="../order/logo-bw.png" alt=""><div><b>Secret Ovens Rider</b><small id="hName">Delivery app</small></div><span class="sp"></span><button class="ib hide" id="bMenu">☰</button></div>
 <main id="app"></main>
 <div class="bar hide" id="bar"><a class="big gr" id="callShop" href="tel:7678490341">📞 <span data-t="callShop"></span></a></div>
-<div class="done" id="done"><div class="t">✅</div><b data-t="delivered"></b><p data-t="deliveredSub"></p></div>
+<div class="done" id="done"><div class="t"><svg viewBox="0 0 52 52" width="96" height="96" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="#fff" fill-opacity=".18"/><circle cx="26" cy="26" r="18" fill="#fff"/><path d="M17 27l6 6 12-13" fill="none" stroke="#12804A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" class="ck"/></svg></div><b data-t="delivered"></b><p data-t="deliveredSub"></p></div>
 <div class="toast" id="toast"></div>
 <div class="ring" id="ring"><div class="sheet2"><div class="shd"><span class="rbell">🔔</span><div><b data-t="ring"></b><small data-t="ringSub"></small></div></div><div id="ringTxt"></div><button class="big ok" id="ringOk" data-t="ringOk"></button></div></div>
-<div class="sheet" id="sheet"><div class="card"><div class="btns"><button class="big gr" id="mLang"></button><button class="big red" id="mOut" data-t="logout"></button><button class="big gr" id="mClose">✖</button></div></div></div>
+<div class="sheet" id="sheet"><div class="card msh"><div class="mgrab"></div><div class="btns"><button class="mrow" id="mLang"></button><a class="mrow" href="tel:7678490341">📞 <span data-t="callShop">Call restaurant</span></a><button class="mrow red" id="mOut" data-t="logout"></button><button class="big gr" id="mClose" aria-label="Close">✕</button></div></div></div>
 <script>
 'use strict';
 const API = String(window.SO_ORDER_API || '').trim(), DEMO = !!window.SO_RIDER_DEMO;
@@ -213,7 +265,7 @@ async function post(body){
 /* ---------- login ---------- */
 function viewLogin(msg){
   $('#bar').classList.add('hide'); $('#bMenu').classList.add('hide'); $('#hName').textContent = 'Delivery app';
-  $('#app').innerHTML = `<div class="card"><h1>🛵 ${t('login')}</h1>${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+  $('#app').innerHTML = `<div class="card lgc"><div class="lgh"><span class="lgl"><img src="../order/logo-bw.png" alt=""></span><h1>${t('login')}</h1><p>🛵 Secret Ovens · Rider</p></div>${msg ? `<p class="err">${esc(msg)}</p>` : ''}
     <label class="f" for="lp">${t('mobile')}</label><input class="in" id="lp" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="98XXXXXXXX">
     <label class="f" for="lk">${t('pin')}</label><input class="in" id="lk" inputmode="numeric" maxlength="4" type="password" autocomplete="off" placeholder="••••" style="letter-spacing:10px">
     ${DEMO ? '<p class="note">Demo: any mobile number (like 9811100001), PIN <b>2580</b>. Customer code: <b>4821</b>.</p>' : ''}
@@ -467,8 +519,8 @@ function navInfo(){
   const mn = $('#navMin'), ds = $('#navDist'), tn = $('#navTurn'); if (!mn) return;
   const j = S.jobs.find(x => x.id === NV.id) || S.jobs[0], d = j && locOf(j.loc);
   tn.className = 'turn';
-  if (!S.duty) { mn.textContent = t('dutyOff'); ds.textContent = t('dutyFirst'); tn.className = 'turn hide'; return; }
-  if (!S.pos || !d) { mn.textContent = '—'; ds.textContent = t('finding'); tn.className = 'turn hide'; return; }
+  if (!S.duty) { mn.textContent = '⏻ ' + t('dutyOff'); mn.classList.add('sm'); ds.textContent = t('dutyFirst'); tn.className = 'turn hide'; return; }
+  mn.classList.remove('sm'); if (!S.pos || !d) { mn.textContent = '—'; ds.textContent = t('finding'); tn.className = 'turn hide'; return; }
   const p = [S.pos.lat, S.pos.lng]; let km;
   if (NV.route) { const P = NV.route.pts; let k = 0, best = 1e9; P.forEach((q, i) => { const x = hv(p, q); if (x < best) { best = x; k = i; } }); km = best; for (let i = k; i < P.length - 1; i++) km += hv(P[i], P[i + 1]); }
   else km = hv(p, d) * 1.3;
