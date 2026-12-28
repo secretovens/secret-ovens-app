@@ -12,8 +12,8 @@
 // ============================================================
 
 const ORD_SHEET = "Orders";
-const ORD_HEADERS = ["Order no", "Placed at", "Name", "Mobile", "Type", "Items", "Total ₹", "UPI / payment ref", "Note", "Status", "Status time", "Ready by", "Reason", "Token", "Prep min", "Secret", "Items JSON", "Payment", "Razorpay order", "Delivery address", "Distance km", "Delivery fee ₹", "Location", "Packaging ₹", "Amount to match ₹", "WhatsApp offers", "Pickup code", "Rider"];
-const C = { id: 0, at: 1, name: 2, phone: 3, mode: 4, items: 5, total: 6, utr: 7, note: 8, st: 9, stAt: 10, ready: 11, reason: 12, kot: 13, prep: 14, tok: 15, json: 16, pay: 17, rzp: 18, addr: 19, km: 20, fee: 21, loc: 22, pack: 23, payAmt: 24, offers: 25, code: 26, rider: 27 };
+const ORD_HEADERS = ["Order no", "Placed at", "Name", "Mobile", "Type", "Items", "Total ₹", "UPI / payment ref", "Note", "Status", "Status time", "Ready by", "Reason", "Token", "Prep min", "Secret", "Items JSON", "Payment", "Razorpay order", "Delivery address", "Distance km", "Delivery fee ₹", "Location", "Packaging ₹", "Amount to match ₹", "WhatsApp offers", "Pickup code", "Rider", "Scheduled for"];
+const C = { id: 0, at: 1, name: 2, phone: 3, mode: 4, items: 5, total: 6, utr: 7, note: 8, st: 9, stAt: 10, ready: 11, reason: 12, kot: 13, prep: 14, tok: 15, json: 16, pay: 17, rzp: 18, addr: 19, km: 20, fee: 21, loc: 22, pack: 23, payAmt: 24, offers: 25, code: 26, rider: 27, sched: 28 };
 const SETUP_SHEET = "Setup";
 const LIVE_MS = 3 * 60 * 1000;               // POS counts as "online" if it called in the last 3 minutes
 const STATUSES = ["new", "accepted", "ready", "out", "done", "rejected", "cancelled", "expired"];  // "expired" = UPI order whose money never came (auto, after PAY_WAIT_MIN)  // "out" = out for delivery  // "unpaid" = card/UPI payment started but not finished (never shown to the POS)
@@ -30,7 +30,7 @@ function ordSheet_() {
     sh.hideColumns(C.tok + 1, 2);
   }
   if (sh.getMaxColumns() < ORD_HEADERS.length) sh.insertColumnsAfter(sh.getMaxColumns(), ORD_HEADERS.length - sh.getMaxColumns());
-  if (String(sh.getRange(1, C.rider + 1).getValue()) !== ORD_HEADERS[C.rider]) sh.getRange(1, C.addr + 1, 1, ORD_HEADERS.length - C.addr).setValues([ORD_HEADERS.slice(C.addr)]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A");
+  if (String(sh.getRange(1, C.sched + 1).getValue()) !== ORD_HEADERS[C.sched]) sh.getRange(1, C.addr + 1, 1, ORD_HEADERS.length - C.addr).setValues([ORD_HEADERS.slice(C.addr)]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A");
   return sh;
 }
 // Setup tab: column A = key, column B = value (long values are split over several cells)
@@ -95,7 +95,7 @@ function prepFor_(cfg, lines) {
 function rowObj_(r, full) {
   const o = { id: String(r[C.id]), st: String(r[C.st]), stAt: Number(r[C.stAt]) || 0, ready: Number(r[C.ready]) || 0, reason: String(r[C.reason] || ""), kot: String(r[C.kot] || ""), prep: Number(r[C.prep]) || 0, total: Number(r[C.total]) || 0, at: r[C.at] instanceof Date ? r[C.at].getTime() : Number(r[C.at]) || 0 };
   o.pay = String(r[C.pay] || "upi");
-  o.km = Number(r[C.km]) || 0; o.fee = Number(r[C.fee]) || 0; o.pack = Number(r[C.pack]) || 0; o.payAmt = String(r[C.payAmt] || ""); o.code = String(r[C.code] || "").replace(/^'/, "");
+  o.km = Number(r[C.km]) || 0; o.fee = Number(r[C.fee]) || 0; o.pack = Number(r[C.pack]) || 0; o.payAmt = String(r[C.payAmt] || ""); o.code = String(r[C.code] || "").replace(/^'/, ""); o.sched = Number(r[C.sched]) || 0;
   if (full) { o.addr = String(r[C.addr] || ""); o.loc = String(r[C.loc] || ""); o.name = String(r[C.name]); o.phone = String(r[C.phone]).replace(/^'/, ""); o.mode = String(r[C.mode]); o.utr = String(r[C.utr] || "").replace(/^'/, ""); o.note = String(r[C.note] || ""); try { o.items = JSON.parse(r[C.json] || "[]"); } catch (e) { o.items = []; } }
   return o;
 }
@@ -212,6 +212,14 @@ function placeOrder_(b) {
   // direct UPI: the 12-digit UPI reference (UTR) is required, and one UTR can be used only once
   const utr = String(b.utr || "").replace(/\D/g, "");
   // (owner, 6 Dec 2026: UTR is optional — the counter checks the UPI app before Accept)
+  // ---- order for later (owner 28 Dec 2026): 45 min to 36 h ahead, inside opening hours, 15-min slots ----
+  let when = 0;
+  if (b.when != null && b.when !== "" && b.when !== 0) {
+    when = Math.round(Number(b.when));
+    if (!isFinite(when) || when % 60000 !== 0 || when < Date.now() + 40 * 60000 || when > Date.now() + 36 * 3600000) return { ok: false, error: "when", msg: "Please pick a later time (at least 45 minutes from now, up to tomorrow)." };
+    const hm = Utilities.formatDate(new Date(when), "Asia/Kolkata", "HH:mm"), o = String(cfg.open || "13:00"), c = String(cfg.close || "22:45");
+    if (!(o <= c ? (hm >= o && hm <= c) : (hm >= o || hm <= c))) return { ok: false, error: "when", msg: "We are closed at that time. Please pick a time between " + o + " and " + c + "." };
+  }
   const gw = gw_();
   if (pay === "rzp" && !gw) return { ok: false, error: "pay", msg: "Card payment is not available right now." };
   // direct UPI/QR: the phone adds 11–49 paise so every order has its own amount to find in Paytm (₹296.37)
@@ -251,7 +259,7 @@ function placeOrder_(b) {
   const payTxt = pay === "cash" ? "Cash at counter" : pay === "rzp" ? "Online (not paid yet)" : "UPI (check app)";
   sh.appendRow([id, new Date(now), name, "'" + phone, mode, txt, total, "'" + String(b.utr || "").replace(/[^\w]/g, "").slice(0, 22), String(b.note || "").trim().slice(0, 120), pay === "rzp" ? "unpaid" : "new", now, "", "", "", prep, tok,
     JSON.stringify(lines.map(function (l) { return { id: l.id, n: l.n, vl: l.vl, p: l.p, q: l.q, note: l.note }; })), payTxt, rz ? rz.id : cf ? "cf:" + id : "",
-    dl ? dl.addr : "", dl ? dl.km : "", dl ? dl.fee : "", dl ? dl.loc : "", pack || "", payAmt, offers, "'" + code]);
+    dl ? dl.addr : "", dl ? dl.km : "", dl ? dl.fee : "", dl ? dl.loc : "", pack || "", payAmt, offers, "'" + code, "", when || ""]);
   const out = { ok: true, id: id, t: tok, prep: prep, total: total, payAmt: payAmt, code: code, fee: dl ? dl.fee : 0, pack: pack, km: dl ? dl.km : 0 };
   if (rz) out.rzp = { key: getVal_(ROW.rzpId), order_id: rz.id, amount: total * 100 };
   if (cf) out.cf = { sid: cf.payment_session_id, mode: cfSandbox_() ? "sandbox" : "production" };

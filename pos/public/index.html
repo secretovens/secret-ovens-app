@@ -158,6 +158,7 @@ button.b{cursor:pointer}
 .dlv{background:#eef6ff;border:1px solid #cfe2f7;border-radius:8px;padding:6px 9px;margin:6px 0;font-size:13.5px;line-height:1.4}.dlv a{font-weight:800;white-space:nowrap}
 .acard .ah,.ncard .ah{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.acard .ah b,.ncard .ah b{font-size:16px}
 .atag{font-size:11.5px;font-weight:900;padding:3px 8px;border-radius:6px;letter-spacing:.3px;white-space:nowrap}.atag.pd{background:#e6f4ea;color:var(--ok)}.atag.due{background:#fff1d6;color:#8a5a00}.atag.chk{background:#fdecea;color:var(--red)}
+.schd{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#FFF1DE;color:#8A4B00;font:600 13.5px system-ui,sans-serif;border:1.5px dashed #E07B2F}
 .ncard{border:2.5px solid var(--red)!important;background:#fff8f6!important;animation:wpulse 1.4s ease-in-out infinite}.rcard[data-act=odetail]{cursor:pointer}
 .odl{width:100%;border-collapse:collapse;margin:8px 0}.odl td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}.odl td.r{text-align:right;white-space:nowrap}.odl i{display:block;font-style:normal;color:var(--red);font-weight:800;font-size:13px}.odl tr.done td{color:var(--mut)}
 .wrec{font-size:14px;border-top:1px solid var(--line);padding:7px 0;display:flex;justify-content:space-between;gap:10px}
@@ -426,6 +427,10 @@ const dkey = t => { const d = new Date(t); return d.getFullYear() + '-' + pad2(d
 const today = () => dkey(Date.now());
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : Math.round(m / 1440) + ' days ago'; };
 const hm = t => { const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+/* order for later: "Today 8:00 PM" / "Tomorrow 1:15 PM"; cooking should start prep minutes before (delivery: 15 min more) */
+const schedTxt = t => { const d = new Date(t), n = new Date(), tm = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const day = d.toDateString() === n.toDateString() ? 'Today' : d.toDateString() === tm.toDateString() ? 'Tomorrow' : d.toLocaleDateString('en-IN', {day:'numeric', month:'short'}); let h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return day + ' ' + h + ':' + pad2(d.getMinutes()) + ' ' + ap; };
+const t12 = t => { const d = new Date(t); let h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + pad2(d.getMinutes()) + ' ' + ap; };
+const schedStart = w => (w.sched || 0) - ((w.prep || 30) + (w.delivery ? 15 : 0)) * 60000;
 const dmy = t => new Date(t).toLocaleDateString('en-IN');
 const nice = t => new Date(t).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'}) + ' · ' + new Date(t).toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'});
 const mins = t => Math.max(0, Math.floor((Date.now() - t) / 60000));
@@ -619,7 +624,7 @@ const TYPE_ICON = {dine:'🍽️ ', take:'🛵 ', carpack:'🚗 ', careat:'🚗 
 const tIcon = t => TYPE_ICON[t] || '';
 const KOT_BIG = {zomato:'ZOMATO', swiggy:'SWIGGY'};
 function kotPayload(o, st, items, n, kind){
-  return {noGfx:set().kotPics === false, icon:o.type, big:KOT_BIG[o.type] || '', title:'KOT - ' + (st ? STATIONS[st].name : 'All items'), banner: kind === 'cancel' ? 'CANCEL - DO NOT MAKE' : kind === 'reprint' ? 'REPRINT' : (n > 1 || o.parent) ? '** ADD-ON **' : '',
+  return {noGfx:set().kotPics === false, icon:o.type, big:KOT_BIG[o.type] || '', title:'KOT - ' + (st ? STATIONS[st].name : 'All items'), banner: kind === 'cancel' ? 'CANCEL - DO NOT MAKE' : kind === 'reprint' ? 'REPRINT' : (n > 1 || o.parent) ? '** ADD-ON **' : (o.web && o.web.sched) ? 'FOR ' + schedTxt(o.web.sched).toUpperCase() + ' - START ' + t12(schedStart(o.web)) : '',
     kot:kotNo(o, n), where:where(o) + (o.custName ? ' - ' + o.custName : ''), time:dmy(Date.now()) + ' ' + hm(Date.now()), items:items.map(l => ({qty:l.qty, name:l.name, note:l.note || '', pack:l.pack ? packLabel(o) : ''}))};
 }
 const KICO = {take:'🛵', carpack:'🚗', careat:'🚗', own:'📱'};
@@ -803,14 +808,14 @@ function viewFloor(){ loadPopular(); /* v2.37: ready before the first order */
   const acard = o => { const w = o.web || {}, allR = o.lines.length && o.lines.every(l => l.sentAt && l.servedAt), cash = o.status === 'open', left = w.ready ? Math.round((w.ready - Date.now()) / 60000) : null;
     return `<div class="rcard acard ${allR ? 'allready' : ''} ${left != null && left < 0 && !allR ? 'late' : ''}" role="button" tabindex="0" data-act="odetail" data-id="${o.id}" title="Tap to see the full order" style="--c:var(--own)">
       <div class="ah"><b>📱 Token ${o.kot}</b><span class="atag ${cash ? 'due' : 'pd'}">${cash ? 'CASH ' + rs(total(o).net) + ' DUE' : 'PAID ' + rs(total(o).net)}</span></div>
-      <div class="cn">👤 ${esc(o.custName ? o.custName.replace(/^App \S+ · /, '') : '')}${o.phone ? ' · ' + esc(o.phone) : ''}</div>
+      <div class="cn">👤 ${esc(o.custName ? o.custName.replace(/^App \S+ · /, '') : '')}${o.phone ? ' · ' + esc(o.phone) : ''}</div>${w.sched ? `<div class="schd">⏰ For <b>${schedTxt(w.sched)}</b> · ${Date.now() < schedStart(w) ? 'start cooking at <b>' + t12(schedStart(w)) + '</b>' : '<b>cook now</b>'}</div>` : ''}
       ${w.delivery ? `<div class="dlv">🏠 <b>Home delivery</b> · ${esc(w.km)} km · fee ${rs(w.fee)}<br>${esc(w.addr || '')} ${w.loc ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(w.loc)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📍 Map</a>` : ''}</div>${o.handedAt ? riderLine(o) : allR ? riderWait() : ''}` : ''}
       <div class="meta">${w.delivery ? '🏠 Our delivery' : /rider/i.test(w.mode || '') ? '🛵 Customer\'s rider' : '🛍 Takeaway'} · #${esc(w.id || '')}${w.ready ? ' · ready by <b>' + hm(w.ready) + '</b>' + (allR ? '' : left >= 0 ? ' (' + left + ' min)' : ' <b style="color:var(--red)">(' + (-left) + ' min late)</b>') : ''}</div>
       <ul class="ilist">${mergeLines(o.lines).map(g => { const l = g.main, q = g.lines.reduce((a, x) => a + x.qty, 0), done = g.lines.every(x => x.servedAt); return `<li class="${done ? 'done' : ''}"><i class="dot d-${l.station}"></i><b>${q} ×</b><span>${lnm(l)}${l.note ? `<i class="lnt">📝 ${esc(l.note)}</i>` : ''}</span><em>${done ? '✔ ready' : '⏳ ' + mins(l.sentAt || o.createdAt) + 'm'}</em></li>`; }).join('')}</ul>
       <div class="pbtns"><button class="btn sm gold" data-act="odetail" data-id="${o.id}">👁 View order</button>${w.delivery && o.handedAt ? `<button class="btn sm handbtn" data-act="odelivered" data-id="${o.id}">✔ Delivered</button>` : allR ? `<button class="btn sm handbtn" data-act="handed" data-id="${o.id}">${w.delivery ? '🛵 Out for delivery' : 'Handed over ✔'}</button>` : `<button class="btn sm light" data-act="oready" data-id="${o.id}">✔ All ready</button>`}</div></div>`; };
   const rfcard = w => { const amt = w.refAmt != null ? w.refAmt : w.total, due = w.refund && !w.refunded;
     return `<div class="rcard ncard" style="border-color:${w.late ? 'var(--red)' : 'var(--wait)'}!important;background:${w.late ? '#fdecea' : '#fff8ea'}!important;animation:none"><div class="ah"><b>${w.late ? '✖ CANCELLED WHILE COOKING' : '↩ REFUND'} · #${esc(w.id)}</b><span class="atag due">${due ? rs(amt) : w.refunded ? '✔ refunded' : 'no refund'}</span></div><div class="cn">👤 ${esc(w.name)} · <a href="tel:${esc(w.phone)}">${esc(w.phone)}</a></div><div class="meta">${w.late ? '<b style="color:var(--red)">🛑 Stop cooking · cancel the bill</b>' : 'Cancelled before you accepted'} · ${esc(webAgo(w.cancAt || w.at))}</div>${due ? `<p style="margin:6px 0;font-size:14px">Send <b>${rs(amt)}</b>${amt != w.total ? ' (of ' + rs(w.total) + ')' : ''} back from your Paytm / UPI app to <b>${esc(w.phone)}</b>.</p><div class="pbtns" style="grid-template-columns:1fr"><button class="btn sm gold" data-act="webrefund" data-id="${esc(w.id)}">✔ I have refunded ${rs(amt)}</button></div>` : `<p style="margin:6px 0;font-size:14px">${w.refunded ? rs(amt) + (amt != w.total ? ' of ' + rs(w.total) : '') + ' went back to the customer automatically.' : 'No money goes back.'} You keep ${rs(w.total - (w.refunded ? amt : 0))}.</p><div class="pbtns" style="grid-template-columns:1fr"><button class="btn sm gold" data-act="weblateok" data-id="${esc(w.id)}">✔ Done — cooking stopped</button></div>`}</div>`; };
-  const ncard = w => `<div class="rcard ncard" role="button" tabindex="0" data-act="webopen"><div class="ah"><b>🔔 NEW · #${esc(w.id)}</b><span class="atag ${w.pay === 'cash' ? 'due' : w.pay === 'online' ? 'pd' : 'chk'}">${w.pay === 'cash' ? 'CASH AT PICKUP' : w.pay === 'online' ? 'PAID ONLINE' : 'CHECK UPI ' + rs(w.total)}</span></div><div class="cn">👤 ${esc(w.name)} · ${esc(w.phone)}</div><div class="meta">${w.delivery ? '🏠 Home delivery · ' + esc(w.km) + ' km · ' : ''}${rs(w.total)} · ${(w.items || []).reduce((a, i) => a + i.q, 0)} items · ${esc(webAgo(w.at))}</div><ul class="ilist">${(w.items || []).map(i => `<li class="ns"><b>${i.q} ×</b><span>${esc(i.n)}${i.vl ? ' (' + esc(i.vl) + ')' : ''}${i.note ? `<i class="lnt">📝 ${esc(i.note)}</i>` : ''}</span></li>`).join('')}</ul><div class="pbtns" style="grid-template-columns:1fr"><button class="btn sm gold" data-act="webopen">Tap to accept →</button></div></div>`;
+  const ncard = w => `<div class="rcard ncard" role="button" tabindex="0" data-act="webopen"><div class="ah"><b>🔔 NEW · #${esc(w.id)}</b><span class="atag ${w.pay === 'cash' ? 'due' : w.pay === 'online' ? 'pd' : 'chk'}">${w.pay === 'cash' ? 'CASH AT PICKUP' : w.pay === 'online' ? 'PAID ONLINE' : 'CHECK UPI ' + rs(w.total)}</span></div><div class="cn">👤 ${esc(w.name)} · ${esc(w.phone)}</div>${w.sched ? `<div class="schd">⏰ SCHEDULED · for <b>${schedTxt(w.sched)}</b> · start cooking ${t12(schedStart(w))}</div>` : ''}<div class="meta">${w.delivery ? '🏠 Home delivery · ' + esc(w.km) + ' km · ' : ''}${rs(w.total)} · ${(w.items || []).reduce((a, i) => a + i.q, 0)} items · ${esc(webAgo(w.at))}</div><ul class="ilist">${(w.items || []).map(i => `<li class="ns"><b>${i.q} ×</b><span>${esc(i.n)}${i.vl ? ' (' + esc(i.vl) + ')' : ''}${i.note ? `<i class="lnt">📝 ${esc(i.note)}</i>` : ''}</span></li>`).join('')}</ul><div class="pbtns" style="grid-template-columns:1fr"><button class="btn sm gold" data-act="webopen">Tap to accept →</button></div></div>`;
   const busyN = open.filter(o => o.type === 'dine').length, hr = new Date().getHours();
   const locked = !dayGet(today()).opening;
   $('#body').innerHTML = `<div class="floor ${locked ? 'locked' : ''}">
@@ -1859,7 +1864,7 @@ async function openWebOrders(){
     : `<p class="wstat ok">● Connected${r.lastOk ? ' · checked ' + esc(webAgo(r.lastOk)) : ''}${r.paused ? ' · <b style="color:var(--red)">PAUSED — customers cannot order</b>' : ''}</p>`;
   const card = w => { const pr = w.prep || 30, sel = WEB.sel[w.id] || pr, opts = [...new Set([pr, pr + 5, pr + 10])];
     return `<div class="wo"><div class="wh"><b>#${esc(w.id)}</b><span class="mut">${hm(w.at)} · ${esc(webAgo(w.at))}</span></div>
-      <div style="font-size:17px;margin-top:4px"><b>👤 ${esc(w.name)}</b> · <a href="tel:${esc(w.phone)}">${esc(w.phone)}</a> · ${esc(w.mode || '')}</div>
+      <div style="font-size:17px;margin-top:4px"><b>👤 ${esc(w.name)}</b> · <a href="tel:${esc(w.phone)}">${esc(w.phone)}</a> · ${esc(w.mode || '')}</div>${w.sched ? `<div class="schd" style="font-size:15px">⏰ SCHEDULED · for <b>${schedTxt(w.sched)}</b> · kitchen starts ~${t12(schedStart(w))} · you can accept now</div>` : ''}
       ${w.delivery ? `<div class="dlv" style="font-size:15px">🏠 <b>Deliver to:</b> ${esc(w.addr)}<br>${esc(w.km)} km away · delivery fee <b>${rs(w.fee)}</b>${Number(w.pack) ? ' + packaging <b>' + rs(w.pack) + '</b>' : ''} (included in the total) ${w.loc ? `· <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(w.loc)}" target="_blank" rel="noopener">📍 Open in Google Maps</a>` : ''}</div>` : ''}
       <ul>${(w.items || []).map(i => `<li><b>${i.q} ×</b> ${esc(i.n)}${i.vl ? ' (' + esc(i.vl) + ')' : ''} <span class="mut">· ${rs(i.p * i.q)}</span>${i.note ? `<i>📝 ${esc(i.note)}</i>` : ''}</li>`).join('')}</ul>
       ${w.note ? `<p style="margin:4px 0"><b>Note:</b> ${esc(w.note)}</p>` : ''}
@@ -1879,7 +1884,7 @@ async function webAccept(id){
   const w = WEB.data && WEB.data.pending.find(x => x.id === id); if (!w) return openWebOrders();
   const seen = document.querySelector(`.wseen[data-id="${CSS.escape(id)}"]`);
   if (w.pay === 'upi' && seen && !seen.checked){ toast('First check your UPI app: has ' + rs(w.total) + ' come in? Then tick the box.', 'err'); return; } /* v2.21: no accept without seeing the money */
-  const mins = WEB.sel[id] || w.prep || 30, readyAt = Date.now() + mins * 60000;
+  const mins = WEB.sel[id] || w.prep || 30, readyAt = Math.max(Date.now() + mins * 60000, w.sched ? w.sched - (w.delivery ? 15 * 60000 : 0) : 0);
   try{ await API.call('/api/web/act', {id, act:'claim'}); }catch(e){ toast(e.message, 'err'); return openWebOrders(); }
   let x = null, fired = null;
   try{
@@ -1891,7 +1896,7 @@ async function webAccept(id){
         const l = {lid:uid(), itemId:m ? m.id : '', vlabel:vl, name:it.n + (vl ? ' (' + vl + ')' : ''), price:Number(it.p) || 0, qty:Number(it.q) || 1, station:m ? m.station : 'NI', extras:m ? (m.extras || []) : [], sentAt:null, servedAt:null};
         if (it.note) l.note = String(it.note).slice(0, 80); return l; });
       x = {id:uid(), kot:d.seq.kot++, kotCount:0, kots:[], parent:null, type:'own', table:null, lines, voids:[], status:'open', createdAt:now, createdBy:S.role, discountPct:0, payments:[], billNo:null,
-        custName:('App ' + w.id + ' · ' + w.name).slice(0, 40), phone:String(w.phone || ''), web:{id:w.id, mode:w.mode || '', utr:w.utr || '', pay:w.pay || 'upi', ready:readyAt, delivery:!!w.delivery, addr:w.addr || '', km:w.km || 0, fee:w.fee || 0, pack:w.pack || 0, loc:w.loc || '', code:w.code || '', payAmt:w.payAmt || ''}};
+        custName:('App ' + w.id + ' · ' + w.name).slice(0, 40), phone:String(w.phone || ''), web:{id:w.id, mode:w.mode || '', utr:w.utr || '', pay:w.pay || 'upi', ready:readyAt, sched:w.sched || 0, prep:mins, delivery:!!w.delivery, addr:w.addr || '', km:w.km || 0, fee:w.fee || 0, pack:w.pack || 0, loc:w.loc || '', code:w.code || '', payAmt:w.payAmt || ''}};
       { x.charges = []; if (w.delivery && Number(w.fee) > 0) x.charges.push({name:'Delivery charge (' + w.km + ' km)', amount:Math.round(Number(w.fee))}); if (Number(w.pack) > 0) x.charges.push({name:'Packaging', amount:Math.round(Number(w.pack))}); }
       d.orders.push(x);
       fired = fireKOT(d, x);
@@ -2012,8 +2017,10 @@ Object.assign(ACT, {
 function tick(){ const c = $('#clock'); if (c) c.textContent = new Date().toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'}); }
 const typing = () => { const a = document.activeElement; return a && ['INPUT','TEXTAREA','SELECT'].includes(a.tagName) && a.id !== 'q'; };
 let polling = false;
+/* scheduled app orders: ring once when it is time to start cooking */
+function schedRemind(){ try{ const now = Date.now(); (Store.data && Store.data.orders || []).forEach(o => { const w = o.web; if (!w || !w.sched || w.reminded || o.handedAt || o.status === 'void') return; if (now >= schedStart(w)){ w.reminded = 1; ding(); toast('⏰ Start cooking now: token ' + o.kot + ' (for ' + schedTxt(w.sched) + ')'); } }); }catch(e){} }
 setInterval(async () => {
-  tick();
+  tick(); schedRemind();
   if (!S.role || polling || working) return;
   if (isOwner() && Date.now() - S.lastAct > 15 * 60000){ await logout(); toast('Logged out after 15 min of no use'); return; }
   polling = true;

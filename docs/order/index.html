@@ -388,6 +388,9 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 .ag small{color:var(--mute);font-weight:600;font-size:12px}.ag p{margin:0;font-size:13.5px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ag div{display:flex;align-items:center;justify-content:space-between}.ag div b{font-size:15px}.ag .rbtn{background:var(--em)!important;color:#fff!important;border:0!important;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px}
 #rtSheet{z-index:30}
+.whn{display:grid;grid-template-columns:1fr 1fr;gap:10px}.whn button{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px;text-align:left}.whn button b{display:block;font-size:15px}.whn button small{color:var(--mute);font-weight:600;font-size:12.5px}.whn button.on{border-color:var(--em);background:#EEF6F1;box-shadow:0 0 0 2px var(--em) inset}
+.whr{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;margin-top:10px}
+.schb{background:#FFF1DE;color:#8A4B00;border:1.5px dashed #E07B2F;border-radius:14px;padding:12px 14px;font-weight:700;margin-bottom:12px}
 .offbar{position:fixed;left:0;right:0;top:0;z-index:200;background:#C2372B;color:#fff;text-align:center;font-weight:800;font-size:13.5px;padding:9px 12px calc(9px);padding-top:calc(9px + env(safe-area-inset-top))}
 .stars{display:flex;justify-content:center;gap:8px;margin:6px 0 4px}.stars button{background:none;border:0;font-size:40px;line-height:1;padding:2px;filter:grayscale(1) opacity(.35);transition:transform .12s}.stars button.on{filter:none}.stars button:active{transform:scale(1.2)}
 .rtl{text-align:center;font-weight:800;font-size:15px;min-height:22px;color:var(--em)}
@@ -489,6 +492,16 @@ function copy(text, btn){ const done = () => { if (btn){ const o = btn.textConte
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done)); else fallbackCopy(text, done); }
 function fallbackCopy(text, done){ const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); done(); }catch(e){ toast('Copy: ' + text); } ta.remove(); }
 function ist(){ const p = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Kolkata', hour:'2-digit', minute:'2-digit', day:'2-digit', month:'2-digit', hour12:false}).formatToParts(new Date()), g = t => p.find(x => x.type === t).value; return {hm:g('hour') + ':' + g('minute'), dd:g('day'), mm:g('month')}; }
+/* order for later: 15-min slots, at least (cooking time + 30) min ahead, up to the end of tomorrow, only inside opening hours */
+let whenAt = 0;
+const istHM = t => new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Kolkata', hour:'2-digit', minute:'2-digit', hour12:false}).format(new Date(t));
+const istDay = t => new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Kolkata', day:'2-digit', month:'2-digit'}).format(new Date(t));
+function inHoursAt(t){ const n = istHM(t), o = cfg.open || '13:00', c = cfg.close || '22:45'; return o <= c ? (n >= o && n <= c) : (n >= o || n <= c); }
+function slots(){ const lead = Math.max(45, (typeof cartPrep === 'function' ? cartPrep() : 20) + 30) * 60000, Q = 15 * 60000, start = Math.ceil((Date.now() + lead) / Q) * Q, end = Date.now() + 34 * 3600000, out = [];
+  const today = istDay(Date.now()), tmr = istDay(Date.now() + 86400000);
+  for (let t = start; t <= end && out.length < 140; t += Q){ const d = istDay(t); if (d !== today && d !== tmr) continue; if (inHoursAt(t)) out.push({t, day:d === today ? 'Today' : 'Tomorrow'}); }
+  return out; }
+const whenTxt = t => { const d = istDay(t) === istDay(Date.now()) ? 'Today' : 'Tomorrow'; return d + ', ' + ampm(istHM(t)); };
 const ampm = hm => { const [h, m] = String(hm || '00:00').split(':').map(Number), h12 = h % 12 || 12; return h12 + (m ? ':' + String(m).padStart(2, '0') : '') + ' ' + (h < 12 ? 'AM' : 'PM'); };
 const clock = t => new Date(t).toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit', timeZone:'Asia/Kolkata'});
 async function getJSON(u){ const r = await fetch(u, {cache:'no-store'}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
@@ -840,6 +853,9 @@ function renderCO(){
         <label class="f" for="ah">House / flat no. &amp; floor</label><input class="in" id="ah" maxlength="80" autocomplete="address-line1" placeholder="e.g. H-112, 2nd floor" value="${esc(addr.house || '')}"><div class="err" id="eah"></div>
         <label class="f" for="aa">Street / area / colony</label><input class="in" id="aa" maxlength="120" autocomplete="address-line2" placeholder="e.g. Block C, Shastri Nagar" value="${esc(addr.area || '')}"><div class="err" id="eaa"></div>
         <label class="f" for="al">Landmark <span class="tiny">(optional)</span></label><input class="in" id="al" maxlength="80" placeholder="e.g. near Hanuman Mandir" value="${esc(addr.landmark || '')}"></div>` : ''}
+      ${(() => { const S = slots(); if (!S.length && !whenAt) return ''; const days = [...new Set(S.map(x => x.day))], dsel = whenAt ? (istDay(whenAt) === istDay(Date.now()) ? 'Today' : 'Tomorrow') : days[0];
+        return `<div class="card"><h5>When do you want it?</h5><div class="whn"><button type="button" class="${whenAt ? '' : 'on'}" data-when="now"><b>⚡ Now</b><small>~${cartPrep() + (mode === 'delivery' ? 15 : 0)} min</small></button><button type="button" class="${whenAt ? 'on' : ''}" data-when="later"><b>⏰ Schedule</b><small>${whenAt ? esc(whenTxt(whenAt)) : 'pick a time'}</small></button></div>
+        ${whenAt ? `<div class="whr"><select class="in" id="wday" aria-label="Day">${days.map(d => `<option ${d === dsel ? 'selected' : ''}>${d}</option>`).join('')}</select><select class="in" id="wtime" aria-label="Time">${S.filter(x => x.day === dsel).map(x => `<option value="${x.t}" ${x.t === whenAt ? 'selected' : ''}>${ampm(istHM(x.t))}</option>`).join('')}</select></div><p class="tiny" style="margin:8px 0 0">We'll have it ${mode === 'delivery' ? 'at your door' : 'ready'} by this time · pay now, cancel free till we accept</p>` : ''}</div>`; })()}
       <div class="card"><h5>Contact</h5><label class="f" for="cn" style="margin-top:0">Your name</label><input class="in" id="cn" autocomplete="name" maxlength="40" value="${esc(cust.n || '')}" placeholder="Full name"><div class="err" id="en"></div>
       <label class="f" for="cp">Mobile number</label><input class="in" id="cp" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number" value="${esc(cust.p || '')}"><div class="err" id="ep"></div>
       <label class="f" for="cnote">Note for the kitchen <span class="tiny">(optional)</span></label><input class="in" id="cnote" maxlength="120" placeholder="e.g. less spicy, extra onion on the side" value="${esc(cust.note || '')}"></div>
@@ -944,7 +960,8 @@ async function place(){
   const pay = payM === 'cash' ? 'cash' : (payM === 'upi' || payM === 'qr') ? 'upi' : 'rzp';
 
   const dd = dlv(); if (mode === 'delivery' && (!dd.set || dd.far)){ placing = false; step = 2; renderCO(); return; }
-  const body = {a:'order', pay, id:payId, ret:location.origin + location.pathname, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:payNow(), offers:!!cust.offers,
+  if (whenAt && whenAt < Date.now() + 40 * 60000){ coErr = '⏰ That time has passed. Please pick a new time.'; whenAt = 0; placing = false; step = 2; renderCO(); return; }
+  const body = {a:'order', pay, id:payId, ret:location.origin + location.pathname, when:whenAt || 0, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:payNow(), offers:!!cust.offers,
     ...(mode === 'delivery' ? {lat:+(+addr.lat).toFixed(6), lng:+(+addr.lng).toFixed(6), addr:Object.assign({house:addr.house || '', area:addr.area || '', landmark:addr.landmark || ''}, addr.forOther ? {forName:addr.forName || '', forPhone:addr.forPhone || ''} : {})} : {}),
     items:L.map(l => ({id:l.it.id, n:l.it.n, vl:l.vl, q:l.q, note:l.note}))};
   try{
@@ -952,7 +969,7 @@ async function place(){
     if (DEMO){ await new Promise(ok => setTimeout(ok, 900)); r = {ok:true, id:payId, t:'demo', prep:cartPrep(), total:body.total}; demoStart(body, r); }
     else r = await postJSON(API, body);
     if (r.ok && r.rzp){ const res = await rzpPay(r, body); if (!res.ok){ coErr = res.msg; placing = false; payId = null; renderCO(); return; } }
-    const mk = () => ({id:r.id, t:r.t, at:Date.now(), total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', forName:mode === 'delivery' && addr.forOther ? addr.forName : '', forPhone:mode === 'delivery' && addr.forOther ? addr.forPhone : '', name:cust.n, loc:mode === 'delivery' && addr.lat ? (+addr.lat).toFixed(6) + ',' + (+addr.lng).toFixed(6) : '', items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))});
+    const mk = () => ({id:r.id, t:r.t, at:Date.now(), when:whenAt || 0, total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', forName:mode === 'delivery' && addr.forOther ? addr.forName : '', forPhone:mode === 'delivery' && addr.forOther ? addr.forPhone : '', name:cust.n, loc:mode === 'delivery' && addr.lat ? (+addr.lat).toFixed(6) + ',' + (+addr.lng).toFixed(6) : '', items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))});
     if (r.ok && r.cf){ const pd = mk(); store.set('so_pend', pd); const res = await cfPay(r);
       if (!res.ok){ coErr = res.msg; placing = false; payId = null; renderCO(); if (res.watch) cfWatch(pd); else store.del('so_pend'); return; }
       store.del('so_pend'); }
@@ -966,7 +983,7 @@ async function place(){
   }catch(e){ placing = false; coErr = 'No internet? Your order was not sent. Check your connection and press the button again — you will NOT be charged twice for pressing it.'; renderCO(); }
 }
 
-function finishOrder(a){
+function finishOrder(a){ whenAt = 0;
   active = a; store.set('so_active', active); const hist = store.get('so_hist') || []; hist.unshift(Object.assign({}, a, {at:Date.now()})); store.set('so_hist', hist.filter((h, i, A) => A.findIndex(x => x.id === h.id) === i).slice(0, 20));
   cart = {}; save(); payId = null; placing = false; step = 1; closeSheet('coSheet'); refresh(); openTrack();
 }
@@ -1232,8 +1249,8 @@ function drawTrack(){
   else if (o.st === 'done') hero = `<div class="tick"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>${DL ? 'Delivered — enjoy your meal!' : 'Picked up — enjoy your meal!'}</h4><p>Thank you for ordering direct. Good Food, Good Mood 😊</p>`;
   else hero = `<div class="tick bad"><svg width="40" height="40" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div><h4>${o.st === 'expired' ? 'Payment not received' : o.st === 'cancelled' ? 'Order cancelled' : 'We couldn\'t accept this order'}</h4><p>${o.st === 'expired' ? 'We did not get your payment in time, so this order was cancelled and nothing was cooked.' : esc(o.reason || 'Sorry about this.')}${/refund/i.test(o.reason || '') || active.pay === 'cash' ? '' : ' If you already paid, call us and we\'ll return your money.'}</p><a class="cta" href="tel:+91${cfg.phone || REST.phone}" style="max-width:320px;margin:14px auto 0">📞 Call ${cfg.phone || REST.phone}</a>`;
   /* Blinkit-style countdown banner: one big "arriving in N min" number with the stage and a progress bar */
-  let eta = '';
-  if (!bad && o.st !== 'done' && o.st !== 'new' && o.st !== 'unpaid'){
+  let eta = ''; const SCH = active.when && Date.now() < active.when - ((active.prep || 20) + (DL ? 15 : 0)) * 60000 && !bad && o.st !== 'done' && o.st !== 'out' && o.st !== 'ready';
+  if (!SCH && !bad && o.st !== 'done' && o.st !== 'new' && o.st !== 'unpaid'){
     const prepLeft = left == null ? total : left, km = Number(active.km) || 0;
     const picked = !(o.rider && o.rider.name) || !!o.rider.picked, collecting = DL && o.st === 'out' && !picked;
     const mins = DL ? (o.st === 'out' ? (collecting ? travelMin(km) + 2 : etaOf(o).min) : o.st === 'ready' ? travelMin(km) + 3 : prepLeft + travelMin(km)) : (o.st === 'ready' ? 0 : prepLeft);
@@ -1255,7 +1272,7 @@ function drawTrack(){
   const tl = bad ? '' : `<div class="card"><div class="tl">${STEPS.map((s, i) => `<div class="${i <= stI ? 'on' : ''} ${i === stI ? 'now' : ''}"><i>${i < stI || o.st === 'done' ? '✓' : i + 1}</i>${s[1]}</div>`).join('')}</div></div>`;
   const items = (o.items && o.items.length ? o.items : active.items) || [];
   p.innerHTML = `<div class="ph2"><button class="ic" data-close="trSheet" aria-label="Close">${icX}</button><h4>Order #${esc(active.id)}<small>${DL ? 'Home delivery' : R ? 'Your rider picks up' : 'Takeaway'} · ${rs(o.total || active.total)} ${active.pay === 'cash' ? 'to pay at counter' : active.pay === 'upi' ? 'paid by UPI' : o.st === 'unpaid' ? 'confirming payment' : 'paid online'}</small></h4></div>
-    <div class="pb">${eta}${cookCancel}${DL && o.st === 'out' ? riderLive(o) : ''}<div class="trk">${eta ? '' : hero}</div>
+    <div class="pb">${active.when && !bad && o.st !== 'done' ? `<div class="schb">⏰ Scheduled for <b>${esc(whenTxt(active.when))}</b>${SCH ? ' · we start cooking ~' + ampm(istHM(active.when - ((active.prep || 20) + (DL ? 15 : 0)) * 60000)) : ''}</div>` : ''}${eta}${cookCancel}${DL && o.st === 'out' ? riderLive(o) : ''}<div class="trk">${eta ? '' : hero}</div>
     ${eta ? '' : tl}${!bad && active.code && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code)}</b></div><p>${DL ? '🛵 Tell the rider at delivery' : R ? '🛵 Share with your rider' : '🛍 Say it at the counter'} · 🔒 Private</p></div>` : ''}${rider}
     ${!bad && o.st !== 'done' && !DL ? `<div class="card"><h5>📍 Pickup address</h5>
       <div class="kv"><span><b>Secret Ovens</b><small>${esc(cfg.address || REST.address)}</small></span><button class="cp" data-copy="${esc('Secret Ovens, ' + (cfg.address || REST.address))}">Copy</button></div>
@@ -1282,7 +1299,7 @@ function demoState(){ if (last && last.st === 'cancelled') return last; if (!dem
 /* ================= events ================= */
 function setMode(m){ mode = m === 'delivery' && dlvOn() ? 'delivery' : m === 'rider' ? 'rider' : 'self'; modeUI(); store.set('so_mode', mode); document.querySelectorAll('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode)); refresh(); }
 document.addEventListener('input', e => { if (e.target.id === 'lq'){ lsearch(e.target.value); return; } if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } const ER = {cn:'en', cp:'ep', ah:'eah', aa:'eaa', rn:'ern', rp:'erp'}[e.target.id]; if (ER && $(ER)) $(ER).textContent = ''; if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
-document.addEventListener('change', e => { if (e.target.name === 'pay'){ payM = e.target.value; coErr = ''; paidOk = false; renderCO(); return; }
+document.addEventListener('change', e => { if (e.target.id === 'wday'){ keep(); const S = slots().filter(x => x.day === e.target.value); if (S.length) whenAt = S[0].t; renderCO(); return; } if (e.target.id === 'wtime'){ whenAt = Number(e.target.value) || whenAt; keep(); renderCO(); return; } if (e.target.name === 'pay'){ payM = e.target.value; coErr = ''; paidOk = false; renderCO(); return; }
   if (e.target.id === 'paidOk'){ paidOk = e.target.checked; const pl = $('place'); if (pl) pl.disabled = !paidOk || placing; return; } if (opt && e.target.matches('.radio input')){ opt[e.target.name] = +e.target.value; drawOpt(); } });
 document.addEventListener('click', e => {
   const pk = e.target.closest('a[data-pick]'); if (pk){ copy('Secret Ovens, ' + (cfg.address || REST.address)); toast('Pickup address copied — paste it in ' + pk.dataset.pick); }
@@ -1320,6 +1337,7 @@ document.addEventListener('click', e => {
   if (b.id === 'hiAgain'){ orderAgain(d.id); return; }
   if (d.again){ orderAgain(d.again); return; }
   if (d.rate){ openRate(d.rate); return; }
+  if (d.when){ keep(); if (d.when === 'now') whenAt = 0; else if (!whenAt){ const S = slots(); if (S.length) whenAt = S[0].t; else toast('No later slots right now'); } renderCO(); return; }
   if (d.star){ RT.stars = +d.star; RT.tags = new Set(); RT.text = ($('rtText') || {}).value || RT.text || ''; drawRate(); return; }
   if (d.tag){ RT.tags.has(d.tag) ? RT.tags.delete(d.tag) : RT.tags.add(d.tag); RT.text = ($('rtText') || {}).value || ''; drawRate(); return; }
   if (b.id === 'rtSend'){ sendRate(); return; }
