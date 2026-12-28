@@ -43,9 +43,10 @@ function setupSheet_() {
   }
   if (!sh.getRange(6, 1).getValue()) sh.getRange(6, 1, 2, 1).setValues([["Razorpay Key ID"], ["Razorpay Key Secret"]]);
   if (!sh.getRange(8, 1).getValue()) sh.getRange(8, 1, 2, 1).setValues([["Cashfree App ID"], ["Cashfree Secret Key"]]);
+  if (!sh.getRange(10, 1).getValue()) sh.getRange(10, 1, 2, 1).setValues([["OTP Customer ID (Message Central)"], ["OTP Key / password (Message Central)"]]);
   return sh;
 }
-const ROW = { key: 1, hb: 2, menu: 3, cfg: 4, mv: 5, rzpId: 6, rzpSecret: 7, cfId: 8, cfSecret: 9 };
+const ROW = { key: 1, hb: 2, menu: 3, cfg: 4, mv: 5, rzpId: 6, rzpSecret: 7, cfId: 8, cfSecret: 9, otpId: 10, otpKey: 11 };
 // which online payment gateway is set up: Cashfree first, else Razorpay, else none
 function gw_() { if (getVal_(ROW.cfId) && getVal_(ROW.cfSecret)) return "cf"; if (getVal_(ROW.rzpId) && getVal_(ROW.rzpSecret)) return "rzp"; return ""; }
 const CHUNK = 45000;
@@ -155,6 +156,13 @@ function handlePost_(e) {
     if (b.a === "cf_verify") return json_(cfVerify_(b));
     if (b.a === "cancel") return json_(cancel_(b));
     if (b.a === "rate") return json_(rate_(b));
+    if (b.a === "auth_start") return json_(authStart_(b));
+    if (b.a === "auth_verify") return json_(authVerify_(b));
+    if (b.a === "me") return json_(me_(b));
+    if (b.a === "me_save") return json_(meSave_(b));
+    if (b.a === "me_orders") return json_(meOrders_(b));
+    if (b.a === "logout") return json_(logout_(b));
+    if (b.a === "me_delete") return json_(meDelete_(b));
     if (b.a === "rlogin") return json_(riderLogin_(b));
     if (b.a === "rdone") return json_(riderDone_(b));
     return json_({ ok: false, error: "unknown" });
@@ -168,6 +176,9 @@ function placeOrder_(b) {
   const cfg = cfg_(), menu = menu_(), live = Date.now() - hb_() < LIVE_MS;
   if (!menu || !menu.items) return { ok: false, error: "closed", msg: "Online ordering is not open yet." };
   if (!live || !openNow_(cfg)) return { ok: false, error: "closed", msg: cfg.paused ? "We are not taking app orders right now." : "We are closed right now." };
+  const acct = b.tok ? sessUser_(b.tok) : null;
+  if (b.tok && !acct) return { ok: false, error: "login", msg: "Please log in again to place your order." };
+  if (acct) b.phone = acct.phone;
   const name = String(b.name || "").trim().slice(0, 40), phone = String(b.phone || "").replace(/\D/g, "").slice(-10);
   if (name.length < 2 || !/^[6-9]\d{9}$/.test(phone) || /[<>]|https?:|www\./i.test(name)) return { ok: false, error: "details" };
   if ((cfg.block || []).indexOf(phone) >= 0) return { ok: false, error: "blocked", msg: "Please call the restaurant on " + (cfg.phone || "7678490341") + " to place this order." };
@@ -257,7 +268,7 @@ function placeOrder_(b) {
     // Cashfree: our order no. is also Cashfree's order id; the customer comes back to the app after paying
     let ret = String(b.ret || "").split("?")[0].split("#")[0];
     if (!/^https:\/\/[\w.-]+(\/[\w.\-]*)*\/?$/.test(ret) || ret.length > 180) ret = "https://secretovens.github.io/secret-ovens-app/order/";
-    cf = cfApi_("post", "/orders", { order_id: id, order_amount: total, order_currency: "INR", customer_details: { customer_id: "c" + phone, customer_phone: phone, customer_name: name.slice(0, 40) }, order_meta: { return_url: ret + "?cfo=" + id }, order_note: "Secret Ovens " + id });
+    cf = cfApi_("post", "/orders", { order_id: id, order_amount: total, order_currency: "INR", customer_details: { customer_id: "c" + phone, customer_phone: phone, customer_name: name.slice(0, 40) }, order_meta: { return_url: ret + "?cfo=" + id, payment_methods: b.pm === "card" ? "cc,dc,ccc,nb" : "upi" }, order_note: "Secret Ovens " + id });
     if (!cf || !cf.payment_session_id) return { ok: false, error: "pay", msg: "Online payment could not start. Please try again." };
   } else if (pay === "rzp") {
     rz = rzpApi_("post", "/orders", { amount: total * 100, currency: "INR", receipt: id, payment_capture: 1, notes: { order: id, name: name, phone: phone } });
@@ -607,6 +618,103 @@ function rate_(b) {
   } finally { lock.releaseLock(); }
   return { ok: true };
 }
+// ---------------- customer accounts: mobile login (OTP the first time on a phone), profile, saved addresses ----------------
+// OTP is sent by Message Central VerifyNow when its Customer ID + key are in the Setup tab (rows 10–11).
+// Until then a customer can still log in with name + mobile, but the account is marked "not verified".
+const ACC_SHEET = "Accounts";
+const ACC_HEADERS = ["Mobile", "Name", "Email", "Joined", "Last login", "Verified", "Sessions", "Saved addresses", "Status"];
+const A = { phone: 0, name: 1, email: 2, joined: 3, last: 4, ver: 5, sess: 6, addrs: 7, st: 8 };
+function accSheet_() { const sh = tab_(ACC_SHEET, ACC_HEADERS); sh.getRange("A:A").setNumberFormat("@"); return sh; }
+function accFind_(phone) { const sh = accSheet_(), n = sh.getLastRow(); if (n < 2) return 0; const v = sh.getRange(2, 1, n - 1, 1).getValues(); for (let i = 0; i < v.length; i++) if (String(v[i][0]).replace(/^'/, "") === phone) return i + 2; return 0; }
+function accRow_(r) { const v = accSheet_().getRange(r, 1, 1, ACC_HEADERS.length).getValues()[0]; let ad = []; try { ad = JSON.parse(v[A.addrs] || "[]"); } catch (e) { } return { r: r, phone: String(v[A.phone]).replace(/^'/, ""), name: String(v[A.name] || ""), email: String(v[A.email] || ""), ver: String(v[A.ver]) === "Yes", sess: String(v[A.sess] || ""), addrs: ad, st: String(v[A.st] || "") }; }
+function pubUser_(u) { return { phone: u.phone, name: u.name, email: u.email, verified: u.ver, addrs: u.addrs }; }
+function sessUser_(tok) {
+  tok = String(tok || ""); if (!/^[A-Za-z0-9_-]{30,80}$/.test(tok)) return null;
+  const h = sha256hex_("sess:" + tok), c = CacheService.getScriptCache(), ph = c.get("sess_" + h);
+  const r = ph ? accFind_(ph) : 0; if (r) { const u = accRow_(r); if (u.sess.indexOf(h) >= 0 && u.st !== "deleted") return u; }
+  const sh = accSheet_(), n = sh.getLastRow(); if (n < 2) return null;
+  const v = sh.getRange(2, 1, n - 1, A.sess + 1).getValues();
+  for (let i = 0; i < v.length; i++) if (String(v[i][A.sess] || "").indexOf(h) >= 0) { const u = accRow_(i + 2); if (u.st === "deleted") return null; c.put("sess_" + h, u.phone, 21600); return u; }
+  return null;
+}
+function otpKeys_() { const id = String(getVal_(ROW.otpId) || "").trim(), k = String(getVal_(ROW.otpKey) || "").trim(); return id && k ? { id: id, key: k } : null; }
+function mcToken_(K) {
+  const c = CacheService.getScriptCache(), t = c.get("mc_tok"); if (t) return t;
+  const res = UrlFetchApp.fetch("https://cpaas.messagecentral.com/auth/v1/authentication/token?customerId=" + encodeURIComponent(K.id) + "&key=" + encodeURIComponent(Utilities.base64Encode(K.key)) + "&scope=NEW&country=91", { method: "get", muteHttpExceptions: true });
+  let j = {}; try { j = JSON.parse(res.getContentText()); } catch (e) { }
+  const tok = j.token || j.authToken || (j.data && (j.data.token || j.data.authToken)); if (tok) c.put("mc_tok", tok, 3 * 3600); return tok || null;
+}
+function authStart_(b) {
+  const phone = String(b.phone || "").replace(/\D/g, "").slice(-10);
+  if (!/^[6-9]\d{9}$/.test(phone)) return { ok: false, error: "phone", msg: "Enter a valid 10-digit mobile number." };
+  const K = otpKeys_(); if (!K) return { ok: true, otp: false };
+  const c = CacheService.getScriptCache(), rk = "otp_rl_" + phone, n = Number(c.get(rk) || 0);
+  if (n >= 3) return { ok: false, error: "wait", msg: "Too many OTP requests. Please try again in 10 minutes." };
+  const g = Number(c.get("otp_rl_all") || 0); if (g >= 40) return { ok: false, error: "wait", msg: "Please try again in a minute." };
+  c.put(rk, String(n + 1), 600); c.put("otp_rl_all", String(g + 1), 60);
+  const tok = mcToken_(K); if (!tok) return { ok: false, error: "otp", msg: "Could not send OTP right now. Please try again." };
+  const res = UrlFetchApp.fetch("https://cpaas.messagecentral.com/verification/v3/send?countryCode=91&flowType=SMS&otpLength=4&mobileNumber=" + phone, { method: "post", headers: { authToken: tok }, muteHttpExceptions: true });
+  let j = {}; try { j = JSON.parse(res.getContentText()); } catch (e) { }
+  const d = j.data || j, vid = d.verificationId || d.verficationId;
+  if (!vid) { if (res.getResponseCode() === 401) c.remove("mc_tok"); return { ok: false, error: "otp", msg: "Could not send OTP right now. Please try again." }; }
+  c.put("otp_" + phone, JSON.stringify({ vid: String(vid), tries: 0 }), 600);
+  return { ok: true, otp: true, len: 4, wait: 30 };
+}
+function authVerify_(b) {
+  const phone = String(b.phone || "").replace(/\D/g, "").slice(-10);
+  if (!/^[6-9]\d{9}$/.test(phone)) return { ok: false, error: "phone", msg: "Enter a valid 10-digit mobile number." };
+  const K = otpKeys_(); let verified = false;
+  if (K) {
+    const c = CacheService.getScriptCache(), raw = c.get("otp_" + phone); if (!raw) return { ok: false, error: "expired", msg: "OTP expired. Tap Resend." };
+    const o = JSON.parse(raw); if (o.tries >= 5) { c.remove("otp_" + phone); return { ok: false, error: "expired", msg: "Too many wrong tries. Tap Resend for a new OTP." }; }
+    const code = String(b.code || "").replace(/\D/g, ""); if (!/^\d{4,8}$/.test(code)) return { ok: false, error: "code", msg: "Enter the OTP." };
+    const tok = mcToken_(K); if (!tok) return { ok: false, error: "otp", msg: "Could not check the OTP right now. Please try again." };
+    const res = UrlFetchApp.fetch("https://cpaas.messagecentral.com/verification/v3/validateOtp?verificationId=" + encodeURIComponent(o.vid) + "&code=" + code, { method: "get", headers: { authToken: tok }, muteHttpExceptions: true });
+    let j = {}; try { j = JSON.parse(res.getContentText()); } catch (e) { }
+    const d = j.data || j;
+    if (d.verificationStatus !== "VERIFICATION_COMPLETED") { o.tries++; c.put("otp_" + phone, JSON.stringify(o), 600); return { ok: false, error: "code", msg: Number(j.responseCode) === 705 ? "OTP expired. Tap Resend." : "Wrong OTP. Please check and try again." }; }
+    c.remove("otp_" + phone); verified = true;
+  }
+  const sh = accSheet_(); let r = accFind_(phone);
+  if (!r) { sh.appendRow(["'" + phone, "", "", new Date(), new Date(), verified ? "Yes" : "No", "", "[]", ""]); r = sh.getLastRow(); }
+  const u = accRow_(r);
+  const tok = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "").slice(0, 16), h = sha256hex_("sess:" + tok);
+  const sess = [h].concat(u.sess ? u.sess.split(",").filter(Boolean) : []).slice(0, 3).join(",");   // up to 3 phones logged in
+  sh.getRange(r, A.last + 1, 1, 3).setValues([[new Date(), verified || u.ver ? "Yes" : "No", sess]]);
+  if (u.st === "deleted") sh.getRange(r, A.st + 1).setValue("");
+  u.ver = verified || u.ver; u.st = "";
+  return { ok: true, tok: tok, user: pubUser_(u), isNew: !u.name };
+}
+function me_(b) { const u = sessUser_(b.tok); return u ? { ok: true, user: pubUser_(u) } : { ok: false, error: "login" }; }
+const cleanTxt_ = (t, n) => String(t || "").replace(/[\u0000-\u001f<>]/g, " ").replace(/^[=+\-@]+/, "").replace(/\s+/g, " ").trim().slice(0, n);
+function meSave_(b) {
+  const u = sessUser_(b.tok); if (!u) return { ok: false, error: "login" };
+  const name = cleanTxt_(b.name, 40), email = cleanTxt_(b.email, 80).toLowerCase();
+  if (!/^[\p{L} .'-]{2,40}$/u.test(name)) return { ok: false, error: "name", msg: "Please enter your name (letters only)." };
+  if (email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return { ok: false, error: "email", msg: "Please enter a valid email or leave it empty." };
+  let addrs = u.addrs;
+  if (Array.isArray(b.addrs)) {
+    addrs = b.addrs.slice(0, 6).map(function (a) { a = a || {}; const lat = Number(a.lat), lng = Number(a.lng);
+      return { id: cleanTxt_(a.id, 12) || Utilities.getUuid().slice(0, 8), lbl: ["Home", "Work", "Other"].indexOf(a.lbl) >= 0 ? a.lbl : "Other", house: cleanTxt_(a.house, 80), area: cleanTxt_(a.area, 120), landmark: cleanTxt_(a.landmark, 80), lat: lat >= 6 && lat <= 38 ? lat : "", lng: lng >= 68 && lng <= 98 ? lng : "" }; })
+      .filter(function (a) { return a.house.length >= 2 && a.area.length >= 3; });
+  }
+  accSheet_().getRange(u.r, A.name + 1, 1, 2).setValues([[name, email]]);
+  accSheet_().getRange(u.r, A.addrs + 1).setValue(JSON.stringify(addrs));
+  u.name = name; u.email = email; u.addrs = addrs; return { ok: true, user: pubUser_(u) };
+}
+// all orders of this mobile number (so My Orders works on any phone the customer logs in on)
+function meOrders_(b) {
+  const u = sessUser_(b.tok); if (!u) return { ok: false, error: "login" };
+  const sh = ordSheet_(), n = sh.getLastRow(); if (n < 2) return { ok: true, orders: [] };
+  const from = Math.max(2, n - 3000), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues(), out = [];
+  for (let i = rows.length - 1; i >= 0 && out.length < 40; i--) { const r = rows[i]; if (String(r[C.phone]).replace(/^'/, "") !== u.phone) continue; if (String(r[C.st]) === "unpaid" && Date.now() - (Number(r[C.stAt]) || 0) > 15 * 60000) continue;
+    let items = []; try { items = JSON.parse(r[C.json] || "[]").map(function (l) { return { n: l.n, vl: l.vl, q: l.q, p: l.p }; }); } catch (e) { }
+    out.push({ id: String(r[C.id]), t: String(r[C.tok]), at: r[C.at] instanceof Date ? r[C.at].getTime() : Number(r[C.at]) || 0, total: Number(r[C.total]) || 0, st: String(r[C.st]), mode: /delivery/i.test(r[C.mode]) ? "delivery" : /rider/i.test(r[C.mode]) ? "rider" : "self", pay: /cash/i.test(r[C.pay]) ? "cash" : "rzp", fee: Number(r[C.fee]) || 0, pack: Number(r[C.pack]) || 0, addr: String(r[C.addr] || ""), when: Number(r[C.sched]) || 0, items: items }); }
+  return { ok: true, orders: out };
+}
+function logout_(b) { const u = sessUser_(b.tok); if (!u) return { ok: true }; const h = sha256hex_("sess:" + String(b.tok)); accSheet_().getRange(u.r, A.sess + 1).setValue(u.sess.split(",").filter(function (x) { return x && x !== h; }).join(",")); CacheService.getScriptCache().remove("sess_" + h); return { ok: true }; }
+// "Delete my account" (privacy law): name, email, addresses and logins are wiped; past orders stay for tax records
+function meDelete_(b) { const u = sessUser_(b.tok); if (!u) return { ok: false, error: "login" }; accSheet_().getRange(u.r, A.name + 1, 1, 8).setValues([["(deleted)", "", "", "", "No", "", "[]", "deleted"]]); return { ok: true }; }
 function logCustomer_(row) {
   const phone = String(row[C.phone] || "").replace(/\D/g, "").slice(-10); if (!/^\d{10}$/.test(phone)) return;
   const sh = tab_(CUST_SHEET, CUST_HEADERS), n = sh.getLastRow(), amt = Number(row[C.total]) || 0, mode = String(row[C.mode] || ""), offers = String(row[C.offers] || "No");
