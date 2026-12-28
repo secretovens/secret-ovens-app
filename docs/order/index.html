@@ -505,6 +505,26 @@ section.cat{padding-top:18px}
 .ac-r{padding:13px 12px}.ac-r span b{font-size:14px}.ac-r span small{font-size:12px}.ac-r i{width:34px;height:34px;font-size:16px}
 .chip{font-size:11px}
 @media (max-width:379px){.brand{font-size:15.5px;letter-spacing:1px}.brand small{letter-spacing:1.2px;font-size:9.5px}}
+/* ---- why order direct (owner 29 Dec) ---- */
+.otk{display:flex;flex-wrap:wrap;gap:1px 10px;font-size:11.5px;color:#C8D7CE;line-height:1.5}.otk u{text-decoration:none;white-space:nowrap}
+.why{margin:18px 16px 4px;padding:20px 16px 16px;border-radius:24px;background:radial-gradient(120% 80% at 100% 0,#FFF3DC 0,rgba(255,243,220,0) 55%),#fff;border:1px solid #EFE3C8;box-shadow:var(--sh)}
+.why-k{margin:0;font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:#B4570A}
+.why h2{margin:6px 0 6px;font-family:var(--serif);font-size:23px;line-height:1.15;letter-spacing:-.4px;color:var(--ink)}
+.why h2 em{font-style:italic;color:var(--ok)}
+.why-s{margin:0 0 14px;font-size:13px;color:var(--mute);line-height:1.45}
+.vs{border-radius:16px;overflow:hidden;border:1px solid var(--line);font-size:12.5px}
+.vr{display:grid;grid-template-columns:1.05fr 1fr 1.1fr;align-items:center}
+.vr>span{padding:9px 8px;border-top:1px solid var(--line);line-height:1.3}
+.vr>span:first-child{font-weight:800;color:var(--ink)}
+.vr>span:nth-child(2){color:#8A8F8B;text-decoration:line-through;text-decoration-color:rgba(194,55,43,.45)}
+.vr>span.us{background:#EAF6EE;color:#0F5A35;font-weight:800;position:relative;padding-left:24px}
+.vr>span.us::before{content:"✓";position:absolute;left:8px;top:50%;transform:translateY(-50%);width:13px;height:13px;border-radius:50%;background:var(--ok);color:#fff;font-size:9px;display:grid;place-items:center}
+.vr.vh>span{border-top:0;font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--mute);text-decoration:none;padding-top:10px;padding-bottom:8px}
+.vr.vh>span.us{background:var(--em);color:var(--goldl);padding-left:8px}.vr.vh>span.us::before{display:none}
+.prom{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.prom>span{background:var(--card2);border-radius:14px;padding:10px 8px;font-size:11px;color:var(--mute);line-height:1.3;text-align:center}
+.prom i{display:block;font-style:normal;font-size:20px;margin-bottom:3px}.prom b{display:block;font-size:12.5px;color:var(--ink)}
+.why-f{margin:12px 0 0;font-size:12.5px;font-weight:700;color:#6B4A12;text-align:center}
 </style>
 </head>
 <body>
@@ -515,8 +535,8 @@ section.cat{padding-top:18px}
 <div class="brand">SECRET OVENS<small>Good Food, Good Mood</small></div>
 <button type="button" class="myo" id="myOrders" aria-label="My orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>My Orders</span></button>
 </div>
-<div class="hl"><span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span><h1>Cravings? <em>Sorted.</em></h1><p>North Indian, chaap, momos, Chinese &amp; more — made fresh, the way you love it.</p></div>
-<div class="offer"><span class="oi">₹</span><span><b>Online = Offline price</b>Same prices as our restaurant menu · no platform fee</span></div>
+<div class="hl"><span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span><h1>Cravings? <em>Sorted.</em></h1><p>Seedha hamari kitchen se aapke ghar tak — no middleman, no markup.</p></div>
+<div class="offer"><span class="oi">₹</span><span><b>Order direct. Pay less.</b><span class="otk"><u>✓ ₹0 platform fee</u><u>✓ Restaurant menu price</u><u>✓ ₹50 off every 10th order</u></span></span></div>
 <div class="meta"><span><span class="vm"></span>Pure veg</span><span>🕐 <b id="hrs" style="font-weight:700">1 – 10:45 PM</b></span><span>📍 Shastri Nagar</span></div>
 </header>
 <div class="mode" role="tablist" aria-label="How you get your food">
@@ -532,6 +552,21 @@ section.cat{padding-top:18px}
 <button type="button" class="trackBar hide" id="trackBar"><i class="dot"></i><span><b id="tbT">Your order</b><span id="tbS"></span></span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
 <button type="button" class="installBar hide" id="installBar"><img src="app-icon-192.png" alt=""><span><b>Install our app</b>Faster ordering · live tracking</span><em>Install</em></button>
 <div id="notice"></div>
+<section class="why" aria-labelledby="whyH">
+<p class="why-k">Why order here?</p>
+<h2 id="whyH">Same food you love.<br><em>Without the app tax.</em></h2>
+<p class="why-s">Delivery apps add their fees on top of your food. Here, your money goes to the people who cook it.</p>
+<div class="vs" role="table" aria-label="Delivery apps compared with the Secret Ovens app">
+<div class="vr vh" role="row"><span role="columnheader"></span><span role="columnheader">Delivery apps</span><span role="columnheader" class="us">Our app</span></div>
+<div class="vr" role="row"><span role="rowheader">Platform fee</span><span>Extra on every order</span><span class="us">₹0</span></div>
+<div class="vr" role="row"><span role="rowheader">Menu price</span><span>Often marked up</span><span class="us">Same as restaurant</span></div>
+<div class="vr" role="row"><span role="rowheader">Rewards</span><span>—</span><span class="us">₹50 off every 10th order</span></div>
+<div class="vr" role="row"><span role="rowheader">Need help?</span><span>Call centre</span><span class="us">Talk to our kitchen</span></div>
+<div class="vr" role="row"><span role="rowheader">Your money</span><span>Part goes as commission</span><span class="us">Goes to your food</span></div>
+</div>
+<div class="prom"><span><i>🌿</i><b>100% pure veg</b>Veg-only kitchen</span><span><i>🔥</i><b>Cooked fresh</b>Starts when you order</span><span><i>⏰</i><b>Now or later</b>Pick your time</span></div>
+<p class="why-f">❤️ Local kitchen, Shastri Nagar — every order here helps us cook better for you.</p>
+</section>
 <div class="sec"><div class="sh"><h2>What are you craving?</h2></div><div class="crave" id="crave"></div></div>
 <div class="sec" id="sigSec"><div class="sh"><h2>Signature specials</h2><span>Swipe for more</span></div><div class="sig" id="sig"></div></div>
 <div class="stick">
