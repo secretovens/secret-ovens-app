@@ -387,7 +387,35 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 .ag{flex:0 0 78%;max-width:300px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 10px rgba(20,30,20,.05)}
 .ag small{color:var(--mute);font-weight:600;font-size:12px}.ag p{margin:0;font-size:13.5px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ag div{display:flex;align-items:center;justify-content:space-between}.ag div b{font-size:15px}.ag .rbtn{background:var(--em)!important;color:#fff!important;border:0!important;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px}
-#rtSheet,#roSheet{z-index:30}
+#rtSheet,#roSheet{z-index:30}#lgSheet{z-index:40}
+.myo .av{width:22px;height:22px;border-radius:50%;background:var(--goldl);color:#0E3B2C;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:12px}
+.myo .nm{max-width:70px;overflow:hidden;text-overflow:ellipsis;display:block}
+.lg{min-height:100%;display:flex;flex-direction:column;background:var(--bg)}
+.lg-top{background:linear-gradient(160deg,#155A42,#0E3B2C);color:#fff;padding:34px 22px 28px;text-align:center;border-radius:0 0 28px 28px}
+.lg-top img{width:74px;height:74px;border-radius:50%;background:#fff;padding:6px;box-shadow:0 0 0 3px var(--gold)}
+.lg-top h2{margin:12px 0 2px;font-family:var(--serif,inherit);letter-spacing:2px;color:var(--goldl);font-size:22px}.lg-top p{margin:0;opacity:.85;font-size:13px;letter-spacing:1.5px}
+.lg-b{padding:24px 20px;flex:1}.lg-b h3{margin:0 0 4px;font-size:21px}.lg-b .sub{color:var(--mute);font-size:14px;margin:0 0 18px}
+.ph-in{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}.ph-in:focus-within{border-color:var(--em);box-shadow:0 0 0 3px rgba(21,90,66,.12)}
+.ph-in span{padding:0 12px;font-weight:800;color:var(--em);border-right:1px solid var(--line);align-self:stretch;display:grid;place-items:center}
+.ph-in input{border:0;outline:0;flex:1;font-size:18px;letter-spacing:1.5px;padding:15px 12px;font-weight:700;min-width:0;background:transparent}
+.otp-in{width:100%;font-size:28px;letter-spacing:22px;text-align:center;font-weight:800;padding:14px;border:1.5px solid var(--line);border-radius:14px;outline:0}.otp-in:focus{border-color:var(--em)}
+.lg-err{color:var(--err);font-weight:700;font-size:13.5px;min-height:20px;margin:8px 2px}
+.lg-tiny{color:var(--mute);font-size:12px;text-align:center;margin-top:16px;line-height:1.5}.lg-tiny a{color:var(--em);font-weight:700}
+.linkb{background:none;border:0;color:var(--em);font-weight:800;font-size:14px;padding:6px 0}
+.ac-h{background:linear-gradient(160deg,#155A42,#0E3B2C);color:#fff;border-radius:20px;padding:18px;display:flex;gap:14px;align-items:center}
+.ac-h .big{width:58px;height:58px;border-radius:50%;background:var(--goldl);color:#0E3B2C;display:grid;place-items:center;font-size:24px;font-weight:900;flex:none}
+.ac-h div{flex:1;min-width:0}.ac-h b{display:block;font-size:19px}.ac-h small{display:block;opacity:.88;font-size:13px;margin-top:2px}
+.ac-h .vf{display:inline-block;background:rgba(255,255,255,.16);border-radius:99px;padding:2px 8px;font-size:11.5px;font-weight:800;margin-left:6px}
+.ac-h button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:8px 12px;font-weight:800}
+.ac-l{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-top:14px;overflow:hidden}
+.ac-r{display:flex;align-items:center;gap:12px;width:100%;padding:15px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:inherit;text-decoration:none}.ac-r:last-child{border-bottom:0}
+.ac-r i{font-style:normal;width:38px;height:38px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:18px;flex:none}
+.ac-r span{flex:1}.ac-r span b{display:block;font-size:15px}.ac-r span small{color:var(--mute);font-size:12.5px;font-weight:600}
+.ac-r::after{content:"›";color:var(--mute);font-size:22px}.ac-r.red{color:var(--err)}
+.adr{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px;display:flex;gap:12px}
+.adr i{font-style:normal;font-size:22px}.adr div{flex:1;min-width:0}.adr b{display:block}.adr small{color:var(--mute);font-size:13px;display:block}
+.adr .act{display:flex;gap:14px;margin-top:8px}.adr .act button{background:none;border:0;font-weight:800;color:var(--em);padding:0}.adr .act .del{color:var(--err)}
+.achips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}.achips button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;font-weight:700;font-size:13px;text-align:left}.achips button.on{border-color:var(--em);background:#EEF6F1}
 .oc{cursor:pointer}.oc:active{transform:scale(.99)}.oc-more{color:var(--em);font-weight:800}
 .od-li.na span,.od-li.na b{color:var(--mute);text-decoration:line-through}.od-li .nat{color:var(--err)!important;text-decoration:none;font-weight:700}.od-li .chg{color:#8A5A00!important}
 .whn{display:grid;grid-template-columns:1fr 1fr;gap:10px}.whn button{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px;text-align:left}.whn button b{display:block;font-size:15px}.whn button small{color:var(--mute);font-weight:600;font-size:12.5px}.whn button.on{border-color:var(--em);background:#EEF6F1;box-shadow:0 0 0 2px var(--em) inset}
@@ -441,6 +469,8 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 <div class="sheet" id="optSheet" role="dialog" aria-modal="true" aria-label="Choose options"><div class="panel" id="optPanel"></div></div>
 <div class="sheet" id="coSheet" role="dialog" aria-modal="true" aria-label="Checkout"><div class="panel full" id="coPanel"></div></div>
 <div class="sheet" id="inSheet" role="dialog" aria-modal="true" aria-label="Install the app"><div class="panel" id="inPanel"></div></div>
+<div class="sheet" id="lgSheet" role="dialog" aria-modal="true" aria-label="Log in"><div class="panel full" id="lgPanel" style="padding:0"></div></div>
+<div class="sheet" id="acSheet" role="dialog" aria-modal="true" aria-label="My account"><div class="panel full" id="acPanel"></div></div>
 <div class="sheet" id="roSheet" role="dialog" aria-modal="true" aria-label="Reorder"><div class="panel" id="roPanel"></div></div>
 <div class="sheet" id="rtSheet" role="dialog" aria-modal="true" aria-label="Rate your order"><div class="panel" id="rtPanel"></div></div>
 <div class="sheet" id="hiSheet" role="dialog" aria-modal="true" aria-label="My orders"><div class="panel full" id="hiPanel"></div></div>
@@ -518,6 +548,10 @@ async function postJSON(u, body){ const r = await fetch(u, {method:'POST', heade
 const DEF_CFG = {delivery:{on:false, baseKm:1, baseFee:20, perKm:8, maxKm:5, minOrder:0, minsPerKm:4, pack:0}, rlat:'', rlng:'', rzp:false, cashMax:1000, load:0, upi:'', payee:'Secret Ovens', prep:{def:20, rules:[{m:'Momos', min:15}], extra:1, extraMax:5, busy:5, busyMax:10}, open:'13:00', close:'22:45', phone:REST.phone, address:REST.address, maps:'', lat:'', lng:'', review:'', minOrder:0, notice:''};
 let menu = null, cfg = Object.assign({}, DEF_CFG), live = false, isOpen = false, paused = false, loaded = false, netErr = false;
 let cart = store.get('so_cart2') || {}, mode = store.get('so_mode') || 'self', paidOk = false, payTry = 0, addr = store.get('so_addr') || {}, pinSet = !!(store.get('so_addr') || {}).lat, lmap = null, payM = null, rzpBusy = false, cust = store.get('so_cust') || {}, step = 1, q = '', opt = null, payId = null, placing = false, coErr = '';
+let ME = store.get('so_me') || null;            /* {tok, user:{phone,name,email,verified,addrs}} */
+const LG = {step:'phone', phone:'', err:'', busy:false, len:4, until:0, t:null};
+const meName = () => (ME && ME.user && ME.user.name) || '';
+const first = n => String(n || '').trim().split(/\s+/)[0] || '';
 let active = store.get('so_active'), trackT = null, last = null, alerted = store.get('so_alerted') || {};
 const cached = store.get('so_menu');
 if (cached && cached.menu && cached.menu.items){ menu = cached.menu; cfg = Object.assign({}, DEF_CFG, cached.cfg || {}); }
@@ -553,7 +587,7 @@ const canOrder = () => (DEMO || (API && isOpen)) && (DEMO || !!cfg.rzp || manual
    Plain UPI/QR (customer says "I have paid") only if the owner switches it on in the billing app. */
 const manualOK = () => DEMO ? !cfg.rzp : (cfg.allowManual === true && !!UPI() && !cfg.rzp); /* owner (28 Dec): once the gateway (Cashfree) is on, only "Pay online" — no direct UPI / QR */
 function payMethods(){ const out = [];
-  if (cfg.rzp && cfg.gw === 'cf') out.push(['rzp_upi', 'Pay online', 'UPI · Cards · Net banking', 'upi']);
+  if (cfg.rzp && cfg.gw === 'cf'){ out.push(['rzp_upi', 'UPI', 'GPay · PhonePe · Paytm · BHIM', 'upi']); out.push(['rzp_card', 'Debit / credit card', 'Visa · Mastercard · RuPay · net banking', 'card']); }
   else if (cfg.rzp){ out.push(['rzp_upi', 'UPI', 'GPay · PhonePe · Paytm · BHIM', 'upi']); out.push(['rzp_card', 'Debit / credit card', 'Visa, Mastercard, RuPay · net banking', 'card']); }
   if (manualOK()){ out.push(['upi', cfg.rzp ? 'UPI (direct)' : 'UPI', 'GPay · PhonePe · Paytm · BHIM', 'upi']); if (UPI() || window.SO_PAY_QR) out.push(['qr', 'QR code', 'Scan or tap to pay', 'qr']); }
   return out; }
@@ -845,7 +879,7 @@ function renderCO(){ try{ if (NAV.stack.includes('coSheet')) navSave(); }catch(e
   if (step === 2){
     p.innerHTML = head('Your details', 'So we can confirm your order') + `<div class="pb">
       ${modeLock()}
-      ${mode === 'delivery' ? `<div class="card"><h5>📍 Where should we deliver?</h5>
+      ${mode === 'delivery' ? `<div class="card"><h5>📍 Where should we deliver?</h5>${ME && (ME.user.addrs || []).length && !addr.forOther ? `<div class="achips">${ME.user.addrs.map(a => `<button type="button" data-useaddr="${esc(a.id)}" class="${addr.sid === a.id ? 'on' : ''}">${LBL_IC[a.lbl] || '📍'} <b>${esc(a.lbl)}</b><br><small>${esc((a.house + ', ' + a.area).slice(0, 28))}</small></button>`).join('')}</div>` : ''}
         <div class="seg" role="tablist"><button type="button" data-for="me" class="${addr.forOther ? '' : 'on'}">For me</button><button type="button" data-for="other" class="${addr.forOther ? 'on' : ''}">For someone else</button></div>
         ${addr.forOther ? `<label class="f" for="rn">Their name</label><input class="in" id="rn" maxlength="40" autocomplete="off" placeholder="Who will receive the food" value="${esc(addr.forName || '')}"><div class="err" id="ern"></div>
         <label class="f" for="rp">Their mobile number</label><input class="in" id="rp" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="10-digit mobile — our rider calls them" value="${esc(addr.forPhone || '')}"><div class="err" id="erp"></div>
@@ -860,12 +894,12 @@ function renderCO(){ try{ if (NAV.stack.includes('coSheet')) navSave(); }catch(e
         <div id="dinfo"></div><div class="fee" id="feeWhy" style="display:none"></div>
         <label class="f" for="ah">House / flat no. &amp; floor</label><input class="in" id="ah" maxlength="80" autocomplete="address-line1" placeholder="e.g. H-112, 2nd floor" value="${esc(addr.house || '')}"><div class="err" id="eah"></div>
         <label class="f" for="aa">Street / area / colony</label><input class="in" id="aa" maxlength="120" autocomplete="address-line2" placeholder="e.g. Block C, Shastri Nagar" value="${esc(addr.area || '')}"><div class="err" id="eaa"></div>
-        <label class="f" for="al">Landmark <span class="tiny">(optional)</span></label><input class="in" id="al" maxlength="80" placeholder="e.g. near Hanuman Mandir" value="${esc(addr.landmark || '')}"></div>` : ''}
+        <label class="f" for="al">Landmark <span class="tiny">(optional)</span></label><input class="in" id="al" maxlength="80" placeholder="e.g. near Hanuman Mandir" value="${esc(addr.landmark || '')}">${ME && !addr.forOther && !addr.sid && (ME.user.addrs || []).length < 6 ? `<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;font-weight:600"><input type="checkbox" id="saveA" ${cust.saveA !== false ? 'checked' : ''}> 💾 Save to my addresses</label>` : ''}</div>` : ''}
       ${(() => { const S = slots(); if (!S.length && !whenAt) return ''; const days = [...new Set(S.map(x => x.day))], dsel = whenAt ? (istDay(whenAt) === istDay(Date.now()) ? 'Today' : 'Tomorrow') : days[0];
         return `<div class="card"><h5>When do you want it?</h5><div class="whn"><button type="button" class="${whenAt ? '' : 'on'}" data-when="now"><b>⚡ Now</b><small>~${cartPrep() + (mode === 'delivery' ? 15 : 0)} min</small></button><button type="button" class="${whenAt ? 'on' : ''}" data-when="later"><b>⏰ Schedule</b><small>${whenAt ? esc(whenTxt(whenAt)) : 'pick a time'}</small></button></div>
         ${whenAt ? `<div class="whr"><select class="in" id="wday" aria-label="Day">${days.map(d => `<option ${d === dsel ? 'selected' : ''}>${d}</option>`).join('')}</select><select class="in" id="wtime" aria-label="Time">${S.filter(x => x.day === dsel).map(x => `<option value="${x.t}" ${x.t === whenAt ? 'selected' : ''}>${ampm(istHM(x.t))}</option>`).join('')}</select></div><p class="tiny" style="margin:8px 0 0">We'll have it ${mode === 'delivery' ? 'at your door' : 'ready'} by this time · pay now, cancel free till we accept</p>` : ''}</div>`; })()}
       <div class="card"><h5>Contact</h5><label class="f" for="cn" style="margin-top:0">Your name</label><input class="in" id="cn" autocomplete="name" maxlength="40" value="${esc(cust.n || '')}" placeholder="Full name"><div class="err" id="en"></div>
-      <label class="f" for="cp">Mobile number</label><input class="in" id="cp" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number" value="${esc(cust.p || '')}"><div class="err" id="ep"></div>
+      <label class="f" for="cp">Mobile number</label>${ME ? `<input class="in" id="cp" value="${esc(ME.user.phone)}" readonly aria-readonly="true" style="background:var(--card2)"><p class="tiny" style="margin:4px 0 0">${ME.user.verified ? '✓ Verified' : 'From your account'} · only for order updates, never shared</p>` : `<input class="in" id="cp" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number" value="${esc(cust.p || '')}">`}<div class="err" id="ep"></div>
       <label class="f" for="cnote">Note for the kitchen <span class="tiny">(optional)</span></label><input class="in" id="cnote" maxlength="120" placeholder="e.g. less spicy, extra onion on the side" value="${esc(cust.note || '')}"></div>
       <label class="offer"><input type="checkbox" id="coffers"${cust.offers ? ' checked' : ''}><span>Send me Secret Ovens offers on WhatsApp <span class="tiny">(optional — stop any time)</span></span></label>
       <p class="pv">We use your name, mobile${mode === 'delivery' ? ', address and pin' + (addr.forOther ? ' (and the receiver\'s name and mobile)' : '') : ''} only to make and deliver this order${mode === 'delivery' ? ' — our delivery partner sees your name, mobile and address' : ''}. Addresses are deleted after 90 days. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <button type="button" class="cp" id="forgetMe" style="padding:0">Forget my details on this phone</button></p>
@@ -945,7 +979,7 @@ function drawQR(link){ const el = $('qr'); if (!el) return; const sv = $('saveQr
   if (window.qrcode) go(); else { let n = 0; const t = setInterval(() => { if (window.qrcode || ++n > 30){ clearInterval(t); go(); } }, 200); } }
 function waLink(){ const L = lines(), s = subT(); const msg = `*Order for Secret Ovens*\n${mode === 'rider' ? 'My rider will pick up' : 'I will pick up'}\n\n` + L.map(l => `• ${l.q} × ${l.it.n}${l.vl ? ' (' + vlNice(l.vl) + ')' : ''} = ${rs(l.amt)}${l.note ? ' [' + l.note + ']' : ''}`).join('\n') + `\n\n*Total: ${rs(s)}*` + (cust.n ? `\nName: ${cust.n}` : '');
   return 'https://wa.me/91' + REST.phone + '?text=' + encodeURIComponent(msg); }
-function keep(){ if ($('coffers')) cust.offers = $('coffers').checked; if ($('cn')) cust.n = $('cn').value.trim(); if ($('cp')) cust.p = $('cp').value.replace(/\D/g, ''); if ($('cnote')) cust.note = $('cnote').value.trim();
+function keep(){ if ($('saveA')) cust.saveA = $('saveA').checked; if ($('coffers')) cust.offers = $('coffers').checked; if ($('cn')) cust.n = $('cn').value.trim(); if ($('cp')) cust.p = $('cp').value.replace(/\D/g, ''); if ($('cnote')) cust.note = $('cnote').value.trim();
   if ($('rn')){ addr.forName = $('rn').value.trim(); addr.forPhone = $('rp').value.replace(/\D/g, ''); }
   if ($('ah')){ addr.house = $('ah').value.trim(); addr.area = $('aa').value.trim(); addr.landmark = $('al').value.trim(); store.set('so_addr', addr); } }
 function validDetails(){ keep(); let bad = false; const se = (id, m) => { if ($(id)) $(id).textContent = m; if (m) bad = true; };
@@ -969,6 +1003,8 @@ window.addEventListener('popstate', () => {
   if (NAV.skip > 0){ NAV.skip--; return; }
   const top = NAV.stack[NAV.stack.length - 1]; if (!top) return;
   if (top === 'hiDetail'){ NAV.stack.pop(); NAV.det = ''; navSave(); drawHist(); return; }
+  if (top === 'lgSheet' && !ME){ try{ history.pushState({so:'lgSheet'}, ''); }catch(e){} if (LG.step === 'otp'){ LG.step = 'phone'; drawLogin(); } return; }
+  if (top === 'acSheet' && AC.view !== 'main'){ AC.err = ''; AC.view = AC.view === 'addr' ? 'addrs' : 'main'; drawAcct(); try{ history.pushState({so:'acSheet'}, ''); }catch(e){} return; }
   if (top === 'coSheet' && step > 1 && !placing){ keep(); coErr = ''; step--; renderCO(); $('coPanel').scrollTop = 0; try{ history.pushState({so:'coSheet'}, ''); }catch(e){} return; }
   if (top === 'coSheet' && placing){ try{ history.pushState({so:'coSheet'}, ''); }catch(e){} toast('Please wait — your payment is being processed'); return; }
   NAV.popping = true; closeSheet(top);
@@ -977,13 +1013,14 @@ function closeSheet(id){ $(id).classList.remove('on'); if (!document.querySelect
 async function place(){
   if (placing) return; const L = lines(); if (!L.length) return;
   if (navigator.onLine === false && !DEMO){ coErr = '📡 No internet. Please reconnect, then place your order.'; renderCO(); return; }
+  if (!ME && !DEMO){ openLogin(); toast('Please log in to place your order'); return; }
   const utrIn = '';
   placing = true; coErr = ''; renderCO();
   const pay = payM === 'cash' ? 'cash' : (payM === 'upi' || payM === 'qr') ? 'upi' : 'rzp';
 
   const dd = dlv(); if (mode === 'delivery' && (!dd.set || dd.far)){ placing = false; step = 2; renderCO(); return; }
   if (whenAt && whenAt < Date.now() + 40 * 60000){ coErr = '⏰ That time has passed. Please pick a new time.'; whenAt = 0; placing = false; step = 2; renderCO(); return; }
-  const body = {a:'order', pay, id:payId, ret:location.origin + location.pathname, when:whenAt || 0, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:payNow(), offers:!!cust.offers,
+  const body = {a:'order', pay, pm:payM === 'rzp_card' ? 'card' : 'upi', tok:(ME && ME.tok) || undefined, id:payId, ret:location.origin + location.pathname, when:whenAt || 0, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:payNow(), offers:!!cust.offers,
     ...(mode === 'delivery' ? {lat:+(+addr.lat).toFixed(6), lng:+(+addr.lng).toFixed(6), addr:Object.assign({house:addr.house || '', area:addr.area || '', landmark:addr.landmark || ''}, addr.forOther ? {forName:addr.forName || '', forPhone:addr.forPhone || ''} : {})} : {}),
     items:L.map(l => ({id:l.it.id, n:l.it.n, vl:l.vl, q:l.q, note:l.note}))};
   try{
@@ -1006,6 +1043,8 @@ async function place(){
 }
 
 function finishOrder(a){ whenAt = 0;
+  try{ if (ME && a.mode === 'delivery' && !addr.forOther && !addr.sid && cust.saveA !== false && (ME.user.addrs || []).length < 6 && addr.house && addr.area){ const used = (ME.user.addrs || []).map(x => x.lbl), lbl = !used.includes('Home') ? 'Home' : !used.includes('Work') ? 'Work' : 'Other';
+    meSave({addrs:[...(ME.user.addrs || []), {lbl, house:addr.house, area:addr.area, landmark:addr.landmark || '', lat:addr.lat || '', lng:addr.lng || ''}]}).then(u => { const n = u.addrs[u.addrs.length - 1]; if (n){ addr.sid = n.id; store.set('so_addr', addr); } toast('💾 Address saved as ' + lbl); }).catch(() => {}); } }catch(e){}
   active = a; store.set('so_active', active); const hist = store.get('so_hist') || []; hist.unshift(Object.assign({}, a, {at:Date.now()})); store.set('so_hist', hist.filter((h, i, A) => A.findIndex(x => x.id === h.id) === i).slice(0, 20));
   cart = {}; save(); payId = null; placing = false; step = 1; closeSheet('coSheet'); refresh(); openTrack();
 }
@@ -1031,7 +1070,7 @@ const ST_TXT = {unpaid:['Payment pending', 'run'], new:['Placed', 'run'], accept
 const HSTAT = {};
 const LIVE_ST = ['unpaid', 'new', 'accepted', 'ready', 'out'];
 const isLive = st => LIVE_ST.includes(st);
-function myOrdersBtn(){ const b = $('myOrders'); if (!b) return; const live = !!active && (!last || isLive(last.st)); b.classList.toggle('live', live); const tb = $('trackBar'); if (tb) tb.classList.toggle('live', live); b.setAttribute('aria-label', live ? 'My orders — 1 order running' : 'My orders'); }
+function myOrdersBtn(){ const b = $('myOrders'); if (!b) return; const live = !!active && (!last || isLive(last.st)); const nm = first(meName()); b.innerHTML = ME ? `<i class="av">${esc((nm || '🙂')[0].toUpperCase())}</i><span class="nm">${esc(nm ? 'Hi, ' + nm : 'Account')}</span>` : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Login</span>'; b.classList.toggle('live', live); const tb = $('trackBar'); if (tb) tb.classList.toggle('live', live); b.setAttribute('aria-label', live ? 'My orders — 1 order running' : 'My orders'); }
 const REST_IMG = 'logo-bw.png';
 const modeTxt = m => m === 'delivery' ? '🛵 Home delivery' : m === 'rider' ? '🏍 Your rider' : '🛍 Takeaway';
 const dWhen = at => { const d = new Date(at || Date.now()); return d.toLocaleDateString('en-IN', {day:'numeric', month:'short', timeZone:'Asia/Kolkata'}) + ', ' + clock(d); };
@@ -1057,6 +1096,7 @@ function drawHist(){
 async function openHist(){
   $('hiSheet').classList.add('on'); document.body.style.overflow = 'hidden'; drawHist();
   if (DEMO || !API) return;
+  await syncMyOrders(); if ($('hiSheet').classList.contains('on') && NAV.stack[NAV.stack.length - 1] !== 'hiDetail') drawHist();
   const H = (store.get('so_hist') || []).slice(0, 20);
   await Promise.all(H.map(async h => { try{ const r = await getJSON(API + '?a=st&id=' + encodeURIComponent(h.id) + '&t=' + encodeURIComponent(h.t) + '&_=' + Date.now()); if (r.ok) HSTAT[h.id] = r.order.st; }catch(e){} }));
   if ($('hiSheet').classList.contains('on')) drawHist();
@@ -1092,6 +1132,159 @@ function openPast(h, o){
   $('hiSheet').classList.add('on'); document.body.style.overflow = 'hidden'; $('hiPanel').scrollTop = 0;
   NAV.det = h.id; setTimeout(() => { if (NAV.stack[NAV.stack.length - 1] !== 'hiDetail') navPush('hiDetail'); else navSave(); }, 0);
 }
+/* ================= login (mobile + OTP once per phone) & my account — like Zomato / Swiggy ================= */
+function saveMe(){ if (ME) store.set('so_me', ME); else store.del('so_me'); myOrdersBtn(); }
+function useMe(){ if (!ME || !ME.user) return; cust.n = ME.user.name || cust.n; cust.p = ME.user.phone; store.set('so_cust', cust); }
+function openLogin(){ LG.step = 'phone'; LG.err = ''; LG.phone = (cust.p && /^[6-9]\d{9}$/.test(cust.p)) ? cust.p : ''; drawLogin(); $('lgSheet').classList.add('on'); document.body.style.overflow = 'hidden'; setTimeout(() => $('lgPh') && $('lgPh').focus(), 250); }
+function drawLogin(){
+  const top = `<div class="lg-top"><img src="logo-bw.png" alt=""><h2>SECRET OVENS</h2><p>GOOD FOOD, GOOD MOOD</p></div>`;
+  let b = '';
+  if (LG.step === 'phone') b = `<h3>Log in or sign up</h3><p class="sub">Use your mobile number to order, track and reorder</p>
+    <label class="ph-in"><span>+91</span><input id="lgPh" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="Mobile number" value="${esc(LG.phone)}" aria-label="Mobile number"></label>
+    <div class="lg-err" role="alert">${esc(LG.err)}</div>
+    <button class="cta" id="lgGo" style="width:100%" ${LG.busy ? 'disabled' : ''}>${LG.busy ? 'Please wait…' : 'Continue'}</button>
+    <p class="lg-tiny">We use your number only for order updates — never shared.<br>By continuing you agree to our <a href="terms.html" target="_blank">Terms</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</p>`;
+  else if (LG.step === 'otp'){ const w = Math.max(0, Math.ceil((LG.until - Date.now()) / 1000));
+    b = `<h3>Enter OTP</h3><p class="sub">Sent by SMS to <b>+91 ${esc(LG.phone)}</b> · <button class="linkb" id="lgChange">Change</button></p>
+    <input id="lgOtp" class="otp-in" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="${LG.len}" placeholder="${'•'.repeat(LG.len)}" aria-label="OTP">
+    <div class="lg-err" role="alert">${esc(LG.err)}</div>
+    <button class="cta" id="lgVerify" style="width:100%" ${LG.busy ? 'disabled' : ''}>${LG.busy ? 'Checking…' : 'Verify'}</button>
+    <p style="text-align:center;margin-top:12px">${w ? `<span class="tiny">Resend OTP in <b id="lgWait">${w}</b>s</span>` : '<button class="linkb" id="lgResend">Resend OTP</button>'}</p>`; }
+  else b = `<h3>Welcome! 👋</h3><p class="sub">Tell us your name so the kitchen knows whose order it is</p>
+    <label class="f" for="lgName">Your name</label><input class="in" id="lgName" maxlength="40" autocomplete="name" placeholder="Full name" value="${esc(meName() || cust.n || '')}">
+    <label class="f" for="lgMail">Email <span class="tiny">(optional · for bills)</span></label><input class="in" id="lgMail" type="email" maxlength="80" autocomplete="email" placeholder="you@example.com" value="${esc((ME && ME.user.email) || '')}">
+    <div class="lg-err" role="alert">${esc(LG.err)}</div><button class="cta" id="lgSave" style="width:100%" ${LG.busy ? 'disabled' : ''}>${LG.busy ? 'Saving…' : 'Start ordering'}</button>`;
+  $('lgPanel').innerHTML = `<div class="lg">${top}<div class="lg-b">${b}</div></div>`;
+  clearInterval(LG.t); if (LG.step === 'otp' && LG.until > Date.now()) LG.t = setInterval(() => { const e = $('lgWait'), w = Math.ceil((LG.until - Date.now()) / 1000); if (w <= 0 || !e){ clearInterval(LG.t); if (LG.step === 'otp') drawLogin(); } else e.textContent = w; }, 1000);
+}
+async function lgStart(resend){
+  const ph = resend ? LG.phone : String(($('lgPh') || {}).value || '').replace(/\D/g, '').slice(-10);
+  if (!/^[6-9]\d{9}$/.test(ph)){ LG.err = 'Enter a valid 10-digit mobile number'; drawLogin(); return; }
+  if (navigator.onLine === false){ LG.err = '📡 No internet. Please reconnect.'; drawLogin(); return; }
+  LG.phone = ph; LG.busy = true; LG.err = ''; drawLogin();
+  try{
+    const r = DEMO ? {ok:true, otp:true, len:4, wait:30} : await postJSON(API, {a:'auth_start', phone:ph});
+    LG.busy = false; if (!r.ok){ LG.err = r.msg || 'Could not continue. Try again.'; drawLogin(); return; }
+    if (r.otp){ LG.step = 'otp'; LG.len = r.len || 4; LG.until = Date.now() + (r.wait || 30) * 1000; drawLogin(); setTimeout(() => $('lgOtp') && $('lgOtp').focus(), 200); if (DEMO) toast('Demo: use OTP 1234'); }
+    else await lgVerify('');
+  }catch(e){ LG.busy = false; LG.err = 'Network problem. Please try again.'; drawLogin(); }
+}
+async function lgVerify(code){
+  if (code !== '' && !new RegExp('^\\d{' + LG.len + '}$').test(code)){ LG.err = 'Enter the ' + LG.len + '-digit OTP'; drawLogin(); return; }
+  LG.busy = true; LG.err = ''; if (LG.step === 'otp') drawLogin();
+  try{
+    const r = DEMO ? (code === '1234' ? {ok:true, tok:'demo', user:{phone:LG.phone, name:'', email:'', verified:true, addrs:[]}, isNew:true} : {ok:false, msg:'Wrong OTP. Please check and try again.'}) : await postJSON(API, {a:'auth_verify', phone:LG.phone, code});
+    LG.busy = false; if (!r.ok){ LG.err = r.msg || 'Could not log in.'; if (r.error === 'expired') LG.until = 0; drawLogin(); return; }
+    ME = {tok:r.tok, user:r.user}; saveMe(); useMe(); syncMyOrders();
+    if (!r.user.name){ LG.step = 'name'; drawLogin(); setTimeout(() => $('lgName') && $('lgName').focus(), 200); return; }
+    closeSheet('lgSheet'); toast('👋 Welcome back, ' + first(r.user.name)); refresh();
+  }catch(e){ LG.busy = false; LG.err = 'Network problem. Please try again.'; drawLogin(); }
+}
+async function meSave(patch){
+  const body = Object.assign({a:'me_save', tok:ME.tok, name:ME.user.name, email:ME.user.email, addrs:ME.user.addrs || []}, patch);
+  const r = DEMO ? {ok:true, user:Object.assign({}, ME.user, {name:body.name, email:body.email, addrs:body.addrs.map((a, i) => Object.assign({id:a.id || 'd' + i}, a))})} : await postJSON(API, body);
+  if (r.error === 'login'){ ME = null; saveMe(); toast('Please log in again'); openLogin(); throw new Error('login'); }
+  if (!r.ok) throw new Error(r.msg || 'Could not save. Try again.');
+  ME.user = r.user; saveMe(); useMe(); return r.user;
+}
+async function lgSave(){
+  const n = ($('lgName').value || '').trim(), m = ($('lgMail').value || '').trim();
+  if (!/^[\p{L} .'-]{2,40}$/u.test(n)){ LG.err = 'Please enter your name (letters only)'; drawLogin(); return; }
+  if (m && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(m)){ LG.err = 'Please enter a valid email, or leave it empty'; drawLogin(); return; }
+  LG.busy = true; LG.err = ''; drawLogin();
+  try{ await meSave({name:n, email:m}); LG.busy = false; closeSheet('lgSheet'); toast('🎉 Welcome, ' + first(n) + '!'); refresh(); }
+  catch(e){ LG.busy = false; LG.err = e.message; if ($('lgSheet').classList.contains('on')) drawLogin(); }
+}
+/* orders from the account (all phones) merged into My Orders */
+async function syncMyOrders(){
+  if (!ME || DEMO || !API) return;
+  try{ const r = await postJSON(API, {a:'me_orders', tok:ME.tok}); if (r.error === 'login'){ ME = null; saveMe(); return; } if (!r.ok) return;
+    const H = store.get('so_hist') || [], by = {}; H.forEach(h => by[h.id] = h);
+    r.orders.forEach(o => { HSTAT[o.id] = o.st; by[o.id] = Object.assign({}, o, by[o.id] || {}, {items:(by[o.id] && by[o.id].items && by[o.id].items.length) ? by[o.id].items : o.items}); });
+    store.set('so_hist', Object.values(by).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40)); againRail();
+  }catch(e){}
+}
+/* ---------- my account ---------- */
+const AC = {view:'main', edit:null, err:'', busy:false};
+function openAcct(){ if (!ME) return openLogin(); AC.view = 'main'; AC.err = ''; drawAcct(); $('acSheet').classList.add('on'); document.body.style.overflow = 'hidden';
+  if (!DEMO && API) postJSON(API, {a:'me', tok:ME.tok}).then(r => { if (r.ok){ ME.user = r.user; saveMe(); if ($('acSheet').classList.contains('on') && AC.view === 'main') drawAcct(); } else if (r.error === 'login'){ ME = null; saveMe(); closeSheet('acSheet'); openLogin(); } }).catch(() => {}); }
+const LBL_IC = {Home:'🏠', Work:'💼', Other:'📍'};
+function drawAcct(){
+  const u = ME.user, A = u.addrs || [], ph = cfg.phone || REST.phone, H = store.get('so_hist') || [];
+  const head = (t, s) => `<div class="ph2"><button class="ic" ${AC.view === 'main' ? 'data-close="acSheet" aria-label="Close">' + icX : 'id="acBack" aria-label="Back">' + icBack}</button><h4>${t}${s ? '<small>' + s + '</small>' : ''}</h4></div>`;
+  let h = '';
+  if (AC.view === 'main') h = head('My account') + `<div class="pb">
+    <div class="ac-h"><i class="big">${esc((first(u.name) || '?')[0].toUpperCase())}</i><div><b>${esc(u.name || 'Add your name')}</b><small>+91 ${esc(u.phone)}${u.verified ? '<span class="vf">✓ Verified</span>' : ''}</small>${u.email ? `<small>${esc(u.email)}</small>` : ''}</div><button id="acEdit">Edit</button></div>
+    <div class="ac-l">
+      <button class="ac-r" id="acOrders"><i>🧾</i><span><b>Your orders</b><small>${H.length ? H.length + ' order' + (H.length > 1 ? 's' : '') + ' · track, rate, reorder' : 'Track, rate and reorder'}</small></span></button>
+      <button class="ac-r" id="acAddrs"><i>📍</i><span><b>Saved addresses</b><small>${A.length ? A.map(a => a.lbl).join(' · ') : 'Add Home, Work…'}</small></span></button>
+      <button class="ac-r" id="acCards"><i>💳</i><span><b>Payments & saved cards</b><small>UPI · cards · net banking</small></span></button>
+    </div>
+    <div class="ac-l">
+      <a class="ac-r" href="tel:+91${esc(ph)}"><i>📞</i><span><b>Call the restaurant</b><small>${esc(ph)}</small></span></a>
+      <a class="ac-r" href="https://wa.me/91${esc(ph)}" target="_blank" rel="noopener"><i>💬</i><span><b>Chat on WhatsApp</b><small>Questions about an order</small></span></a>
+      <button class="ac-r" id="acPol"><i>📄</i><span><b>Policies</b><small>Terms · privacy · refunds · delivery</small></span></button>
+    </div>
+    <div class="ac-l"><button class="ac-r red" id="acOut"><i>🚪</i><span><b>Log out</b></span></button></div>
+    <p class="tiny" style="text-align:center;margin-top:14px"><button class="linkb" id="acDel" style="color:var(--mute);font-weight:600">Delete my account</button></p></div>`;
+  else if (AC.view === 'edit') h = head('Edit profile') + `<div class="pb"><div class="card">
+    <label class="f" for="acName" style="margin-top:0">Name</label><input class="in" id="acName" maxlength="40" value="${esc(u.name)}">
+    <label class="f">Mobile number</label><input class="in" value="+91 ${esc(u.phone)}" disabled><p class="tiny" style="margin:4px 0 0">To use another number, log out and log in with it.</p>
+    <label class="f" for="acMail">Email <span class="tiny">(optional)</span></label><input class="in" id="acMail" type="email" maxlength="80" value="${esc(u.email)}"></div>
+    <div class="lg-err">${esc(AC.err)}</div><button class="cta" id="acSaveP" style="width:100%" ${AC.busy ? 'disabled' : ''}>${AC.busy ? 'Saving…' : 'Save'}</button></div>`;
+  else if (AC.view === 'addrs') h = head('Saved addresses', 'Pick one at checkout in one tap') + `<div class="pb">
+    ${A.map(a => `<div class="adr"><i>${LBL_IC[a.lbl] || '📍'}</i><div><b>${esc(a.lbl)}</b><small>${esc([a.house, a.area, a.landmark ? 'near ' + a.landmark : ''].filter(Boolean).join(', '))}</small>${a.lat ? '<small>📌 Location saved</small>' : ''}<div class="act"><button data-aedit="${esc(a.id)}">Edit</button><button class="del" data-adel="${esc(a.id)}">Delete</button></div></div></div>`).join('') || '<p class="empty">No saved addresses yet.</p>'}
+    ${A.length < 6 ? '<button class="cta" id="acAddA" style="width:100%;margin-top:14px">+ Add new address</button>' : '<p class="tiny">You can save up to 6 addresses.</p>'}</div>`;
+  else if (AC.view === 'addr'){ const a = AC.edit || {};
+    h = head(a.id ? 'Edit address' : 'Add address') + `<div class="pb"><div class="card">
+      <div class="seg" role="tablist">${['Home', 'Work', 'Other'].map(l => `<button type="button" data-albl="${l}" class="${(a.lbl || 'Home') === l ? 'on' : ''}">${LBL_IC[l]} ${l}</button>`).join('')}</div>
+      <label class="f" for="aeH">House / flat no. &amp; floor</label><input class="in" id="aeH" maxlength="80" placeholder="e.g. H-112, 2nd floor" value="${esc(a.house || '')}">
+      <label class="f" for="aeA">Street / area / colony</label><input class="in" id="aeA" maxlength="120" placeholder="e.g. Block C, Shastri Nagar" value="${esc(a.area || '')}">
+      <label class="f" for="aeL">Landmark <span class="tiny">(optional)</span></label><input class="in" id="aeL" maxlength="80" placeholder="e.g. near Hanuman Mandir" value="${esc(a.landmark || '')}">
+      <button type="button" class="ghost" id="aeGps" style="width:100%;margin-top:12px">${a.lat ? '📌 Location saved · update' : '📍 Use my current location'}</button></div>
+      <div class="lg-err">${esc(AC.err)}</div><button class="cta" id="aeSave" style="width:100%" ${AC.busy ? 'disabled' : ''}>${AC.busy ? 'Saving…' : 'Save address'}</button></div>`; }
+  else if (AC.view === 'cards') h = head('Payments & saved cards') + `<div class="pb"><div class="card">
+    <h5>💳 Saved cards</h5><p class="tiny" style="font-size:14px;margin:0">As per RBI rules, card numbers are never stored by us. When you pay by card, tick <b>“Save card”</b> on the secure Cashfree payment page — your card is saved there as a secure token linked to your mobile number, and shows up next time you pay. You can remove a saved card on the same payment page.</p></div>
+    <div class="card"><h5>We accept</h5><p class="tiny" style="font-size:14px;margin:0">UPI (GPay, PhonePe, Paytm, BHIM) · Visa · Mastercard · RuPay · net banking</p></div>
+    <div class="card"><h5>🔒 Safe payments</h5><p class="tiny" style="font-size:14px;margin:0">Payments are processed by Cashfree, an RBI-licensed payment aggregator. Your order reaches the kitchen only after the payment is confirmed. Refunds go back to the same UPI / card.</p></div></div>`;
+  else if (AC.view === 'pol') h = head('Policies') + `<div class="pb"><div class="ac-l">${[['terms', '📜', 'Terms & conditions'], ['privacy', '🔐', 'Privacy policy'], ['refund', '↩', 'Cancellation & refund'], ['shipping', '🛵', 'Delivery policy'], ['contact', '📍', 'Contact us']].map(x => `<a class="ac-r" href="${x[0]}.html" target="_blank"><i>${x[1]}</i><span><b>${x[2]}</b></span></a>`).join('')}</div></div>`;
+  $('acPanel').innerHTML = h; $('acPanel').scrollTop = 0;
+}
+async function acSaveAddr(){
+  const a = AC.edit || {}, house = $('aeH').value.trim(), area = $('aeA').value.trim(), landmark = $('aeL').value.trim();
+  if (house.length < 2){ AC.err = 'Enter your house / flat number'; drawAcct(); return; }
+  if (area.length < 3){ AC.err = 'Enter the street / area'; drawAcct(); return; }
+  if (/[<>]|https?:|www\./i.test(house + area + landmark)){ AC.err = 'Please don\'t use links or special symbols'; drawAcct(); return; }
+  const A = (ME.user.addrs || []).filter(x => x.id !== a.id), n = Object.assign({}, a, {lbl:a.lbl || 'Home', house, area, landmark});
+  if (n.lbl !== 'Other' && A.some(x => x.lbl === n.lbl)){ AC.err = 'You already have a ' + n.lbl + ' address. Edit that one, or choose Other.'; drawAcct(); return; }
+  AC.busy = true; AC.err = ''; drawAcct();
+  try{ await meSave({addrs:[...A, n]}); AC.busy = false; AC.view = 'addrs'; drawAcct(); toast('✔ Address saved'); }catch(e){ AC.busy = false; AC.err = e.message; drawAcct(); }
+}
+function acHandle(b, d){
+  const keepA = () => { if (AC.view === 'addr' && $('aeH')) Object.assign(AC.edit, {house:$('aeH').value, area:$('aeA').value, landmark:$('aeL').value}); };
+  if (b.id === 'acBack'){ AC.err = ''; AC.view = AC.view === 'addr' ? 'addrs' : 'main'; drawAcct(); return true; }
+  if (b.id === 'acEdit'){ AC.view = 'edit'; drawAcct(); return true; }
+  if (b.id === 'acOrders'){ closeSheet('acSheet'); openHist(); return true; }
+  if (b.id === 'acAddrs'){ AC.view = 'addrs'; drawAcct(); return true; }
+  if (b.id === 'acCards'){ AC.view = 'cards'; drawAcct(); return true; }
+  if (b.id === 'acPol'){ AC.view = 'pol'; drawAcct(); return true; }
+  if (b.id === 'acAddA'){ AC.edit = {lbl:(ME.user.addrs || []).some(x => x.lbl === 'Home') ? ((ME.user.addrs || []).some(x => x.lbl === 'Work') ? 'Other' : 'Work') : 'Home'}; AC.view = 'addr'; AC.err = ''; drawAcct(); return true; }
+  if (d.aedit){ AC.edit = Object.assign({}, (ME.user.addrs || []).find(x => x.id === d.aedit)); AC.view = 'addr'; AC.err = ''; drawAcct(); return true; }
+  if (d.adel){ const a = (ME.user.addrs || []).find(x => x.id === d.adel); if (a && confirm('Delete your ' + a.lbl + ' address?')) meSave({addrs:(ME.user.addrs || []).filter(x => x.id !== d.adel)}).then(() => { drawAcct(); toast('Address deleted'); }).catch(e => toast(e.message)); return true; }
+  if (d.albl){ keepA(); AC.edit.lbl = d.albl; drawAcct(); return true; }
+  if (b.id === 'aeGps'){ keepA(); if (!navigator.geolocation){ toast('Location is not available on this phone'); return true; } b.textContent = '📍 Finding you…';
+    navigator.geolocation.getCurrentPosition(p => { AC.edit.lat = +p.coords.latitude.toFixed(6); AC.edit.lng = +p.coords.longitude.toFixed(6); drawAcct(); toast('📌 Location added'); }, () => { toast('Please allow location, or just type the address'); drawAcct(); }, {enableHighAccuracy:true, timeout:15000}); return true; }
+  if (b.id === 'aeSave'){ keepA(); acSaveAddr(); return true; }
+  if (b.id === 'acSaveP'){ const n = $('acName').value.trim(), m = $('acMail').value.trim();
+    if (!/^[\p{L} .'-]{2,40}$/u.test(n)){ AC.err = 'Please enter your name (letters only)'; drawAcct(); return true; }
+    if (m && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(m)){ AC.err = 'Please enter a valid email, or leave it empty'; drawAcct(); return true; }
+    AC.busy = true; AC.err = ''; drawAcct(); meSave({name:n, email:m}).then(() => { AC.busy = false; AC.view = 'main'; drawAcct(); toast('✔ Profile saved'); }).catch(e => { AC.busy = false; AC.err = e.message; drawAcct(); }); return true; }
+  if (b.id === 'acOut'){ if (!confirm('Log out of Secret Ovens on this phone?')) return true; const t = ME.tok; ME = null; saveMe(); if (!DEMO && API) postJSON(API, {a:'logout', tok:t}).catch(() => {}); closeSheet('acSheet'); toast('Logged out'); openLogin(); return true; }
+  if (b.id === 'acDel'){ if (!confirm('Delete your account? Your name, email, saved addresses and logins will be removed. Past bills are kept as the law requires.')) return true; if (!confirm('Are you sure? This cannot be undone.')) return true;
+    (DEMO ? Promise.resolve({ok:true}) : postJSON(API, {a:'me_delete', tok:ME.tok})).then(r => { if (!r.ok) throw new Error('Could not delete. Try again.'); ME = null; saveMe(); store.del('so_hist'); store.del('so_cust'); cust = {}; closeSheet('acSheet'); toast('Your account has been deleted'); openLogin(); }).catch(e => toast(e.message)); return true; }
+  return false;
+}
+
 /* ================= rating (Uber Eats / DoorDash style) ================= */
 const RT = {id:null, stars:0, tags:new Set()};
 const RT_GOOD = ['Tasty', 'Hot & fresh', 'Good packing', 'Value for money', 'Quick'];
@@ -1335,10 +1528,10 @@ function demoState(){ if (last && last.st === 'cancelled') return last; if (!dem
 
 /* ================= events ================= */
 function setMode(m){ mode = m === 'delivery' && dlvOn() ? 'delivery' : m === 'rider' ? 'rider' : 'self'; modeUI(); store.set('so_mode', mode); document.querySelectorAll('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode)); refresh(); }
-document.addEventListener('input', e => { if (e.target.id === 'lq'){ lsearch(e.target.value); return; } if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } const ER = {cn:'en', cp:'ep', ah:'eah', aa:'eaa', rn:'ern', rp:'erp'}[e.target.id]; if (ER && $(ER)) $(ER).textContent = ''; if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
+document.addEventListener('input', e => { if (['ah', 'aa', 'al'].includes(e.target.id) && addr.sid){ addr.sid = ''; } if (e.target.id === 'lgPh' || e.target.id === 'lgOtp'){ e.target.value = e.target.value.replace(/\D/g, ''); if (e.target.id === 'lgOtp' && e.target.value.length === LG.len && !LG.busy) lgVerify(e.target.value); return; } if (e.target.id === 'lq'){ lsearch(e.target.value); return; } if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } const ER = {cn:'en', cp:'ep', ah:'eah', aa:'eaa', rn:'ern', rp:'erp'}[e.target.id]; if (ER && $(ER)) $(ER).textContent = ''; if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
 document.addEventListener('change', e => { if (e.target.id === 'wday'){ keep(); const S = slots().filter(x => x.day === e.target.value); if (S.length) whenAt = S[0].t; renderCO(); return; } if (e.target.id === 'wtime'){ whenAt = Number(e.target.value) || whenAt; keep(); renderCO(); return; } if (e.target.name === 'pay'){ payM = e.target.value; coErr = ''; paidOk = false; renderCO(); return; }
   if (e.target.id === 'paidOk'){ paidOk = e.target.checked; const pl = $('place'); if (pl) pl.disabled = !paidOk || placing; return; } if (opt && e.target.matches('.radio input')){ opt[e.target.name] = +e.target.value; drawOpt(); } });
-document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.card){ e.preventDefault(); trackFromHist(e.target.dataset.card); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'lgPh'){ lgStart(false); return; } if (e.key === 'Enter' && e.target.id === 'lgOtp'){ lgVerify(e.target.value); return; } if (e.key === 'Enter' && e.target.id === 'lgName'){ lgSave(); return; } if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.card){ e.preventDefault(); trackFromHist(e.target.dataset.card); } });
 document.addEventListener('click', e => {
   const pk = e.target.closest('a[data-pick]'); if (pk){ copy('Secret Ovens, ' + (cfg.address || REST.address)); toast('Pickup address copied — paste it in ' + pk.dataset.pick); }
   const pt = e.target.closest('[data-paytry], a.cta[href^="upi:"], a.qrtap, a.app'); if (pt){ payTry++; setTimeout(() => { if (step === 3 && !placing) renderCO(); }, 400); }
@@ -1370,7 +1563,14 @@ document.addEventListener('click', e => {
   if (b.id === 'useLoc'){ useLoc(b); return; }
   if (b.id === 'forgetMe'){ if (!confirm('Remove your saved name, mobile and address from this phone?')) return; ['so_cust', 'so_addr'].forEach(k => { try{ localStorage.removeItem(k); }catch(e){} }); cust = {}; addr = {}; pinSet = false; renderCO(); toast('Done — your details are removed from this phone'); return; }
   if (b.id === 'trackBar'){ openTrack(); return; }
-  if (b.id === 'myOrders'){ openHist(); return; }
+  if (b.id === 'myOrders'){ ME ? openAcct() : openLogin(); return; }
+  if (acHandle(b, d)) return;
+  if (b.id === 'lgGo'){ lgStart(false); return; }
+  if (b.id === 'lgResend'){ lgStart(true); return; }
+  if (b.id === 'lgChange'){ LG.step = 'phone'; LG.err = ''; drawLogin(); return; }
+  if (b.id === 'lgVerify'){ lgVerify(String(($('lgOtp') || {}).value || '').replace(/\D/g, '')); return; }
+  if (b.id === 'lgSave'){ lgSave(); return; }
+  if (d.useaddr){ const a = ((ME && ME.user.addrs) || []).find(x => x.id === d.useaddr); if (a){ keep(); Object.assign(addr, {house:a.house, area:a.area, landmark:a.landmark || '', lat:a.lat || '', lng:a.lng || '', sid:a.id}); if (a.lat) pinSet = true; store.set('so_addr', addr); renderCO(); } return; }
   if (d.hist){ trackFromHist(d.hist); return; }
   if (b.id === 'hiBack'){ NAV.det = ''; if (NAV.stack[NAV.stack.length - 1] === 'hiDetail'){ NAV.stack.pop(); NAV.skip++; history.back(); navSave(); } drawHist(); $('hiPanel').scrollTop = 0; return; }
   if (b.id === 'hiAgain'){ openReorder(d.id); return; }
@@ -1419,6 +1619,9 @@ loadMenu(); setInterval(loadMenu, 60000);
 if (active){ poll(); }
 installUI();
 setTimeout(cfReturn, 800);
+/* login first (owner): new phones see the login screen; logged-in customers are checked and their orders synced */
+setTimeout(() => { if (ME){ useMe(); myOrdersBtn(); if (!DEMO && API) postJSON(API, {a:'me', tok:ME.tok}).then(r => { if (r.ok){ ME.user = r.user; saveMe(); syncMyOrders(); } else if (r.error === 'login'){ ME = null; saveMe(); openLogin(); } }).catch(() => {}); }
+  else if (!/[?&]cfo=/.test(location.search) && !document.querySelector('.sheet.on')) openLogin(); }, 1000);
 /* keep the search text and the place on the menu across a refresh */
 window.addEventListener('pagehide', () => { try{ sessionStorage.setItem('so_pos', JSON.stringify({y:scrollY, q})); }catch(e){} });
 setTimeout(() => { let P = null; try{ P = JSON.parse(sessionStorage.getItem('so_pos') || 'null'); }catch(e){} if (!P) return; if (P.q && $('q')){ $('q').value = P.q; q = P.q; renderMenu(); } if (P.y > 0 && !document.querySelector('.sheet.on')) scrollTo(0, P.y); }, 700);
