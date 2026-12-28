@@ -637,12 +637,15 @@ function sessUser_(tok) {
   for (let i = 0; i < v.length; i++) if (String(v[i][A.sess] || "").indexOf(h) >= 0) { const u = accRow_(i + 2); if (u.st === "deleted") return null; c.put("sess_" + h, u.phone, 21600); return u; }
   return null;
 }
+function otpNote_(msg) { try { setupSheet_().getRange(10, 3).setValue(Utilities.formatDate(new Date(), "Asia/Kolkata", "dd MMM HH:mm") + " · " + String(msg).replace(/[A-Za-z0-9_\-]{40,}/g, "[hidden]").slice(0, 300)); } catch (e) { } }
 function otpKeys_() { const id = String(getVal_(ROW.otpId) || "").trim(), k = String(getVal_(ROW.otpKey) || "").trim(); return id && k ? { id: id, key: k } : null; }
 function mcToken_(K) {
   const c = CacheService.getScriptCache(), t = c.get("mc_tok"); if (t) return t;
   const res = UrlFetchApp.fetch("https://cpaas.messagecentral.com/auth/v1/authentication/token?customerId=" + encodeURIComponent(K.id) + "&key=" + encodeURIComponent(Utilities.base64Encode(K.key)) + "&scope=NEW&country=91", { method: "get", muteHttpExceptions: true });
   let j = {}; try { j = JSON.parse(res.getContentText()); } catch (e) { }
-  const tok = j.token || j.authToken || (j.data && (j.data.token || j.data.authToken)); if (tok) c.put("mc_tok", tok, 3 * 3600); return tok || null;
+  const tok = j.token || j.authToken || (j.data && (j.data.token || j.data.authToken)); if (tok) c.put("mc_tok", tok, 3 * 3600);
+  else otpNote_("Token failed · HTTP " + res.getResponseCode() + " · " + (j.message || j.error || "") + " · code " + (j.responseCode || "") + " → check B10 (Customer ID) and B11 (key/password)");
+  return tok || null;
 }
 function authStart_(b) {
   const phone = String(b.phone || "").replace(/\D/g, "").slice(-10);
@@ -656,8 +659,8 @@ function authStart_(b) {
   const res = UrlFetchApp.fetch("https://cpaas.messagecentral.com/verification/v3/send?countryCode=91&flowType=SMS&otpLength=4&mobileNumber=" + phone, { method: "post", headers: { authToken: tok }, muteHttpExceptions: true });
   let j = {}; try { j = JSON.parse(res.getContentText()); } catch (e) { }
   const d = j.data || j, vid = d.verificationId || d.verficationId;
-  if (!vid) { if (res.getResponseCode() === 401) c.remove("mc_tok"); return { ok: false, error: "otp", msg: "Could not send OTP right now. Please try again." }; }
-  c.put("otp_" + phone, JSON.stringify({ vid: String(vid), tries: 0 }), 600);
+  if (!vid) { otpNote_("Send failed · HTTP " + res.getResponseCode() + " · " + (j.message || "") + " · code " + (j.responseCode || "")); if (res.getResponseCode() === 401) c.remove("mc_tok"); return { ok: false, error: "otp", msg: "Could not send OTP right now. Please try again." }; }
+  c.put("otp_" + phone, JSON.stringify({ vid: String(vid), tries: 0 }), 600); otpNote_("OK · last OTP sent");
   return { ok: true, otp: true, len: 4, wait: 30 };
 }
 function authVerify_(b) {
