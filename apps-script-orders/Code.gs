@@ -291,7 +291,7 @@ function pos_(b) {
     rows.forEach(function (r, i) { if (String(r[C.st]) === "new" && String(r[C.pay] || "").indexOf("UPI") === 0 && Date.now() - (Number(r[C.stAt]) || 0) > waitMs && Date.now() - (Number(r[C.stAt]) || 0) < 6 * 3600000) {
       sh.getRange(from + i, C.st + 1, 1, 4).setValues([["expired", Date.now(), "", "Payment not received — order cancelled"]]); rows[i][C.st] = "expired"; rows[i][C.stAt] = Date.now(); } });
     let checks = 0;
-    rows.forEach(function (r, i) { if (checks < 3 && String(r[C.st]) === "unpaid" && r[C.rzp] && Date.now() - (Number(r[C.stAt]) || 0) > 60000 && Date.now() - (Number(r[C.stAt]) || 0) < 3600000) { checks++; if (rzpCheck_(sh, from + i)) rows[i] = sh.getRange(from + i, 1, 1, ORD_HEADERS.length).getValues()[0]; } });
+    rows.forEach(function (r, i) { if (checks < 3 && String(r[C.st]) === "unpaid" && r[C.rzp] && Date.now() - (Number(r[C.stAt]) || 0) > 15000 && Date.now() - (Number(r[C.stAt]) || 0) < 3600000) { checks++; if (rzpCheck_(sh, from + i)) rows[i] = sh.getRange(from + i, 1, 1, ORD_HEADERS.length).getValues()[0]; } });
     const out = rows.filter(function (r) { return String(r[C.st]) === "new" && Date.now() - (Number(r[C.stAt]) || 0) < 6 * 3600000; }).map(function (r) { return rowObj_(r, true); });
     const cancels = rows.filter(function (r) { return String(r[C.st]) === "cancelled" && isCustCancel_(r[C.reason]) && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return rowObj_(r, true); });
     const expired = rows.filter(function (r) { return String(r[C.st]) === "expired" && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return String(r[C.id]); });

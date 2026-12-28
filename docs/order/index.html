@@ -346,6 +346,14 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;font-weight:700
 .ist i{width:28px;height:28px;border-radius:50%;background:var(--em);color:var(--goldl);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;flex:none}
 .ist kbd{font:inherit;font-weight:800;background:var(--card2);border:1px solid var(--line);border-radius:7px;padding:1px 7px;white-space:nowrap}
 footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:center;line-height:1.7}
+.myo{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;border:1px solid rgba(240,212,138,.45);background:rgba(255,255,255,.08);color:var(--goldl);font-weight:800;font-size:12.5px;padding:7px 10px;border-radius:99px;white-space:nowrap}
+@media(max-width:379px){.myo .ml{display:none}}
+.myo b{background:var(--gold);color:#0E3B2C;border-radius:99px;min-width:18px;height:18px;display:grid;place-items:center;font-size:11px;padding:0 4px}
+.hrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:14px;border:1.5px solid var(--line);border-radius:16px;background:var(--card);margin-top:10px;color:inherit}
+.hrow i{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-style:normal;font-size:20px;flex:none;background:var(--card2)}
+.hrow span{flex:1;min-width:0}.hrow span b{display:block;font-size:15px}.hrow span small{display:block;color:var(--mute);font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow em{font-style:normal;font-size:12px;font-weight:800;padding:4px 9px;border-radius:99px;background:var(--card2);white-space:nowrap}
+.hrow em.ok{background:#E3F3EA;color:var(--ok)}.hrow em.bad{background:#FBE7E4;color:var(--err)}.hrow em.run{background:#FFF3DC;color:#8A5A00}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:50;background:#121A16;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;max-width:90vw;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.3)}
 @media(prefers-reduced-motion:reduce){.spin,.tick,.trackBar .dot,.rider.go{animation:none}.bar button{transition:none}}
 </style>
@@ -356,6 +364,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 <div class="top">
 <div class="logo"><img src="logo-bw.png" alt="Secret Ovens" width="40" height="40"></div>
 <div class="brand">SECRET OVENS<small>Good Food, Good Mood</small></div>
+<button type="button" class="myo" id="myOrders" aria-label="My orders">🧾<span class="ml">Orders</span></button>
 </div>
 <div class="hl"><span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span><h1>Cravings? <em>Sorted.</em></h1><p>North Indian, chaap, momos, Chinese &amp; more — made fresh, the way you love it.</p></div>
 <div class="offer"><span class="oi">₹</span><span><b>Online = Offline price</b>Same prices as our restaurant menu · no platform fee</span></div>
@@ -385,6 +394,7 @@ footer{padding:30px 16px 8px;color:var(--mute);font-size:12.5px;text-align:cente
 <div class="sheet" id="optSheet" role="dialog" aria-modal="true" aria-label="Choose options"><div class="panel" id="optPanel"></div></div>
 <div class="sheet" id="coSheet" role="dialog" aria-modal="true" aria-label="Checkout"><div class="panel full" id="coPanel"></div></div>
 <div class="sheet" id="inSheet" role="dialog" aria-modal="true" aria-label="Install the app"><div class="panel" id="inPanel"></div></div>
+<div class="sheet" id="hiSheet" role="dialog" aria-modal="true" aria-label="My orders"><div class="panel full" id="hiPanel"></div></div>
 <div class="sheet" id="trSheet" role="dialog" aria-modal="true" aria-label="Your order"><div class="panel full" id="trPanel"></div></div>
 
 <script>
@@ -853,8 +863,10 @@ async function cfPay(r){
   let res = {};
   try{ res = await window.Cashfree({mode:r.cf.mode}).checkout({paymentSessionId:r.cf.sid, redirectTarget:'_modal'}) || {}; }catch(e){ res = {error:e}; }
   if (res.redirect) return new Promise(() => {}); /* in-app browser: Cashfree opens its own page and brings the customer back here (?cfo=) */
-  if (await cfPaid(r.id, r.t, res.paymentDetails ? 5 : 2)) return {ok:true};
-  return {ok:false, msg:'Payment not completed. You can try again.'};
+  if (await cfPaid(r.id, r.t, 3)) return {ok:true};
+  /* bank may take a few seconds: if the customer went through payment, show the order screen — it keeps checking and turns to "Placed" by itself */
+  if (res.paymentDetails) return {ok:true, waiting:true};
+  return {ok:false, msg:'Payment not completed. You can try again.', watch:true};
 }
 /* The link copies our Paytm QR exactly (same name and note) and only adds the amount — UPI apps trust that more than a link with a new name. */
 function upiLink(amt, id){ const base = String(window.SO_UPI_LINK || '').startsWith('upi://pay?') && window.SO_UPI_LINK.includes(UPI()) ? window.SO_UPI_LINK : 'upi://pay?pa=' + encodeURIComponent(UPI()) + '&pn=' + encodeURIComponent(cfg.payee || 'Secret Ovens');
@@ -897,7 +909,9 @@ async function place(){
     else r = await postJSON(API, body);
     if (r.ok && r.rzp){ const res = await rzpPay(r, body); if (!res.ok){ coErr = res.msg; placing = false; payId = null; renderCO(); return; } }
     const mk = () => ({id:r.id, t:r.t, at:Date.now(), total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', forName:mode === 'delivery' && addr.forOther ? addr.forName : '', forPhone:mode === 'delivery' && addr.forOther ? addr.forPhone : '', name:cust.n, loc:mode === 'delivery' && addr.lat ? (+addr.lat).toFixed(6) + ',' + (+addr.lng).toFixed(6) : '', items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))});
-    if (r.ok && r.cf){ store.set('so_pend', mk()); const res = await cfPay(r); if (!res.ok){ store.del('so_pend'); coErr = res.msg; placing = false; payId = null; renderCO(); return; } store.del('so_pend'); }
+    if (r.ok && r.cf){ const pd = mk(); store.set('so_pend', pd); const res = await cfPay(r);
+      if (!res.ok){ coErr = res.msg; placing = false; payId = null; renderCO(); if (res.watch) cfWatch(pd); else store.del('so_pend'); return; }
+      store.del('so_pend'); }
     if (!r.ok){
       coErr = r.msg || ({details:'Please check your name and mobile number.', empty:'Your cart is empty.', busy:'Please try again in a minute.', closed:'We are not taking orders right now.'})[r.error] || 'Could not place the order. Please try again.';
       if (r.error === 'price' || r.error === 'menu'){ await loadMenu(); step = 1; }
@@ -909,7 +923,7 @@ async function place(){
 }
 
 function finishOrder(a){
-  active = a; store.set('so_active', active); const hist = store.get('so_hist') || []; hist.unshift({id:a.id, t:a.t, at:Date.now(), total:a.total}); store.set('so_hist', hist.slice(0, 10));
+  active = a; store.set('so_active', active); const hist = store.get('so_hist') || []; hist.unshift(Object.assign({}, a, {at:Date.now()})); store.set('so_hist', hist.filter((h, i, A) => A.findIndex(x => x.id === h.id) === i).slice(0, 20));
   cart = {}; save(); payId = null; placing = false; step = 1; closeSheet('coSheet'); refresh(); openTrack();
 }
 /* back from Cashfree's own payment page (?cfo=order no.) — confirm with the inbox, then show tracking */
@@ -920,6 +934,39 @@ async function cfReturn(){
   toast('Confirming payment…');
   if (await cfPaid(pd.id, pd.t, 5)){ store.del('so_pend'); finishOrder(pd); }
   else { store.del('so_pend'); toast('Payment not completed — your cart is still here'); }
+}
+
+/* popup closed but the customer may still have paid in the UPI app — keep checking for 3 min; if the money arrives, show the order */
+async function cfWatch(pd){
+  const end = Date.now() + 3 * 60000;
+  while (Date.now() < end){ await sleep(4000); if (store.get('so_pend') == null || (store.get('so_pend') || {}).id !== pd.id) return;
+    try{ const v = await postJSON(API, {a:'cf_verify', id:pd.id, t:pd.t}); if (v.paid){ store.del('so_pend'); toast('✔ Payment received — order placed'); finishOrder(pd); return; } }catch(e){} }
+  if ((store.get('so_pend') || {}).id === pd.id) store.del('so_pend');
+}
+/* ================= my orders (kept on this phone) ================= */
+const ST_TXT = {unpaid:['Payment pending', 'run'], new:['Placed', 'run'], accepted:['Cooking', 'run'], ready:['Ready', 'run'], out:['On the way', 'run'], done:['Completed', 'ok'], rejected:['Not accepted', 'bad'], cancelled:['Cancelled', 'bad'], expired:['Payment not received', 'bad']};
+const HSTAT = {};
+function myOrdersBtn(){ const b = $('myOrders'); if (!b) return; const n = (store.get('so_hist') || []).length; b.innerHTML = '🧾<span class="ml">Orders</span>' + (active ? '<b>1</b>' : ''); }
+function drawHist(){
+  const H = store.get('so_hist') || [], p = $('hiPanel');
+  const row = h => { const st = HSTAT[h.id], t = ST_TXT[st] || ['…', ''], d = new Date(h.at || Date.now());
+    const what = (h.items || []).map(i => i.q + ' × ' + i.n).join(', ') || 'Order';
+    return `<button type="button" class="hrow" data-hist="${esc(h.id)}"><i>${h.mode === 'delivery' ? '🛵' : h.mode === 'rider' ? '🏍' : '🛍'}</i><span><b>#${esc(h.id)} · ${rs(h.total)}</b><small>${esc(what)}</small><small>${d.toLocaleDateString('en-IN', {day:'numeric', month:'short', timeZone:'Asia/Kolkata'})} · ${clock(d)}</small></span><em class="${t[1]}">${t[0]}</em></button>`; };
+  p.innerHTML = `<div class="ph2"><button class="ic" data-close="hiSheet" aria-label="Close">${icX}</button><h4>My orders<small>On this phone · tap to track</small></h4></div><div class="pb">
+    ${H.length ? H.map(row).join('') : '<p class="empty">No orders yet.<br>Your orders will show here.</p>'}
+    <p class="tiny" style="text-align:center;margin-top:16px">Need help with an order? <a href="tel:+91${esc(cfg.phone || REST.phone)}">📞 ${esc(cfg.phone || REST.phone)}</a></p></div>`;
+}
+async function openHist(){
+  $('hiSheet').classList.add('on'); document.body.style.overflow = 'hidden'; drawHist();
+  if (DEMO || !API) return;
+  const H = (store.get('so_hist') || []).slice(0, 20);
+  await Promise.all(H.map(async h => { try{ const r = await getJSON(API + '?a=st&id=' + encodeURIComponent(h.id) + '&t=' + encodeURIComponent(h.t) + '&_=' + Date.now()); if (r.ok) HSTAT[h.id] = r.order.st; }catch(e){} }));
+  if ($('hiSheet').classList.contains('on')) drawHist();
+}
+function trackFromHist(id){
+  const h = (store.get('so_hist') || []).find(x => x.id === id); if (!h) return;
+  if (!active || active.id !== id){ liveMapReset(); active = Object.assign({items:[], mode:'self', pay:'rzp'}, h); last = null; store.set('so_active', active); }
+  closeSheet('hiSheet'); openTrack();
 }
 
 /* ================= order tracking ================= */
@@ -976,11 +1023,11 @@ function liveMapReset(){ if (LM.map){ try{ LM.map.remove(); }catch(e){} } cancel
 const STEPS_D = [['new', 'Placed'], ['accepted', 'Cooking'], ['out', 'On the way'], ['done', 'Delivered']];
 function openTrack(){ if (!active) return; $('trSheet').classList.add('on'); document.body.style.overflow = 'hidden'; drawTrack(); if (last) liveMap(last); poll(); }
 function trackBar(){
-  const b = $('trackBar'); if (!active){ b.classList.add('hide'); return; }
+  const b = $('trackBar'); myOrdersBtn(); if (!active){ b.classList.add('hide'); return; }
   b.classList.remove('hide'); const o = last || {st:'new'};
   $('tbT').textContent = 'Order #' + active.id;
   if (o.st === 'out' && active.mode === 'delivery'){ const e = etaOf(o); $('tbS').textContent = '🛵 On the way · ' + (e.min === 0 ? 'arriving now' : 'arriving in ' + e.min + ' min'); return; }
-  $('tbS').textContent = o.st === 'expired' ? 'Payment not received — cancelled' : o.st === 'new' ? (active.pay === 'upi' || active.pay === 'qr' ? 'Checking your payment…' : 'Waiting for the restaurant to confirm') : o.st === 'accepted' ? (active.mode === 'delivery' ? 'Cooking · at your door ' + (o.ready ? '~' + clock(o.ready + travelMin(active.km || 0) * 60000) : 'soon') : 'Cooking · ready ' + (o.ready ? 'at ' + clock(o.ready) : 'soon')) : o.st === 'ready' ? (active.mode === 'delivery' ? 'Packed — leaving soon' : active.mode === 'rider' ? 'Ready! Send your rider' : 'Ready! Come and collect') : o.st === 'out' ? 'On the way to you 🛵' : o.st === 'done' ? (active.mode === 'delivery' ? 'Delivered · enjoy!' : 'Picked up · enjoy!') : o.st === 'rejected' ? 'Not accepted — tap for details' : o.st === 'cancelled' ? 'Cancelled — tap for details' : o.st === 'unpaid' ? 'Payment not completed' : '';
+  $('tbS').textContent = o.st === 'expired' ? 'Payment not received — cancelled' : o.st === 'new' ? (active.pay === 'upi' || active.pay === 'qr' ? 'Checking your payment…' : 'Waiting for the restaurant to confirm') : o.st === 'accepted' ? (active.mode === 'delivery' ? 'Cooking · at your door ' + (o.ready ? '~' + clock(o.ready + travelMin(active.km || 0) * 60000) : 'soon') : 'Cooking · ready ' + (o.ready ? 'at ' + clock(o.ready) : 'soon')) : o.st === 'ready' ? (active.mode === 'delivery' ? 'Packed — leaving soon' : active.mode === 'rider' ? 'Ready! Send your rider' : 'Ready! Come and collect') : o.st === 'out' ? 'On the way to you 🛵' : o.st === 'done' ? (active.mode === 'delivery' ? 'Delivered · enjoy!' : 'Picked up · enjoy!') : o.st === 'rejected' ? 'Not accepted — tap for details' : o.st === 'cancelled' ? 'Cancelled — tap for details' : o.st === 'unpaid' ? (Date.now() - active.at < 10 * 60000 ? 'Confirming payment…' : 'Payment not completed') : '';
 }
 async function poll(){
   clearTimeout(trackT); if (!active) return;
@@ -992,7 +1039,7 @@ async function poll(){
   trackBar(); if ($('trSheet').classList.contains('on')){ drawTrack(); if (last) liveMap(last); }
   if (last && last.st === 'out' && active.mode === 'delivery'){ const e = etaOf(last), k = active.id + ':near'; if (e.live && e.km < 0.4 && !alerted[k]){ alerted[k] = 1; store.set('so_alerted', alerted); alertUser('Your rider is almost there 🛵', 'Keep your delivery code ' + (active.code || '') + ' ready.'); } }
   if (last && ['done', 'rejected', 'cancelled', 'expired'].includes(last.st) && Date.now() - (last.stAt || Date.now()) > 3 * 3600000){ finishTrack(); return; }
-  trackT = setTimeout(poll, document.hidden ? 30000 : (last && (last.st === 'new' || last.st === 'out') ? 8000 : 15000));
+  trackT = setTimeout(poll, document.hidden ? 30000 : (last && last.st === 'unpaid' ? 4000 : last && (last.st === 'new' || last.st === 'out') ? 8000 : 15000));
 }
 async function custCancel(btn){
   if (!active || !confirm('Cancel this order?' + (active.pay === 'cash' ? '' : ' Your ₹' + Math.round(active.total) + ' will be returned to the same UPI.'))) return;
@@ -1027,13 +1074,14 @@ function mapsLink(){ return cfg.maps || (cfg.lat && cfg.lng ? 'https://www.googl
 function riderText(){ return `Pickup from: Secret Ovens, ${cfg.address || REST.address}\nOrder no: ${active.id} (name: ${active.name || ''})${active.code ? '\nPickup code: ' + active.code : ''}\nRestaurant phone: ${cfg.phone || REST.phone}\nMap: ${mapsLink()}`; }
 function drawTrack(){
   if (!active) return; const o = last || {st:'new'}, now = Date.now(), p = $('trPanel'), R = active.mode === 'rider', DL = active.mode === 'delivery', STEPS = DL ? STEPS_D : STEPS_P;
-  const stI = Math.max(0, DL && o.st === 'ready' ? 1 : STEPS.findIndex(s => s[0] === o.st)), bad = o.st === 'rejected' || o.st === 'cancelled' || o.st === 'unpaid' || o.st === 'expired';
+  const stI = Math.max(0, DL && o.st === 'ready' ? 1 : STEPS.findIndex(s => s[0] === o.st)), bad = o.st === 'rejected' || o.st === 'cancelled' || (o.st === 'unpaid' && now - active.at >= 10 * 60000) || o.st === 'expired';
   const left = o.ready ? Math.max(0, Math.ceil((o.ready - now) / 60000)) : null, total = (o.prep || active.prep || 30), frac = left == null ? 0 : Math.min(1, Math.max(0, 1 - left / total));
   const goTime = o.st === 'ready' || (o.st === 'accepted' && left != null && left <= 10);
   if (!DL && o.st === 'accepted' && left != null && left <= 10){ const k = active.id + ':go'; if (!alerted[k]){ alerted[k] = 1; store.set('so_alerted', alerted); alertUser(R ? 'Book your rider now 🛵' : 'Time to leave 🛍', 'Your food will be ready at ' + clock(o.ready) + '.'); } }
   let hero;
   const cancelBtn = (o.st === 'new' || o.st === 'unpaid') ? `<button class="ghost" id="custCancel" style="max-width:320px;margin:14px auto 0;color:var(--err);border-color:#F4C6BE">✖ Cancel order</button><p class="tiny" style="margin:6px auto 0">Free cancel till accepted${active.pay === 'cash' ? '' : ' · full refund'}</p>` : '';
-  if (o.st === 'unpaid') hero = `<div class="tick bad"><svg width="40" height="40" viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div><h4>Payment not completed</h4><p>We did not receive the payment for this order. If money was deducted, it will show here in a few minutes — or call us.</p><a class="cta" href="tel:+91${cfg.phone || REST.phone}" style="max-width:320px;margin:14px auto 0">📞 Call ${cfg.phone || REST.phone}</a>`;
+  if (o.st === 'unpaid' && now - active.at < 10 * 60000) hero = `<div class="spin"></div><h4>Confirming payment</h4><p>⏱ Usually under a minute · 🔔 We'll ring you</p>${cancelBtn}`;
+  else if (o.st === 'unpaid') hero = `<div class="tick bad"><svg width="40" height="40" viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div><h4>Payment not completed</h4><p>We did not receive the payment for this order. If money was deducted, it will show here in a few minutes — or call us.</p><a class="cta" href="tel:+91${cfg.phone || REST.phone}" style="max-width:320px;margin:14px auto 0">📞 Call ${cfg.phone || REST.phone}</a>`;
   else if (o.st === 'new') hero = `<div class="spin"></div><h4>${active.pay === 'upi' || active.pay === 'qr' ? 'Confirming payment' : 'Sending to the kitchen'}</h4><p>⏱ Usually 1–2 min · 🔔 We'll ring you</p>${now - active.at > 8 * 60000 ? `<a class="ghost" href="tel:+91${cfg.phone || REST.phone}" style="max-width:320px;margin:14px auto 0">📞 Taking long? Call ${cfg.phone || REST.phone}</a>` : ''}${cancelBtn}`;
   else if (o.st === 'accepted') hero = `<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#ECE6D8" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="url(#gr)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 52).toFixed(1)}" stroke-dashoffset="${(2 * Math.PI * 52 * (1 - frac)).toFixed(1)}"/><defs><linearGradient id="gr"><stop offset="0" stop-color="#155A42"/><stop offset="1" stop-color="#C9A23A"/></linearGradient></defs></svg><div class="c"><b>${left != null ? left : '–'}</b><span>min left</span></div></div><h4>${DL ? 'Cooking now · at your door around ' + (o.ready ? clock(o.ready + travelMin(active.km || 0) * 60000) : 'soon') : 'Cooking now · ready at ' + (o.ready ? clock(o.ready) : 'soon')}</h4><p>${o.kot ? 'Token <b>' + esc(o.kot) + '</b> · ' : ''}Freshly made for you.</p>`;
   else if (DL && o.st === 'ready') hero = `<div class="tick"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h4>Packed &amp; ready</h4><p>Our delivery partner is leaving with your food in a moment.</p>`;
@@ -1043,7 +1091,7 @@ function drawTrack(){
   else hero = `<div class="tick bad"><svg width="40" height="40" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div><h4>${o.st === 'expired' ? 'Payment not received' : o.st === 'cancelled' ? 'Order cancelled' : 'We couldn\'t accept this order'}</h4><p>${o.st === 'expired' ? 'We did not get your payment in time, so this order was cancelled and nothing was cooked.' : esc(o.reason || 'Sorry about this.')}${/refund/i.test(o.reason || '') || active.pay === 'cash' ? '' : ' If you already paid, call us and we\'ll return your money.'}</p><a class="cta" href="tel:+91${cfg.phone || REST.phone}" style="max-width:320px;margin:14px auto 0">📞 Call ${cfg.phone || REST.phone}</a>`;
   /* Blinkit-style countdown banner: one big "arriving in N min" number with the stage and a progress bar */
   let eta = '';
-  if (!bad && o.st !== 'done' && o.st !== 'new'){
+  if (!bad && o.st !== 'done' && o.st !== 'new' && o.st !== 'unpaid'){
     const prepLeft = left == null ? total : left, km = Number(active.km) || 0;
     const picked = !(o.rider && o.rider.name) || !!o.rider.picked, collecting = DL && o.st === 'out' && !picked;
     const mins = DL ? (o.st === 'out' ? (collecting ? travelMin(km) + 2 : etaOf(o).min) : o.st === 'ready' ? travelMin(km) + 3 : prepLeft + travelMin(km)) : (o.st === 'ready' ? 0 : prepLeft);
@@ -1064,7 +1112,7 @@ function drawTrack(){
     : `<div class="card rider ${goTime ? 'go' : ''}"><h5>🛍 Pickup${goTime ? '<span class="pill">LEAVE NOW</span>' : ''}</h5><p class="tiny" style="margin:0;font-size:13.5px">${o.st === 'new' ? 'Wait until we confirm your order.' : goTime ? '<b style="color:#8A4B0E">Time to leave</b> — your food will be hot and ready.' : 'Leave when about 10 minutes are left. We\'ll remind you.'}</p><a class="ghost" href="${mapsLink()}" target="_blank" rel="noopener">🗺 Directions to Secret Ovens</a></div>`;
   const tl = bad ? '' : `<div class="card"><div class="tl">${STEPS.map((s, i) => `<div class="${i <= stI ? 'on' : ''} ${i === stI ? 'now' : ''}"><i>${i < stI || o.st === 'done' ? '✓' : i + 1}</i>${s[1]}</div>`).join('')}</div></div>`;
   const items = (o.items && o.items.length ? o.items : active.items) || [];
-  p.innerHTML = `<div class="ph2"><button class="ic" data-close="trSheet" aria-label="Close">${icX}</button><h4>Order #${esc(active.id)}<small>${DL ? 'Home delivery' : R ? 'Your rider picks up' : 'Takeaway'} · ${rs(o.total || active.total)} ${active.pay === 'cash' ? 'to pay at counter' : active.pay === 'upi' ? 'paid by UPI' : 'paid online'}</small></h4></div>
+  p.innerHTML = `<div class="ph2"><button class="ic" data-close="trSheet" aria-label="Close">${icX}</button><h4>Order #${esc(active.id)}<small>${DL ? 'Home delivery' : R ? 'Your rider picks up' : 'Takeaway'} · ${rs(o.total || active.total)} ${active.pay === 'cash' ? 'to pay at counter' : active.pay === 'upi' ? 'paid by UPI' : o.st === 'unpaid' ? 'confirming payment' : 'paid online'}</small></h4></div>
     <div class="pb">${eta}${DL && o.st === 'out' ? riderLive(o) : ''}<div class="trk">${eta ? '' : hero}</div>
     ${eta ? '' : tl}${!bad && active.code && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code)}</b></div><p>${DL ? '🛵 Tell the rider at delivery' : R ? '🛵 Share with your rider' : '🛍 Say it at the counter'} · 🔒 Private</p></div>` : ''}${rider}
     ${!bad && o.st !== 'done' && !DL ? `<div class="card"><h5>📍 Pickup address</h5>
@@ -1124,6 +1172,8 @@ document.addEventListener('click', e => {
   if (b.id === 'useLoc'){ useLoc(b); return; }
   if (b.id === 'forgetMe'){ if (!confirm('Remove your saved name, mobile and address from this phone?')) return; ['so_cust', 'so_addr'].forEach(k => { try{ localStorage.removeItem(k); }catch(e){} }); cust = {}; addr = {}; pinSet = false; renderCO(); toast('Done — your details are removed from this phone'); return; }
   if (b.id === 'trackBar'){ openTrack(); return; }
+  if (b.id === 'myOrders'){ openHist(); return; }
+  if (d.hist){ trackFromHist(d.hist); return; }
   if (b.id === 'installBar'){ openInstall(); return; }
   if (b.id === 'doInstall'){ doInstall(); return; }
   if (b.id === 'custCancel'){ custCancel(b); return; }
