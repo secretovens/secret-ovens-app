@@ -559,11 +559,77 @@ section.cat{padding-top:18px}
 .illt{position:absolute;left:6px;top:6px;font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.3px;color:#fff;background:rgba(0,0,0,.45);padding:2px 5px;border-radius:6px;backdrop-filter:blur(2px)}
 html.rst body::before{content:"";position:fixed;inset:0;z-index:19;background:#F7F5F0}
 html.rst .sheet,html.rst .sheet *{transition:none!important;animation:none!important}
+/* ===== v3 design: Signature (brand) + Pure (clean) — 29 Dec ===== */
+:root{--tabh:64px}
+body{padding-bottom:calc(var(--tabh) + 12px + env(safe-area-inset-bottom))}
+/* hero photos, slow cross-fade */
+.hpics{position:absolute;inset:0;z-index:0;pointer-events:none}
+.hpics img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;animation:hfade 24s infinite;transform:scale(1.06)}
+.hpics img:nth-child(1){animation-delay:0s}.hpics img:nth-child(2){animation-delay:6s}.hpics img:nth-child(3){animation-delay:12s}.hpics img:nth-child(4){animation-delay:18s}
+@keyframes hfade{0%{opacity:0;transform:scale(1.08)}4%{opacity:1}25%{opacity:1}30%{opacity:0;transform:scale(1)}100%{opacity:0}}
+.hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(6,38,28,.72) 0%,rgba(6,38,28,.38) 30%,rgba(8,40,30,.86) 62%,#0A2D22 100%)}
+.hero>*:not(.hpics){position:relative;z-index:2}
+.hl h1{text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.hero .hbt span{background:rgba(10,45,34,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+@media (prefers-reduced-motion:reduce){.hpics img{animation:none}.hpics img:first-child{opacity:1}}
+/* tab bar */
+.tabbar{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9;height:var(--tabh);max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(255,255,255,.94);backdrop-filter:saturate(1.6) blur(16px);-webkit-backdrop-filter:saturate(1.6) blur(16px);border:1px solid rgba(233,230,223,.9);border-radius:22px;box-shadow:0 14px 34px -12px rgba(10,45,34,.35)}
+.tabbar button{position:relative;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:inherit;font-weight:700;font-size:10.5px;line-height:1;color:#8C948F;letter-spacing:.2px;transition:color .2s}
+.tabbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.tabbar button.on{color:var(--em)}.tabbar button.on svg{transform:translateY(-1px) scale(1.06)}
+.tabbar button.on::after{content:"";position:absolute;top:6px;width:30px;height:3px;border-radius:9px;background:var(--gold)}
+.tabbar button:active svg{transform:scale(.88)}
+.tdot{position:absolute;top:10px;left:calc(50% + 7px);width:9px;height:9px;border-radius:50%;background:#E9682B;box-shadow:0 0 0 2px #fff;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(233,104,43,.18)}}
+.bar{bottom:calc(var(--tabh) + 8px + env(safe-area-inset-bottom));padding-bottom:8px}.bar:not(.show){visibility:hidden;transition:visibility 0s .3s}
+.sgbar{bottom:calc(var(--tabh) + 84px + env(safe-area-inset-bottom))}
+/* menu: photo grid (Baymard: grid for visual products) */
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 14px}
+.gcard{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 1px 2px rgba(22,32,27,.05),0 12px 26px -16px rgba(22,32,27,.38);display:flex;flex-direction:column;transition:transform .18s}
+.gcard:active{transform:scale(.985)}
+.gpic{position:relative;display:block;width:100%;aspect-ratio:4/3;border:0;padding:0;background:#EEE9DF;overflow:hidden}
+.gpic img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.06) contrast(1.03)}
+.gvm{position:absolute;left:8px;top:8px;background:#fff;border-radius:5px;padding:2px;display:flex;line-height:0}
+.gbs{position:absolute;right:8px;top:8px;font-size:10px;font-weight:800;color:#6B4200;background:#F6D78A;padding:3px 8px;border-radius:99px}
+.gcard .illt{top:auto;bottom:6px;left:6px}
+.gt{padding:9px 11px 11px;display:flex;flex-direction:column;flex:1}
+.gn{border:0;background:none;padding:0;text-align:left;font-family:inherit;font-weight:800;font-size:14px;line-height:1.25;color:var(--ink);min-height:35px;letter-spacing:-.15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gp{margin-top:4px;font-weight:800;font-size:15px;color:var(--ink)}.gp small{font-weight:600;color:var(--mute);font-size:11px}
+.gs{font-size:11px;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gt .aw{margin-top:9px;position:static!important;transform:none!important;left:auto!important;right:auto!important;bottom:auto!important;width:100%}.gt .aw .add{width:100%;height:36px}.gt .aw .step{width:100%;justify-content:space-between}
+.gcard.out{opacity:.6}
+/* dish sheet: big photo */
+#optPanel{padding-top:0;overflow-x:hidden}
+.dhero{position:relative;height:min(46vh,330px);margin:0;overflow:hidden;border-radius:26px 26px 0 0}
+.dhero img{width:100%;height:100%;object-fit:cover;animation:dz .6s cubic-bezier(.2,.8,.2,1)}
+.dhero::after{content:"";position:absolute;inset:auto 0 0;height:60px;background:linear-gradient(180deg,rgba(247,245,240,0),var(--bg))}
+@keyframes dz{from{transform:scale(1.08)}to{transform:none}}
+.dclose{position:absolute!important;top:12px;right:12px;z-index:3;background:rgba(255,255,255,.92)!important;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.dclose.np{position:static!important;margin:12px 12px 0 auto;display:flex}
+.dhd{padding:4px 18px 0}.dhd h4{margin:0;font-family:var(--serif);font-size:26px;line-height:1.1;letter-spacing:-.4px;color:var(--ink)}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}.dchips span{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:#fff;color:#3A453F;border:1px solid var(--line)}
+.dchips span.g{background:#E8F5EC;color:#13683f;border-color:#CDE8D6}
+.dhd p{margin:0;color:var(--mute);font-size:14px;line-height:1.5}
+.og.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.og.tiles h5,.og.tiles .sub{grid-column:1/-1}
+.og.tiles .radio{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;border:1.5px solid #E5DED0;border-radius:16px;background:#fff;padding:12px 6px;margin:0;min-height:64px;position:relative;transition:all .15s}
+.og.tiles .radio input{position:absolute;opacity:0;pointer-events:none}
+.og.tiles .radio span{font-weight:800;font-size:14px}.og.tiles .radio em{font-style:normal;font-weight:700;font-size:13px;color:var(--mute)}
+.og.tiles .radio:has(input:checked){background:var(--em);border-color:var(--em);color:#fff;box-shadow:0 8px 18px -8px rgba(14,59,44,.6)}
+.og.tiles .radio:has(input:checked) em{color:var(--goldl)}
+/* motion + feel */
+.sheet.on .panel{animation:panelUp .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes panelUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.add,.cta,.mode button,.crave button,.sc{transition:transform .15s}
+.add:active,.mode button:active,.crave button:active,.sc:active{transform:scale(.96)}
+img{background-color:#EEE9DF}
+.crave img{border-radius:24px!important}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header class="hero">
+<div class="hpics" aria-hidden="true"><img src="img/panner-butter-masala.webp" alt=""><img src="img/veg-tandoori-momos.webp" alt="" loading="lazy"><img src="img/chaap-lababdar.webp" alt="" loading="lazy"><img src="img/dlux-thali.webp" alt="" loading="lazy"></div>
 <div class="top">
 <div class="logo"><img src="logo-bw.png" alt="Secret Ovens" width="40" height="40"></div>
 <div class="brand">SECRET OVENS<small>Good Food, Good Mood</small></div>
@@ -603,6 +669,7 @@ html.rst .sheet,html.rst .sheet *{transition:none!important;animation:none!impor
 </div>
 
 <div class="bar" id="bar"><button id="openCart" type="button"><span class="l"><span id="barCount">0 items</span><b id="barTotal">₹0</b></span><span class="r">View cart <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span></button></div>
+<nav class="tabbar" id="tabbar" aria-label="Main"><button type="button" data-tb="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Home</button><button type="button" data-tb="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></svg>Menu</button><button type="button" data-tb="orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Orders<i class="tdot hide" id="tbLive"></i></button><button type="button" data-tb="you"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span id="tbYou">You</span></button></nav>
 <div class="sheet" id="optSheet" role="dialog" aria-modal="true" aria-label="Choose options"><div class="panel" id="optPanel"></div></div>
 <div class="sheet" id="coSheet" role="dialog" aria-modal="true" aria-label="Checkout"><div class="panel full" id="coPanel"></div></div>
 <div class="sheet" id="inSheet" role="dialog" aria-modal="true" aria-label="Install the app"><div class="panel" id="inPanel"></div></div>
@@ -944,6 +1011,11 @@ function dishHTML(it){
   const hasPic = !!photo(it.n);
   return `<div class="dish${it.a === false ? ' out' : ''}${hasPic ? '' : ' np'}"><div class="di"><span>${vm}${SIG.includes(it.n) ? '<span class="best">★ Bestseller</span>' : ''}${!hasPic && it.a === false ? '<span class="best" style="color:#8A2418;background:#FDEDEA;border-color:#F3C6BE">Sold out today</span>' : ''}</span><div class="dn">${esc(it.n)}</div><div class="dp">${priceLine(it)}</div>${sub ? `<div class="dd">${sub}</div>` : ''}</div><div class="th">${hasPic ? picHTML(it) : ''}<div class="aw" data-c="${esc(it.id)}">${ctrl(it)}</div></div></div>`;
 }
+function cardHTML(it){
+  const src = photo(it.n), rep = REP.has(String(it.n).toLowerCase());
+  return `<div class="gcard${it.a === false ? ' out' : ''}"><button type="button" class="gpic" data-open="${esc(it.id)}" aria-label="${esc(it.n)} details"><img src="${src}" alt="" loading="lazy" width="200" height="150"><span class="gvm">${vm}</span>${SIG.includes(it.n) ? '<span class="gbs">★ Bestseller</span>' : ''}${rep ? '<i class="illt">For representation</i>' : ''}${it.a === false ? '<span class="soldout">SOLD OUT TODAY</span>' : ''}</button>
+    <div class="gt"><button type="button" class="gn" data-open="${esc(it.id)}">${esc(it.n)}</button><div class="gp">${priceLine(it)}</div><div class="gs">${(it.v || []).length > 1 ? it.v.slice(0, 3).map(v => esc(vlNice(v[0]))).join(' · ') : '&nbsp;'}</div><div class="aw" data-c="${esc(it.id)}">${ctrl(it)}</div></div></div>`;
+}
 function renderMenu(){
   const s = q.trim().toLowerCase(); let h = '';
   groups().forEach(g => {
@@ -951,7 +1023,10 @@ function renderMenu(){
     const gp = GROUP_PIC[g] ? 'img/' + GROUP_PIC[g] + '.webp' : '';
     h += `<section class="cat" id="${gid(g)}"><div class="cath">${gp ? `<img src="${gp}" alt="" loading="lazy">` : ''}<div><h2>${esc(GROUP_LABEL[g] || g)}</h2><small>${L.length} ${L.length === 1 ? 'dish' : 'dishes'}</small></div></div>`;
     let last = '';
-    L.forEach(it => { if (it.s !== last){ last = it.s; h += `<h3>${esc(it.s)}<em>⏱ ~${prepOf(it)} min</em></h3>`; } h += dishHTML(it); });
+    let grid = false; const end = () => { if (grid){ h += '</div>'; grid = false; } };
+    L.forEach(it => { if (it.s !== last){ end(); last = it.s; h += `<h3>${esc(it.s)}<em>⏱ ~${prepOf(it)} min</em></h3>`; }
+      if (photo(it.n)){ if (!grid){ h += '<div class="dgrid">'; grid = true; } h += cardHTML(it); } else { end(); h += dishHTML(it); } });
+    end();
     h += '</section>';
   });
   $('menu').innerHTML = h || `<p class="empty">No dishes match “${esc(q)}”.</p>`;
@@ -983,6 +1058,23 @@ function bump(k, d, extra){
   save(); refresh();
 }
 
+
+/* ================= bottom tab bar ================= */
+function tabGo(t){
+  if (t === 'home'){ window.scrollTo({top:0, behavior:'smooth'}); }
+  else if (t === 'menu'){ const st = document.querySelector('.stick'); if (st) window.scrollTo({top:st.getBoundingClientRect().top + window.scrollY - 2, behavior:'smooth'}); }
+  else if (t === 'orders'){ if (!ME) return openLogin(); openHist(); }
+  else if (t === 'you'){ ME ? openAcct() : openLogin(); }
+  tabMark();
+}
+function tabMark(){ const st = document.querySelector('.stick'), inMenu = st && st.getBoundingClientRect().top <= 4;
+  document.querySelectorAll('#tabbar [data-tb]').forEach(b => b.classList.toggle('on', b.dataset.tb === (inMenu ? 'menu' : 'home')));
+  const you = $('tbYou'); if (you) you.textContent = ME && ME.user && ME.user.name ? ME.user.name.split(' ')[0].slice(0, 10) : 'You';
+  const lv = $('tbLive'); if (lv) lv.classList.toggle('hide', !$('myOrders').classList.contains('live'));
+}
+let tabT = 0; window.addEventListener('scroll', () => { if (tabT) return; tabT = requestAnimationFrame(() => { tabT = 0; tabMark(); }); }, {passive:true});
+setInterval(tabMark, 2500);
+
 /* ================= options sheet ================= */
 function openOpt(id){
   const it = I.find(i => i.id === id); if (!it) return;
@@ -995,9 +1087,9 @@ function drawOpt(){
   const grp = (t, name, list, sel) => `<div class="og"><h5>${t}</h5><div class="sub">Required · choose 1</div>${list.map((x, i) => `<label class="radio"><input type="radio" name="${name}" value="${i}"${i === sel ? ' checked' : ''}><span>${esc(x[0])}</span><em>${x[1]}</em></label>`).join('')}</div>`;
   const body = D.two
     ? grp('Choose filling', 'a', D.A.map((x, i) => [x, rs(priceOfLabel(it, x + ' ' + D.B[opt.b]))]), opt.a) + grp('Choose portion', 'b', D.B.map((x, i) => [SHORT[x] || x, rs(priceOfLabel(it, D.A[opt.a] + ' ' + x))]), opt.b)
-    : grp('Choose size', 'i', it.v.map(v => [vlNice(v[0]) || 'Regular', rs(v[1])]), opt.i);
-  $('optPanel').innerHTML = `<div class="ph2"><h4>${esc(it.n)}<small>${vm} Pure veg · ${esc(it.s)} · ⏱ ~${prepOf(it)} min</small></h4><button class="ic" data-close="optSheet" aria-label="Close">${icX}</button></div>
-    ${pic ? `<div class="optHead"><img src="${pic}" alt=""><div><b>${esc(it.n)}</b><span class="tiny">${it.d ? esc(it.d) : 'Made fresh when you order'}</span></div></div>` : ''}
+    : grp('Choose size', 'i', it.v.map(v => [vlNice(v[0]) || 'Regular', rs(v[1])]), opt.i).replace('<div class="og">', '<div class="og' + (it.v.length <= 4 ? ' tiles' : '') + '">');
+  $('optPanel').innerHTML = `${pic ? `<div class="dhero"><img src="${pic}" alt="">${REP.has(String(it.n).toLowerCase()) ? '<i class="illt">For representation</i>' : ''}</div>` : ''}<button class="ic dclose${pic ? '' : ' np'}" data-close="optSheet" aria-label="Close">${icX}</button>
+    <div class="dhd"><h4>${esc(it.n)}</h4><div class="dchips"><span class="g">${vm} Pure veg</span><span>${esc(it.s)}</span><span>⏱ ~${prepOf(it)} min</span></div><p>${it.d ? esc(it.d) : 'Made fresh when you order.'}</p></div>
     <div class="pb">${body}</div><div class="foot"><div class="step"><button data-oq="-1" aria-label="Fewer">−</button><b>${opt.n}</b><button data-oq="1" aria-label="More">+</button></div><button class="cta" id="optAdd"><span>Add item</span><span class="amt2">${rs(pr * opt.n)}</span></button></div>`;
 }
 
@@ -1798,6 +1890,8 @@ document.addEventListener('click', e => {
   if (b.id === 'forgetMe'){ askConfirm({ icon:'🧹', title:'Remove saved details?', msg:'Your saved name, mobile and address will be removed from this phone.', ok:'Remove', danger:true }).then(y => { if (!y) return; ['so_cust', 'so_addr'].forEach(k => { try{ localStorage.removeItem(k); }catch(e){} }); cust = {}; addr = {}; pinSet = false; renderCO(); toast('Done — your details are removed from this phone'); }); return; }
   if (b.id === 'trackBar'){ openTrack(); return; }
   if (b.id === 'myOrders'){ ME ? openAcct() : openLogin(); return; }
+  if (d.open){ const it = I.find(i => i.id === d.open); if (it && it.a !== false) openOpt(it.id); return; }
+  if (d.tb){ tabGo(d.tb); return; }
   if (acHandle(b, d)) return;
   if (b.id === 'lgGo'){ lgStart(false); return; }
   if (b.id === 'lgResend'){ lgStart(true); return; }
