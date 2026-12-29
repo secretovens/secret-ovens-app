@@ -158,6 +158,7 @@ function handlePost_(e) {
     if (b.a === "rotp_verify") return json_(riderOtpVerify_(b));
     if (b.a === "rme") return json_(riderMe_(b));
     if (b.a === "rlogout") return json_(riderLogout_(b));
+    if (b.a === "geo") return json_(geo_(b));
   } catch (err) { return json_({ ok: false, error: "server", msg: "Something went wrong. Please try again." }); }
   const lock = LockService.getScriptLock();
   try { lock.waitLock(20000); } catch (err) { return json_({ ok: false, error: "busy" }); }
@@ -225,7 +226,7 @@ function placeOrder_(b) {
     if (!isFinite(la) || !isFinite(lg) || Math.abs(la) > 90 || Math.abs(lg) > 180 || (!la && !lg)) return { ok: false, error: "loc", msg: "Please set your delivery location on the map." };
     const km = roadKm_(rl, rg, la, lg);
     if (km > (Number(D.maxKm) || 5)) return { ok: false, error: "far", msg: "Sorry, we deliver up to " + (Number(D.maxKm) || 5) + " km. Your location is about " + km + " km away." };
-    const a = b.addr || {}, house = String(a.house || "").trim().slice(0, 80), area = String(a.area || "").trim().slice(0, 120), mark = String(a.landmark || "").trim().slice(0, 80);
+    const a = b.addr || {}, house = String(a.house || "").trim().slice(0, 80), area = String(a.area || "").trim().slice(0, 120), mark = String(a.landmark || "").trim().slice(0, 80), cty = cleanTxt_(a.city, 60), apin = (String(a.pin || "").match(/^\d{6}$/) || [""])[0];
     if (house.length < 1 || area.length < 3) return { ok: false, error: "addr", msg: "Please enter your house / flat number and area." };
     if (Number(D.minOrder) && itemTotal < Number(D.minOrder)) return { ok: false, error: "min", msg: "Minimum order for home delivery is ₹" + D.minOrder + "." };
     // ordering for someone else: their name and mobile go with the address so our rider can call them
@@ -233,7 +234,7 @@ function placeOrder_(b) {
     if (a.forName || a.forPhone) { const fn = String(a.forName || "").trim().slice(0, 40), fp = String(a.forPhone || "").replace(/\D/g, "");
       if (!/^[A-Za-z\u0900-\u097F .'-]{2,40}$/.test(fn) || !/^[6-9]\d{9}$/.test(fp)) return { ok: false, error: "addr", msg: "Please enter the receiver's name and 10-digit mobile number." };
       forWho = " · Deliver to: " + fn + " (" + fp + ")"; }
-    dl = { km: km, fee: deliveryFee_(D, km), addr: house + ", " + area + (mark ? " (" + (/^(near|opp|opposite|behind|beside|next to)\b/i.test(mark) ? mark : "near " + mark) + ")" : "") + forWho + (a.pinOk === true ? " · 📍 pin confirmed by customer" : ""), loc: la.toFixed(6) + "," + lg.toFixed(6) };
+    dl = { km: km, fee: deliveryFee_(D, km), addr: house + ", " + area + (mark ? " (" + (/^(near|opp|opposite|behind|beside|next to)\b/i.test(mark) ? mark : "near " + mark) + ")" : "") + (cty && area.toLowerCase().indexOf(cty.toLowerCase()) < 0 ? ", " + cty : "") + (apin ? " - " + apin : "") + forWho + (a.pinOk === true ? " · 📍 pin confirmed by customer" : ""), loc: la.toFixed(6) + "," + lg.toFixed(6) };
   }
   // owner (19 Dec): flat packaging on every app order — takeaway, rider and home delivery
   const pack = Math.max(0, Math.round(Number((cfg.delivery || {}).pack) || 0));
@@ -539,6 +540,20 @@ function riderLogin_(b) {
   P.deleteProperty(fk);
   return riderSession_(rd, false);
 }
+// "Use my current location" → area, city, state, PIN (Google Maps geocoder built into Apps Script; no key, no cost)
+function geo_(b) {
+  const lat = Number(b.lat), lng = Number(b.lng);
+  if (!isFinite(lat) || !isFinite(lng) || lat < 6 || lat > 38 || lng < 68 || lng > 98) return { ok: false, error: "where", msg: "Location must be in India." };
+  const c = CacheService.getScriptCache(), key = "geo_" + lat.toFixed(4) + "_" + lng.toFixed(4), hit = c.get(key); if (hit) return JSON.parse(hit);
+  const g = Number(c.get("geo_rl") || 0); if (g >= 60) return { ok: false, error: "wait", msg: "Please try again in a minute." }; c.put("geo_rl", String(g + 1), 60);
+  let res; try { res = Maps.newGeocoder().setLanguage("en").setRegion("in").reverseGeocode(lat, lng); } catch (e) { return { ok: false, error: "geo", msg: "Could not find your address. Please type it." }; }
+  const list = (res && res.results) || []; if (!list.length) return { ok: false, error: "geo", msg: "Could not find your address. Please type it." };
+  const pick = function (type) { for (let i = 0; i < list.length; i++) { const cs = list[i].address_components || []; for (let j = 0; j < cs.length; j++) if ((cs[j].types || []).indexOf(type) >= 0) return cs[j].long_name; } return ""; };
+  const parts = [pick("premise"), pick("route"), pick("neighborhood"), pick("sublocality_level_2"), pick("sublocality_level_1")].filter(function (v, i, A) { return v && !/^unnamed/i.test(v) && A.indexOf(v) === i; });
+  const city = pick("locality") || pick("administrative_area_level_3") || pick("administrative_area_level_2");
+  const out = { ok: true, area: cleanTxt_(parts.join(", "), 120), city: cleanTxt_(city, 60), state: cleanTxt_(pick("administrative_area_level_1"), 40), pin: (pick("postal_code").match(/\d{6}/) || [""])[0], full: cleanTxt_(list[0].formatted_address || "", 200) };
+  c.put(key, JSON.stringify(out), 21600); return out;
+}
 function riderSession_(rd, verified) {
   const P = PropertiesService.getScriptProperties();
   const tok = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
@@ -792,7 +807,7 @@ function meSave_(b) {
   let addrs = u.addrs;
   if (Array.isArray(b.addrs)) {
     addrs = b.addrs.slice(0, 6).map(function (a) { a = a || {}; const lat = Number(a.lat), lng = Number(a.lng);
-      return { id: cleanTxt_(a.id, 12) || Utilities.getUuid().slice(0, 8), lbl: ["Home", "Work", "Other"].indexOf(a.lbl) >= 0 ? a.lbl : "Other", house: cleanTxt_(a.house, 80), area: cleanTxt_(a.area, 120), landmark: cleanTxt_(a.landmark, 80), lat: lat >= 6 && lat <= 38 ? lat : "", lng: lng >= 68 && lng <= 98 ? lng : "" }; })
+      return { id: cleanTxt_(a.id, 12) || Utilities.getUuid().slice(0, 8), lbl: ["Home", "Work", "Other"].indexOf(a.lbl) >= 0 ? a.lbl : "Other", house: cleanTxt_(a.house, 80), area: cleanTxt_(a.area, 120), landmark: cleanTxt_(a.landmark, 80), city: cleanTxt_(a.city, 60), state: cleanTxt_(a.state, 40), pin: (String(a.pin || "").match(/^\d{6}$/) || [""])[0], lat: lat >= 6 && lat <= 38 ? lat : "", lng: lng >= 68 && lng <= 98 ? lng : "" }; })
       .filter(function (a) { return a.house.length >= 2 && a.area.length >= 3; });
   }
   accSheet_().getRange(u.r, A.name + 1, 1, 2).setValues([[name, email]]);

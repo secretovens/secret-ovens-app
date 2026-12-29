@@ -541,6 +541,9 @@ section.cat{padding-top:18px}
 .dzc{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:700;margin-bottom:12px}.dzc input{width:18px;height:18px;accent-color:#C2372B}
 .dzb{width:100%;min-height:48px;border-radius:14px;border:1.5px solid #C2372B;background:#fff;color:#C2372B;font-family:inherit;font-weight:800;font-size:15px}
 .dzb:disabled{opacity:.45}
+.row2{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}.row2 .f{margin-top:12px}
+.in.filled{animation:fl 1.2s ease}@keyframes fl{0%{background:#E4F5EA}100%{background:#fff}}
+.geof{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#EAF6EE;font-size:13px;color:#0F5A35}.geof span{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -859,12 +862,27 @@ function useLoc(btn){
 }
 /* 2) show which street / block the pin is on, so the customer can check it before confirming */
 let revT = null, revN = 0;
+/* "Use my current location" → area, city, state, PIN. Our inbox asks Google Maps; if that fails, OpenStreetMap (Photon). */
+const GEO = {};
+async function geoLookup(lat, lng){
+  const k = (+lat).toFixed(4) + ',' + (+lng).toFixed(4); if (GEO[k]) return GEO[k];
+  let g = null;
+  if (DEMO) g = {ok:true, area:'Tapovan, Laxman Jhula Road', city:'Rishikesh', state:'Uttarakhand', pin:'249192', full:'Tapovan, Rishikesh, Uttarakhand 249192'};
+  else if (API){ try{ const r = await postJSON(API, {a:'geo', lat:+lat, lng:+lng}); if (r && r.ok) g = r; }catch(e){} }
+  if (!g || !g.pin || !g.city){ try{ const r = await (await fetch('https://photon.komoot.io/reverse?limit=1&lang=en&lat=' + lat + '&lon=' + lng)).json(), P = ((r.features || [])[0] || {}).properties || {};
+      const pa = [P.street, P.locality, P.district].filter((v, i, A) => v && A.indexOf(v) === i).join(', ');
+      g = Object.assign({ok:true, area:pa, city:P.city || P.county || '', state:P.state || '', pin:String(P.postcode || '').replace(/\D/g, '').slice(0, 6)}, Object.fromEntries(Object.entries(g || {}).filter(([, v]) => v))); }catch(e){} }
+  if (g) GEO[k] = g; return g;
+}
+const pinOk = v => /^[1-9]\d{5}$/.test(String(v || ''));
 function revLabel(){
   clearTimeout(revT); const el = $('pinAt'); if (!el || !pinSet || !addr.lat) return; el.textContent = 'Finding the place…';
   revT = setTimeout(async () => { const my = ++revN;
-    try{ const r = await (await fetch('https://photon.komoot.io/reverse?limit=1&lang=en&lat=' + addr.lat + '&lon=' + addr.lng)).json(); if (my !== revN || !$('pinAt')) return;
-      const P = ((r.features || [])[0] || {}).properties || {}; const t = [P.housenumber && P.street ? P.housenumber + ' ' + P.street : '', P.name, P.street, P.locality || P.district, P.city].filter((v, i, A) => v && A.indexOf(v) === i).join(', ');
+    try{ const g = await geoLookup(addr.lat, addr.lng); if (my !== revN || !$('pinAt')) return;
+      const t = g ? (g.full || [g.area, g.city, g.state, g.pin].filter(Boolean).join(', ')) : '';
       $('pinAt').innerHTML = t ? '📍 Your location: <b>' + esc(t) + '</b>' : '';
+      if (g){ keep(); if (!addr.area && g.area) addr.area = g.area; if (g.city) addr.city = g.city; if (g.state) addr.state = g.state; if (pinOk(g.pin)) addr.pin = g.pin; store.set('so_addr', addr);
+        ['aa', 'acity', 'apin'].forEach(id => { const el = $(id), v = {aa:addr.area, acity:addr.city, apin:addr.pin}[id]; if (el && v && el.value !== v && (id !== 'aa' || !el.value.trim())) { el.value = v; el.classList.add('filled'); setTimeout(() => el.classList.remove('filled'), 1200); } }); }
     }catch(e){ if ($('pinAt')) $('pinAt').textContent = ''; } }, 600);
 }
 function statusUI(){ modeUI(); if ($('fFssai')) $('fFssai').innerHTML = cfg.fssai ? '<br>FSSAI Lic. No. ' + esc(cfg.fssai) : '';
@@ -1023,6 +1041,7 @@ function renderCO(){ try{ if (NAV.stack.includes('coSheet')) navSave(); }catch(e
         <div id="dinfo"></div><div class="fee" id="feeWhy" style="display:none"></div>
         <label class="f" for="ah">House / flat no. &amp; floor</label><input class="in" id="ah" maxlength="80" autocomplete="address-line1" placeholder="e.g. H-112, 2nd floor" value="${esc(addr.house || '')}"><div class="err" id="eah"></div>
         <label class="f" for="aa">Street / area / colony</label><input class="in" id="aa" maxlength="120" autocomplete="address-line2" placeholder="e.g. Block C, Shastri Nagar" value="${esc(addr.area || '')}"><div class="err" id="eaa"></div>
+        <div class="row2"><div><label class="f" for="acity">City</label><input class="in" id="acity" maxlength="60" autocomplete="address-level2" placeholder="e.g. Ghaziabad" value="${esc(addr.city || '')}"></div><div><label class="f" for="apin">PIN code</label><input class="in" id="apin" maxlength="6" inputmode="numeric" autocomplete="postal-code" placeholder="201002" value="${esc(addr.pin || '')}"><div class="err" id="eapin"></div></div></div>
         <label class="f" for="al">Landmark <span class="tiny">(optional)</span></label><input class="in" id="al" maxlength="80" placeholder="e.g. near Hanuman Mandir" value="${esc(addr.landmark || '')}">${ME && !addr.forOther && !addr.sid && (ME.user.addrs || []).length < 6 ? `<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;font-weight:600"><input type="checkbox" id="saveA" ${cust.saveA !== false ? 'checked' : ''}> 💾 Save to my addresses</label>` : ''}</div>` : ''}
       ${(() => { const S = slots(); if (!S.length && !whenAt) return ''; const days = [...new Set(S.map(x => x.day))], dsel = whenAt ? (istDay(whenAt) === istDay(Date.now()) ? 'Today' : 'Tomorrow') : days[0];
         return `<div class="card"><h5>When do you want it?</h5><div class="whn"><button type="button" class="${whenAt ? '' : 'on'}" data-when="now"><b>⚡ Now</b><small>~${cartPrep() + (mode === 'delivery' ? 15 : 0)} min</small></button><button type="button" class="${whenAt ? 'on' : ''}" data-when="later"><b>⏰ Schedule</b><small>${whenAt ? esc(whenTxt(whenAt)) : 'pick a time'}</small></button></div>
@@ -1110,13 +1129,13 @@ function waLink(){ const L = lines(), s = subT(); const msg = `*Order for Secret
   return 'https://wa.me/91' + REST.phone + '?text=' + encodeURIComponent(msg); }
 function keep(){ if ($('saveA')) cust.saveA = $('saveA').checked; if ($('coffers')) cust.offers = $('coffers').checked; if ($('cn')) cust.n = $('cn').value.trim(); if ($('cp')) cust.p = $('cp').value.replace(/\D/g, ''); if ($('cnote')) cust.note = $('cnote').value.trim();
   if ($('rn')){ addr.forName = $('rn').value.trim(); addr.forPhone = $('rp').value.replace(/\D/g, ''); }
-  if ($('ah')){ addr.house = $('ah').value.trim(); addr.area = $('aa').value.trim(); addr.landmark = $('al').value.trim(); store.set('so_addr', addr); } }
+  if ($('ah')){ addr.house = $('ah').value.trim(); addr.area = $('aa').value.trim(); addr.landmark = $('al').value.trim(); if ($('acity')) addr.city = $('acity').value.trim(); if ($('apin')) addr.pin = $('apin').value.replace(/\D/g, '').slice(0, 6); store.set('so_addr', addr); } }
 function validDetails(){ keep(); let bad = false; const se = (id, m) => { if ($(id)) $(id).textContent = m; if (m) bad = true; };
   se('en', /^[\p{L} .'-]{2,40}$/u.test(cust.n || '') ? '' : 'Please enter your name (letters only)'); se('ep', /^[6-9]\d{9}$/.test(cust.p || '') ? '' : 'Enter a valid 10-digit mobile number');
   if (/[<>]|https?:|www\./i.test([cust.note, addr.house, addr.area, addr.landmark].join(' '))){ bad = true; toast('Please don\'t put links or < > symbols in the address or note'); }
   if (mode === 'delivery' && addr.forOther){ se('ern', /^[\p{L} .'-]{2,40}$/u.test(addr.forName || '') ? '' : 'Enter their name'); se('erp', /^[6-9]\d{9}$/.test(addr.forPhone || '') ? '' : 'Enter their 10-digit mobile number'); }
   if (mode === 'delivery'){ const d = dlv();
-    se('eah', /[\p{L}\d]/u.test(addr.house || '') ? '' : 'Enter your house / flat number'); se('eaa', (addr.area || '').replace(/[^\p{L}\d]/gu, '').length >= 3 ? '' : 'Enter your street / area');
+    se('eah', /[\p{L}\d]/u.test(addr.house || '') ? '' : 'Enter your house / flat number'); se('eaa', (addr.area || '').replace(/[^\p{L}\d]/gu, '').length >= 3 ? '' : 'Enter your street / area'); se('eapin', !addr.pin || pinOk(addr.pin) ? '' : 'Enter a 6-digit PIN code');
     if (!d.set){ bad = true; dinfoUI('Please set your location — tap “Share my current location” at your home, or search your area.', 'bad'); }
     else if (d.far){ bad = true; dinfoUI(`Sorry, ${d.km} km is outside our delivery area (up to ${d.max} km). Choose Takeaway or Your rider.`, 'bad'); }
     if (bad){ const f = document.querySelector('#coPanel .err:not(:empty), #dinfo .bad'); if (f) f.scrollIntoView({behavior:'smooth', block:'center'}); } }
@@ -1124,7 +1143,7 @@ function validDetails(){ keep(); let bad = false; const se = (id, m) => { if ($(
 function openCO(){ step = 1; coErr = ''; renderCO(); $('coSheet').classList.add('on'); $('coPanel').scrollTop = 0; document.body.style.overflow = 'hidden'; refresh(); }
 /* ===== phone Back button: closes the top window / goes one step back, never leaves the app by surprise ===== */
 const NAV = {stack:[], skip:0, popping:false};
-function navSave(){ try{ sessionStorage.setItem('so_view', JSON.stringify({st:NAV.stack.slice(), d:NAV.det || '', step, opt:opt && NAV.stack.includes('optSheet') ? opt.id : '', ro:NAV.ro || '', rt:RT && NAV.stack.includes('rtSheet') ? RT.id : ''})); }catch(e){} }
+function navSave(){ try{ sessionStorage.setItem('so_view', JSON.stringify({st:NAV.stack.slice(), d:NAV.det || '', step, opt:opt && NAV.stack.includes('optSheet') ? opt.id : '', ro:NAV.ro || '', rt:RT && NAV.stack.includes('rtSheet') ? RT.id : '', av:NAV.stack.includes('acSheet') ? AC.view : '', ae:NAV.stack.includes('acSheet') && AC.view === 'addr' ? AC.edit : null})); }catch(e){} }
 function navPush(id){ NAV.stack.push(id); try{ history.pushState({so:id}, ''); }catch(e){} navSave(); }
 function navDrop(id){ const i = NAV.stack.lastIndexOf(id); if (i < 0) return; let n = NAV.stack.length - i; NAV.stack.splice(i); if (NAV.popping){ NAV.popping = false; n--; } if (n > 0){ NAV.skip++; try{ history.go(-n); }catch(e){ NAV.skip--; } } navSave(); }
 new MutationObserver(ms => ms.forEach(m => { const el = m.target; if (!el.classList || !el.classList.contains('sheet') || !el.id) return; const on = el.classList.contains('on'), has = NAV.stack.includes(el.id); if (on && !has){ navPush(el.id); if (el.id !== 'optSheet') hideSuggest(); } else if (!on && has) navDrop(el.id); })).observe(document.body, {subtree:true, attributes:true, attributeFilter:['class']});
@@ -1150,7 +1169,7 @@ async function place(){
   const dd = dlv(); if (mode === 'delivery' && (!dd.set || dd.far)){ placing = false; step = 2; renderCO(); return; }
   if (whenAt && whenAt < Date.now() + 40 * 60000){ coErr = '⏰ That time has passed. Please pick a new time.'; whenAt = 0; placing = false; step = 2; renderCO(); return; }
   const body = {a:'order', pay, pm:payM === 'rzp_card' ? 'card' : 'upi', tok:(ME && ME.tok) || undefined, id:payId, ret:location.origin + location.pathname, when:whenAt || 0, name:cust.n, phone:cust.p, mode, note:cust.note || '', utr:utrIn, total:payNow(), offers:!!cust.offers,
-    ...(mode === 'delivery' ? {lat:+(+addr.lat).toFixed(6), lng:+(+addr.lng).toFixed(6), addr:Object.assign({house:addr.house || '', area:addr.area || '', landmark:addr.landmark || ''}, addr.forOther ? {forName:addr.forName || '', forPhone:addr.forPhone || ''} : {})} : {}),
+    ...(mode === 'delivery' ? {lat:+(+addr.lat).toFixed(6), lng:+(+addr.lng).toFixed(6), addr:Object.assign({house:addr.house || '', area:addr.area || '', landmark:addr.landmark || '', city:addr.city || '', state:addr.state || '', pin:pinOk(addr.pin) ? addr.pin : ''}, addr.forOther ? {forName:addr.forName || '', forPhone:addr.forPhone || ''} : {})} : {}),
     items:L.map(l => ({id:l.it.id, n:l.it.n, vl:l.vl, q:l.q, note:l.note}))};
   try{
     let r;
@@ -1173,7 +1192,7 @@ async function place(){
 
 function finishOrder(a){ whenAt = 0;
   try{ if (ME && a.mode === 'delivery' && !addr.forOther && !addr.sid && cust.saveA !== false && (ME.user.addrs || []).length < 6 && addr.house && addr.area){ const used = (ME.user.addrs || []).map(x => x.lbl), lbl = !used.includes('Home') ? 'Home' : !used.includes('Work') ? 'Work' : 'Other';
-    meSave({addrs:[...(ME.user.addrs || []), {lbl, house:addr.house, area:addr.area, landmark:addr.landmark || '', lat:addr.lat || '', lng:addr.lng || ''}]}).then(u => { const n = u.addrs[u.addrs.length - 1]; if (n){ addr.sid = n.id; store.set('so_addr', addr); } toast('💾 Address saved as ' + lbl); }).catch(() => {}); } }catch(e){}
+    meSave({addrs:[...(ME.user.addrs || []), {lbl, house:addr.house, area:addr.area, landmark:addr.landmark || '', city:addr.city || '', state:addr.state || '', pin:pinOk(addr.pin) ? addr.pin : '', lat:addr.lat || '', lng:addr.lng || ''}]}).then(u => { const n = u.addrs[u.addrs.length - 1]; if (n){ addr.sid = n.id; store.set('so_addr', addr); } toast('💾 Address saved as ' + lbl); }).catch(() => {}); } }catch(e){}
   active = a; store.set('so_active', active); const hist = store.get('so_hist') || []; hist.unshift(Object.assign({}, a, {at:Date.now()})); store.set('so_hist', hist.filter((h, i, A) => A.findIndex(x => x.id === h.id) === i).slice(0, 20));
   cart = {}; save(); payId = null; placing = false; step = 1; if (RW){ RW = Object.assign({}, RW, {now:false}); store.set('so_rw', RW); } closeSheet('coSheet'); refresh(); openTrack(); setTimeout(syncMyOrders, 4000);
 }
@@ -1373,14 +1392,16 @@ function drawAcct(){
       <label class="dzc"><input type="checkbox" id="dzOk"> <span>I understand this cannot be undone</span></label>
       <button class="dzb" id="acDel" disabled>Delete my account</button></div></div>`;
   else if (AC.view === 'addrs') h = head('Saved addresses', 'Pick one at checkout in one tap') + `<div class="pb">
-    ${A.map(a => `<div class="adr"><i>${LBL_IC[a.lbl] || '📍'}</i><div><b>${esc(a.lbl)}</b><small>${esc([a.house, a.area, a.landmark ? 'near ' + a.landmark : ''].filter(Boolean).join(', '))}</small>${a.lat ? '<small>📌 Location saved</small>' : ''}<div class="act"><button data-aedit="${esc(a.id)}">Edit</button><button class="del" data-adel="${esc(a.id)}">Delete</button></div></div></div>`).join('') || '<p class="empty">No saved addresses yet.</p>'}
+    ${A.map(a => `<div class="adr"><i>${LBL_IC[a.lbl] || '📍'}</i><div><b>${esc(a.lbl)}</b><small>${esc([a.house, a.area, a.landmark ? 'near ' + a.landmark : '', a.city, a.pin].filter(Boolean).join(', '))}</small>${a.lat ? '<small>📌 Location saved</small>' : ''}<div class="act"><button data-aedit="${esc(a.id)}">Edit</button><button class="del" data-adel="${esc(a.id)}">Delete</button></div></div></div>`).join('') || '<p class="empty">No saved addresses yet.</p>'}
     ${A.length < 6 ? '<button class="cta" id="acAddA" style="width:100%;margin-top:14px">+ Add new address</button>' : '<p class="tiny">You can save up to 6 addresses.</p>'}</div>`;
   else if (AC.view === 'addr'){ const a = AC.edit || {};
     h = head(a.id ? 'Edit address' : 'Add address') + `<div class="pb"><div class="card">
       <div class="seg" role="tablist">${['Home', 'Work', 'Other'].map(l => `<button type="button" data-albl="${l}" class="${(a.lbl || 'Home') === l ? 'on' : ''}">${LBL_IC[l]} ${l}</button>`).join('')}</div>
       <label class="f" for="aeH">House / flat no. &amp; floor</label><input class="in" id="aeH" maxlength="80" placeholder="e.g. H-112, 2nd floor" value="${esc(a.house || '')}">
       <label class="f" for="aeA">Street / area / colony</label><input class="in" id="aeA" maxlength="120" placeholder="e.g. Block C, Shastri Nagar" value="${esc(a.area || '')}">
-      <label class="f" for="aeL">Landmark <span class="tiny">(optional)</span></label><input class="in" id="aeL" maxlength="80" placeholder="e.g. near Hanuman Mandir" value="${esc(a.landmark || '')}">
+      <div class="row2"><div><label class="f" for="aeCity">City</label><input class="in" id="aeCity" maxlength="60" autocomplete="address-level2" placeholder="e.g. Ghaziabad" value="${esc(a.city || '')}"></div><div><label class="f" for="aePin">PIN code</label><input class="in" id="aePin" maxlength="6" inputmode="numeric" autocomplete="postal-code" placeholder="201002" value="${esc(a.pin || '')}"></div></div>
+      <label class="f" for="aeSt">State</label><input class="in" id="aeSt" maxlength="40" autocomplete="address-level1" placeholder="e.g. Uttar Pradesh" value="${esc(a.state || '')}">
+      <label class="f" for="aeL">Landmark <span class="tiny">(optional)</span></label><input class="in" id="aeL" maxlength="80" placeholder="e.g. near Hanuman Mandir" value="${esc(a.landmark || '')}">${a.geo ? `<p class="geof">📍 Found: <b>${esc(a.geo)}</b><br><span>Please add your house / flat number.</span></p>` : ''}
       <button type="button" class="ghost" id="aeGps" style="width:100%;margin-top:12px">${a.lat ? '📌 Location saved · update' : '📍 Use my current location'}</button></div>
       <div class="lg-err">${esc(AC.err)}</div><button class="cta" id="aeSave" style="width:100%" ${AC.busy ? 'disabled' : ''}>${AC.busy ? 'Saving…' : 'Save address'}</button></div>`; }
   else if (AC.view === 'cards') h = head('Payments & saved cards') + `<div class="pb"><div class="card">
@@ -1388,20 +1409,21 @@ function drawAcct(){
     <div class="card"><h5>We accept</h5><p class="tiny" style="font-size:14px;margin:0">UPI (GPay, PhonePe, Paytm, BHIM) · Visa · Mastercard · RuPay · net banking</p></div>
     <div class="card"><h5>🔒 Safe payments</h5><p class="tiny" style="font-size:14px;margin:0">Payments are processed by Cashfree, an RBI-licensed payment aggregator. Your order reaches the kitchen only after the payment is confirmed. Refunds go back to the same UPI / card.</p></div></div>`;
   else if (AC.view === 'pol') h = head('Policies') + `<div class="pb"><div class="ac-l">${[['terms', '📜', 'Terms & conditions'], ['privacy', '🔐', 'Privacy policy'], ['refund', '↩', 'Cancellation & refund'], ['shipping', '🛵', 'Delivery policy'], ['contact', '📍', 'Contact us']].map(x => `<a class="ac-r" href="${x[0]}.html" target="_blank"><i>${x[1]}</i><span><b>${x[2]}</b></span></a>`).join('')}</div></div>`;
-  $('acPanel').innerHTML = h; $('acPanel').scrollTop = 0;
+  $('acPanel').innerHTML = h; $('acPanel').scrollTop = 0; try{ navSave(); }catch(e){}
 }
 async function acSaveAddr(){
-  const a = AC.edit || {}, house = $('aeH').value.trim(), area = $('aeA').value.trim(), landmark = $('aeL').value.trim();
+  const a = AC.edit || {}, house = $('aeH').value.trim(), area = $('aeA').value.trim(), landmark = $('aeL').value.trim(), city = $('aeCity').value.trim(), state = $('aeSt').value.trim(), pin = $('aePin').value.replace(/\D/g, '');
+  if (pin && !pinOk(pin)){ AC.err = 'Enter a 6-digit PIN code'; keepA(); drawAcct(); return; }
   if (house.length < 2){ AC.err = 'Enter your house / flat number'; drawAcct(); return; }
   if (area.length < 3){ AC.err = 'Enter the street / area'; drawAcct(); return; }
   if (/[<>]|https?:|www\./i.test(house + area + landmark)){ AC.err = 'Please don\'t use links or special symbols'; drawAcct(); return; }
-  const A = (ME.user.addrs || []).filter(x => x.id !== a.id), n = Object.assign({}, a, {lbl:a.lbl || 'Home', house, area, landmark});
+  const A = (ME.user.addrs || []).filter(x => x.id !== a.id), n = Object.assign({}, a, {lbl:a.lbl || 'Home', house, area, landmark, city, state, pin}); delete n.geo;
   if (n.lbl !== 'Other' && A.some(x => x.lbl === n.lbl)){ AC.err = 'You already have a ' + n.lbl + ' address. Edit that one, or choose Other.'; drawAcct(); return; }
   AC.busy = true; AC.err = ''; drawAcct();
   try{ await meSave({addrs:[...A, n]}); AC.busy = false; AC.view = 'addrs'; drawAcct(); toast('✔ Address saved'); }catch(e){ AC.busy = false; AC.err = e.message; drawAcct(); }
 }
 function acHandle(b, d){
-  const keepA = () => { if (AC.view === 'addr' && $('aeH')) Object.assign(AC.edit, {house:$('aeH').value, area:$('aeA').value, landmark:$('aeL').value}); };
+  const keepA = () => { if (AC.view === 'addr' && $('aeH')) Object.assign(AC.edit, {house:$('aeH').value, area:$('aeA').value, landmark:$('aeL').value, city:$('aeCity').value, state:$('aeSt').value, pin:$('aePin').value.replace(/\D/g, '').slice(0, 6)}); };
   if (b.id === 'acBack'){ AC.err = ''; AC.view = AC.view === 'addr' ? 'addrs' : AC.view === 'danger' ? 'edit' : 'main'; drawAcct(); return true; }
   if (d.acgo === 'danger'){ AC.err = ''; AC.view = 'danger'; drawAcct(); return true; }
   if (b.id === 'acEdit'){ AC.view = 'edit'; drawAcct(); return true; }
@@ -1414,7 +1436,10 @@ function acHandle(b, d){
   if (d.adel){ const a = (ME.user.addrs || []).find(x => x.id === d.adel); if (a) askConfirm({ icon:'📍', title:'Delete ' + a.lbl + ' address?', msg:esc([a.house, a.area].filter(Boolean).join(', ')), ok:'Delete', danger:true }).then(y => y && meSave({addrs:(ME.user.addrs || []).filter(x => x.id !== d.adel)}).then(() => { drawAcct(); toast('Address deleted'); })).catch(e => toast(e.message)); return true; }
   if (d.albl){ keepA(); AC.edit.lbl = d.albl; drawAcct(); return true; }
   if (b.id === 'aeGps'){ keepA(); if (!navigator.geolocation){ toast('Location is not available on this phone'); return true; } b.textContent = '📍 Finding you…';
-    navigator.geolocation.getCurrentPosition(p => { AC.edit.lat = +p.coords.latitude.toFixed(6); AC.edit.lng = +p.coords.longitude.toFixed(6); drawAcct(); toast('📌 Location added'); }, () => { toast('Please allow location, or just type the address'); drawAcct(); }, {enableHighAccuracy:true, timeout:15000}); return true; }
+    navigator.geolocation.getCurrentPosition(async p => { AC.edit.lat = +p.coords.latitude.toFixed(6); AC.edit.lng = +p.coords.longitude.toFixed(6); const bt = $('aeGps'); if (bt) bt.textContent = '📍 Finding your address…';
+      const g = await geoLookup(AC.edit.lat, AC.edit.lng); keepA();
+      if (g){ if (g.area && !String(AC.edit.area || '').trim()) AC.edit.area = g.area; if (g.city) AC.edit.city = g.city; if (g.state) AC.edit.state = g.state; if (pinOk(g.pin)) AC.edit.pin = g.pin; AC.edit.geo = g.full || [g.area, g.city, g.state, g.pin].filter(Boolean).join(', '); }
+      drawAcct(); toast(g ? '📌 Address filled from your location' : '📌 Location added — please type the area'); }, () => { toast('Please allow location, or just type the address'); drawAcct(); }, {enableHighAccuracy:true, timeout:15000}); return true; }
   if (b.id === 'aeSave'){ keepA(); acSaveAddr(); return true; }
   if (b.id === 'acSaveP'){ const n = $('acName').value.trim(), m = $('acMail').value.trim();
     if (!/^[\p{L} .'-]{2,40}$/u.test(n)){ AC.err = 'Please enter your name (letters only)'; drawAcct(); return true; }
@@ -1722,7 +1747,7 @@ function demoState(){ if (last && last.st === 'cancelled') return last; if (!dem
 
 /* ================= events ================= */
 function setMode(m){ mode = m === 'delivery' && dlvOn() ? 'delivery' : m === 'rider' ? 'rider' : 'self'; modeUI(); store.set('so_mode', mode); document.querySelectorAll('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode)); refresh(); }
-document.addEventListener('input', e => { if (['ah', 'aa', 'al'].includes(e.target.id) && addr.sid){ addr.sid = ''; } if (e.target.id === 'lgPh' || e.target.id === 'lgOtp'){ e.target.value = e.target.value.replace(/\D/g, ''); if (e.target.id === 'lgOtp' && e.target.value.length === LG.len && !LG.busy && !LG.sending) lgVerify(e.target.value); return; } if (e.target.id === 'lq'){ lsearch(e.target.value); return; } if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } const ER = {cn:'en', cp:'ep', ah:'eah', aa:'eaa', rn:'ern', rp:'erp'}[e.target.id]; if (ER && $(ER)) $(ER).textContent = ''; if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
+document.addEventListener('input', e => { const AEF = {aeH:'house', aeA:'area', aeL:'landmark', aeCity:'city', aeSt:'state', aePin:'pin'}; if (AEF[e.target.id] && AC.view === 'addr' && AC.edit){ AC.edit[AEF[e.target.id]] = e.target.value; clearTimeout(AC.nsT); AC.nsT = setTimeout(() => { try{ navSave(); }catch(x){} }, 300); } if (['ah', 'aa', 'al', 'acity', 'apin'].includes(e.target.id) && addr.sid){ addr.sid = ''; } if (e.target.id === 'apin' || e.target.id === 'aePin') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); if (e.target.id === 'lgPh' || e.target.id === 'lgOtp'){ e.target.value = e.target.value.replace(/\D/g, ''); if (e.target.id === 'lgOtp' && e.target.value.length === LG.len && !LG.busy && !LG.sending) lgVerify(e.target.value); return; } if (e.target.id === 'lq'){ lsearch(e.target.value); return; } if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } const ER = {cn:'en', cp:'ep', ah:'eah', aa:'eaa', rn:'ern', rp:'erp'}[e.target.id]; if (ER && $(ER)) $(ER).textContent = ''; if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
 document.addEventListener('change', e => { if (e.target.id === 'dzOk'){ const x = $('acDel'); if (x) x.disabled = !e.target.checked; return; } if (e.target.id === 'wday'){ keep(); const S = slots().filter(x => x.day === e.target.value); if (S.length) whenAt = S[0].t; renderCO(); return; } if (e.target.id === 'wtime'){ whenAt = Number(e.target.value) || whenAt; keep(); renderCO(); return; } if (e.target.name === 'pay'){ payM = e.target.value; coErr = ''; paidOk = false; renderCO(); return; }
   if (e.target.id === 'paidOk'){ paidOk = e.target.checked; const pl = $('place'); if (pl) pl.disabled = !paidOk || placing; return; } if (opt && e.target.matches('.radio input')){ opt[e.target.name] = +e.target.value; drawOpt(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'lgPh'){ lgStart(false); return; } if (e.key === 'Enter' && e.target.id === 'lgOtp'){ lgVerify(e.target.value); return; } if (e.key === 'Enter' && e.target.id === 'lgName'){ lgSave(); return; } if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.card){ e.preventDefault(); trackFromHist(e.target.dataset.card); } });
@@ -1766,7 +1791,7 @@ document.addEventListener('click', e => {
   if (b.id === 'lgChange'){ LG.step = 'phone'; LG.err = ''; drawLogin(); return; }
   if (b.id === 'lgVerify'){ lgVerify(String(($('lgOtp') || {}).value || '').replace(/\D/g, '')); return; }
   if (b.id === 'lgSave'){ lgSave(); return; }
-  if (d.useaddr){ const a = ((ME && ME.user.addrs) || []).find(x => x.id === d.useaddr); if (a){ keep(); Object.assign(addr, {house:a.house, area:a.area, landmark:a.landmark || '', lat:a.lat || '', lng:a.lng || '', sid:a.id}); if (a.lat) pinSet = true; store.set('so_addr', addr); renderCO(); } return; }
+  if (d.useaddr){ const a = ((ME && ME.user.addrs) || []).find(x => x.id === d.useaddr); if (a){ keep(); Object.assign(addr, {house:a.house, area:a.area, landmark:a.landmark || '', city:a.city || '', state:a.state || '', pin:a.pin || '', lat:a.lat || '', lng:a.lng || '', sid:a.id}); if (a.lat) pinSet = true; store.set('so_addr', addr); renderCO(); } return; }
   if (d.hist){ trackFromHist(d.hist); return; }
   if (b.id === 'hiBack'){ NAV.det = ''; if (NAV.stack[NAV.stack.length - 1] === 'hiDetail'){ NAV.stack.pop(); NAV.skip++; history.back(); navSave(); } drawHist(); $('hiPanel').scrollTop = 0; return; }
   if (b.id === 'hiAgain'){ openReorder(d.id); return; }
@@ -1831,6 +1856,7 @@ setTimeout(() => { let v = null; try{ v = JSON.parse(sessionStorage.getItem('so_
   if (S.includes('coSheet') && lines().length){ openCO(); if (v.step > 1 && v.step <= 3){ step = Math.min(v.step, 2); renderCO(); } return; }
   if (S.includes('optSheet') && v.opt){ openOpt(v.opt); return; }
   if (S.includes('inSheet')){ openInstall(); return; }
+  if (S.includes('acSheet') && ME){ openAcct(); if (v.av && v.av !== 'main'){ AC.view = v.av; if (v.av === 'addr') AC.edit = v.ae || {}; if (v.av === 'addr' && !v.ae) AC.view = 'addrs'; drawAcct(); } return; }
   if (S.includes('rtSheet') || S.includes('roSheet')) over();
 }, 900);
 if (/[?&]install=1/.test(location.search) && !standalone() && !DEMO) setTimeout(openInstall, 900); /* QR code on the table / poster opens this */
