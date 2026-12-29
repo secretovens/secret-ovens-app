@@ -580,13 +580,22 @@ function riderMe_(b) {
   mine.forEach(function (d) { const age = now - d.at; if (ymd(d.at) === today) st.today++; if (age < 7 * 864e5) st.week++;
     if (age < 30 * 864e5) { st.month++; st.kmMonth += d.km; if (d.mins > 0 && d.mins < 240) { ms += d.mins; mc++; } } });
   st.kmMonth = Math.round(st.kmMonth * 10) / 10; st.minsAvg = mc ? Math.round(ms / mc) : 0;
-  // area of each recent delivery (no customer name or mobile — those stay with the restaurant)
-  const hist = mine.slice(0, 60), ids = {}; hist.forEach(function (d) { ids[d.id] = 1; });
-  const os = ordSheet_(), on = os.getLastRow();
-  if (on >= 2 && hist.length) { const of = Math.max(2, on - 3000), ov = os.getRange(of, 1, on - of + 1, ORD_HEADERS.length).getValues(), area = {};
-    ov.forEach(function (r) { const id = String(r[C.id]); if (!ids[id]) return; const a = String(r[C.addr] || "").replace(/ · Deliver to: .+?\(\d{10}\)/, "").replace(/ · 📍.*$/, "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
-      area[id] = { area: a.slice(-2).join(", ").slice(0, 60), items: (function () { try { return JSON.parse(r[C.json] || "[]").reduce(function (s2, i) { return s2 + (Number(i.q) || 0); }, 0); } catch (e) { return 0; } })() }; });
-    hist.forEach(function (d) { const x = area[d.id] || {}; d.area = x.area || ""; d.items = x.items || 0; }); }
+  // full details of each recent delivery: items, amounts, payment, area, times, rating. Customer mobile is never sent; name only as "Rahul S."
+  const hist = mine.slice(0, 80), ids = {}; hist.forEach(function (d) { ids[d.id] = 1; });
+  const os = ordSheet_(), on = os.getLastRow(), info = {};
+  if (on >= 2 && hist.length) { const of = Math.max(2, on - 4000), ov = os.getRange(of, 1, on - of + 1, ORD_HEADERS.length).getValues();
+    ov.forEach(function (r) { const id = String(r[C.id]); if (!ids[id]) return;
+      const a = String(r[C.addr] || "").replace(/ · Deliver to: .+?\(\d{10}\)/, "").replace(/ · 📍.*$/, "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      let items = []; try { items = JSON.parse(r[C.json] || "[]").map(function (i) { return { n: String(i.n || ""), vl: String(i.vl || ""), q: Number(i.q) || 0 }; }); } catch (e) { }
+      const nm = String(r[C.name] || "").trim().split(/\s+/), pay = String(r[C.pay] || "");
+      info[id] = { area: a.slice(-2).join(", ").slice(0, 60), items: items, n: items.reduce(function (s2, i) { return s2 + i.q; }, 0), amt: Number(r[C.total]) || 0, fee: Number(r[C.fee]) || 0,
+        pack: Number(r[C.pack]) || 0, cash: /cash/i.test(pay), cust: nm[0] ? (nm[0] + (nm[1] ? " " + nm[1].charAt(0) + "." : "")).slice(0, 24) : "", placed: r[C.at] instanceof Date ? r[C.at].getTime() : 0, note: String(r[C.note] || "").slice(0, 120) }; });
+    try { const rs = tab_("Ratings", RATE_HEADERS), rn = rs.getLastRow(); if (rn >= 2) rs.getRange(Math.max(2, rn - 3000), 2, rn - Math.max(2, rn - 3000) + 1, 3).getValues().forEach(function (x) { const id = String(x[0]); if (info[id]) { info[id].stars = Number(x[1]) || 0; info[id].tags = String(x[2] || "").slice(0, 80); } }); } catch (e) { } }
+  let amtM = 0, feeM = 0;
+  hist.forEach(function (d) { const x = info[d.id] || {}; d.area = x.area || ""; d.items = x.items || []; d.n = x.n || 0; d.amt = x.amt || 0; d.fee = x.fee || 0; d.pack = x.pack || 0; d.cash = !!x.cash; d.cust = x.cust || ""; d.placed = x.placed || 0; d.note = x.note || ""; d.stars = x.stars || 0; d.tags = x.tags || "";
+    d.check = /code checked/.test(d.by) ? (d.by.match(/(\d+) m from door/) ? "code · " + d.by.match(/(\d+) m from door/)[1] + " m from door" : "code") : (d.by ? "restaurant" : ""); delete d.by;
+    if (now - d.at < 30 * 864e5) { amtM += d.amt; feeM += d.fee; } });
+  st.amtMonth = amtM; st.feeMonth = feeM;
   return { ok: true, me: { name: rd.name, phone: phone, verified: !!m.ver, joined: m.joined || 0, last: m.last || 0 }, stats: st, hist: hist };
 }
 function riderJobs_(rd) {

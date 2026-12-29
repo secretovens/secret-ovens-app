@@ -247,6 +247,7 @@ input.in{font-size:20px;border-radius:16px;border:1.5px solid #E3DDD1;padding:14
 .hday:first-child{border-top:0}
 .hrow{display:flex;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
 .hday+.hrow{border-top:0}
+.hrow>span small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hrow>i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#E3F4EA;color:#12804A;font-style:normal;font-weight:900}
 .hrow>span{flex:1;min-width:0}.hrow>span b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hrow>span small{font-size:12px;color:var(--mut)}
 .hrow>em{font-style:normal;text-align:right;font-size:13.5px;font-weight:800;white-space:nowrap}.hrow>em small{display:block;font-size:11.5px;color:var(--mut);font-weight:700}
@@ -254,6 +255,30 @@ input.in{font-size:20px;border-radius:16px;border:1.5px solid #E3DDD1;padding:14
 .hemp{padding:28px 14px;text-align:center;color:var(--mut)}.hemp span{display:block;font-size:40px}.hemp b{font-size:15px}
 .aact{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 @keyframes sk{0%{background-position:200% 0;opacity:.7}100%{background-position:-200% 0;opacity:1}}
+/* ---- delivery detail (29 Dec) ---- */
+button.hrow{width:100%;background:#fff;border:0;border-top:1px solid var(--line);font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.hrow:active{background:#F7F4EE}.hrow>u{text-decoration:none;color:#B9B3A8;font-size:22px;margin-left:2px}
+.hday{display:flex;justify-content:space-between}.hday span:last-child{text-transform:none;letter-spacing:0;font-weight:700}
+.dsh{position:fixed;inset:0;z-index:70;background:#F4F1EA;overflow:auto;transform:translateX(100%);transition:transform .25s ease}.dsh.show{transform:none}
+.dtop{text-align:center;padding:18px 12px 16px;border-radius:22px;color:#fff;background:radial-gradient(80% 100% at 50% 0,#1C9A5C,#0F6B3E);box-shadow:var(--sh)}
+.dck{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 6px;border-radius:50%;background:#fff;color:#12804A;font-size:28px;font-weight:900}
+.dtop b{display:block;font:800 24px/1.2 var(--serif)}.dtop small{color:#D5EEDF;font-size:14px;font-weight:600}
+.dids{display:flex;gap:6px;justify-content:center;margin-top:10px}.dids em{font-style:normal;font-size:12.5px;font-weight:800;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.16)}
+.dcard{background:#fff;border-radius:20px;padding:14px 16px;margin-top:10px;box-shadow:var(--sh)}
+.dcard h4{margin:0 0 8px;font-size:13px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--mut)}
+.tl{position:relative;padding-left:4px}.tl div{display:flex;align-items:center;gap:10px;padding:7px 0;position:relative}
+.tl div i{width:12px;height:12px;border-radius:50%;background:#C9D9CF;flex:none;position:relative;z-index:1}
+.tl div:not(:last-child)::after{content:"";position:absolute;left:5px;top:20px;bottom:-8px;width:2px;background:#DDE7E0}
+.tl div.on i{background:#12804A;box-shadow:0 0 0 4px rgba(18,128,74,.15)}.tl span{flex:1;font-size:15px;color:var(--ink)}.tl b{font-size:15px}
+.dkpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;margin-top:10px}
+.dkpi span{background:#F7F4EE;border-radius:14px;padding:9px 6px;text-align:center;font-size:18px}.dkpi b{display:block;font-size:14px;margin-top:2px}.dkpi small{display:block;font-size:11px;color:var(--mut);font-weight:700}
+.dbig{margin:0;font-size:18px;font-weight:800}.dsm{margin:6px 0 0;font-size:14.5px;color:var(--ink)}
+.dnote{margin:10px 0 0;padding:9px 12px;border-radius:12px;background:#FFF8E6;border-left:3px solid #E0B44C;font-size:14px}
+.dit{display:flex;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}.dit:first-of-type{border-top:0}
+.dit>b{min-width:30px;color:#12804A}.dit span{flex:1;font-weight:700}.dit small{display:block;font-weight:600;color:var(--mut);font-size:12.5px}
+.dbl{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}.dbl.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:9px;font-size:17px}.dbl.tot b{font-weight:900}
+.dpay{margin-top:10px;padding:10px 12px;border-radius:12px;background:#E9F6EE;color:#0F6B3E;font-weight:800;font-size:14px}.dpay.cash{background:#FFF1DC;color:#8A4B00}
+.dstar{margin:0;font-size:26px;color:#F2A93B;letter-spacing:2px}.dstar .off{color:#E2DDD3}
 </style>
 </head>
 <body>
@@ -269,7 +294,7 @@ input.in{font-size:20px;border-radius:16px;border:1.5px solid #E3DDD1;padding:14
 'use strict';
 const API = String(window.SO_ORDER_API || '').trim(), DEMO = !!window.SO_RIDER_DEMO;
 const T = {
-  hi: { sendOtp:'OTP भेजें', otpT:'OTP डालें', otpSent:'भेजा गया +91 ', verify:'पक्का करें', resendIn:'दोबारा OTP ', resend:'OTP दोबारा भेजें', change:'बदलें', usePin:'PIN से लॉगिन करें', useOtp:'OTP से लॉगिन करें', badPhone:'अपना 10 अंक का मोबाइल नंबर डालें', otpNeed:'4 अंक का OTP डालें', sending:'OTP भेज रहे हैं…', acct:'मेरा अकाउंट', verified:'वेरिफ़ाइड', joined:'राइडर कब से', sToday:'आज', sWeek:'7 दिन', sMonth:'30 दिन', sAll:'कुल', avgT:'औसत समय', kmM:'किमी (30 दिन)', hist:'डिलीवरी हिस्ट्री', noHist:'अभी कोई डिलीवरी नहीं', delivered2:'डिलीवर', mins:'मिनट', itemsN:'आइटम', back:'वापस', logoutAll:'इस फ़ोन से लॉगआउट', yesterday:'कल', todayW:'आज', loadErr:'लोड नहीं हुआ', 
+  hi: { dDist:'दूरी', dDet:'डिलीवरी की जानकारी', dOrdered:'ऑर्डर हुआ', dOut:'डिलीवरी पर निकले', dDone:'डिलीवर हुआ', dDrop:'कहाँ दिया', dCust:'ग्राहक', dItems:'सामान', dBill:'बिल', dOrderV:'खाना और पैकिंग', dFee:'डिलीवरी चार्ज', dTotal:'कुल ऑर्डर', dPay:'पेमेंट', dOnline:'ऑनलाइन पेड', dCash:'कैश लिया', dProof:'डिलीवरी का सबूत', dCode:'ग्राहक के कोड से डिलीवर', dRest:'रेस्टोरेंट ने मार्क किया', dFromDoor:'दरवाज़े से', dRate:'ग्राहक की रेटिंग', dNoRate:'अभी रेटिंग नहीं', dNote:'ग्राहक का नोट', dTook:'लगे', delivs:'डिलीवरी', sendOtp:'OTP भेजें', otpT:'OTP डालें', otpSent:'भेजा गया +91 ', verify:'पक्का करें', resendIn:'दोबारा OTP ', resend:'OTP दोबारा भेजें', change:'बदलें', usePin:'PIN से लॉगिन करें', useOtp:'OTP से लॉगिन करें', badPhone:'अपना 10 अंक का मोबाइल नंबर डालें', otpNeed:'4 अंक का OTP डालें', sending:'OTP भेज रहे हैं…', acct:'मेरा अकाउंट', verified:'वेरिफ़ाइड', joined:'राइडर कब से', sToday:'आज', sWeek:'7 दिन', sMonth:'30 दिन', sAll:'कुल', avgT:'औसत समय', kmM:'किमी (30 दिन)', hist:'डिलीवरी हिस्ट्री', noHist:'अभी कोई डिलीवरी नहीं', delivered2:'डिलीवर', mins:'मिनट', itemsN:'आइटम', back:'वापस', logoutAll:'इस फ़ोन से लॉगआउट', yesterday:'कल', todayW:'आज', loadErr:'लोड नहीं हुआ', 
     login:'लॉगिन', mobile:'आपका मोबाइल नंबर', pin:'PIN (4 अंक — मालिक से लें)', loginBtn:'लॉगिन करें', loginErr:'मोबाइल नंबर या PIN गलत है', fill:'मोबाइल नंबर (10 अंक) और 4 अंक का PIN डालें',
     dutyOn:'ड्यूटी चालू है', dutyOff:'ड्यूटी बंद है', dutyOnSub:'रेस्टोरेंट आपकी लोकेशन देख सकता है', dutyOffSub:'दबाकर ड्यूटी शुरू करें', gpsOk:'📍 लोकेशन चालू', gpsWait:'📍 लोकेशन ढूँढ रहे हैं…', gpsBad:'⚠ लोकेशन बंद है — फ़ोन में Location ON करें और इस ऐप को Allow करें',
     today:'आज डिलीवर किए ऑर्डर', dutyOnB:'ड्यूटी चालू', dutyOffB:'ड्यूटी बंद', withMe:'मेरे पास ऑर्डर', noJobs:'अभी कोई ऑर्डर नहीं', noJobsSub:'', token:'टोकन', since:'मिनट से',
@@ -278,7 +303,7 @@ const T = {
     askCode:'डिलीवरी कोड', codeSub:'', deliverBtn:'✔ डिलीवर हो गया', wrong:'कोड गलत है — ग्राहक से दोबारा पूछें', codeNeed:'पूरा 4 अंक का कोड डालें',
     delivered:'डिलीवर हो गया!', deliveredSub:'शाबाश 👏', callShop:'रेस्टोरेंट को कॉल', logout:'लॉगआउट', offline:'⚠ इंटरनेट नहीं है — ऑर्डर नहीं आएँगे। डेटा ON करें।',
     keepOpen:'डिलीवरी के समय ऐप खुला रखें', newOrder:'नया ऑर्डर आया!', install:'📲 फ़ोन में ऐप डालें (Install)', goHere:'इस ऑर्डर का रास्ता दिखाओ', moveMap:'मैप हिलाएँ', moveDone:'हो गया', goOn:'ड्यूटी शुरू करें', goOff:'ड्यूटी बंद करें', onlineT:'आप ड्यूटी पर हैं', onlineS:'ऑर्डर का इंतज़ार', offlineT:'आप ड्यूटी पर नहीं हैं', offlineS:'', alertsOk:'अलर्ट चालू', alertsOff:'अलर्ट बंद — दबाकर चालू करें', away:'दूर', ring:'नई डिलीवरी', ringSub:'काउंटर पर तैयार', ringOk:'स्वीकार करें', pickup:'पिकअप', drop:'ड्रॉप', readyNow:'तैयार है', itemsW:'आइटम', cashW:'कैश', paidW:'ऑनलाइन पेड', stPick:'पिकअप', stGo:'रास्ते में', stDel:'डिलीवर', collect:'काउंटर से पिकअप', pickedBtn:'✔ पिकअप हो गया', dropTo:'ड्रॉप', soundOff:'🔇 ऑर्डर की घंटी चालू करने के लिए यहाँ एक बार दबाएँ', finding:'आपकी लोकेशन ढूँढ रहे हैं…', orderedBy:'ऑर्डर किया:', gmaps:'Google Maps में खोलें', noMap:'नक्शे के लिए इंटरनेट चाहिए', arrived:'आप पहुँच गए', straight:'सीधी दूरी', tArrive:'आगे पहुँचना है', tRound:'गोल चक्कर लें', tU:'यू-टर्न लें', tSL:'हल्का बाएँ', tL:'बाएँ मुड़ें', tSR:'हल्का दाएँ', tR:'दाएँ मुड़ें', tS:'सीधे चलें', km:'km', min:'मिनट', loggedOut:'आप किसी और फ़ोन पर लॉगिन हुए या मालिक ने हटा दिया। फिर से लॉगिन करें।', locked:'बहुत बार गलत। थोड़ी देर बाद कोशिश करें या रेस्टोरेंट से पूछें।', dutyFirst:'पहले ड्यूटी चालू करें', sure:'लॉगआउट करें?', closed:'⚠ रेस्टोरेंट का बिलिंग ऐप अभी बंद है' },
-  en: { sendOtp:'Send OTP', otpT:'Enter OTP', otpSent:'Sent to +91 ', verify:'Verify', resendIn:'Resend OTP in ', resend:'Resend OTP', change:'Change', usePin:'Login with PIN instead', useOtp:'Login with OTP instead', badPhone:'Enter your 10-digit mobile number', otpNeed:'Enter the 4-digit OTP', sending:'Sending OTP…', acct:'My account', verified:'Verified', joined:'Rider since', sToday:'Today', sWeek:'7 days', sMonth:'30 days', sAll:'All time', avgT:'Avg. time', kmM:'Km (30 days)', hist:'Delivery history', noHist:'No deliveries yet', delivered2:'Delivered', mins:'min', itemsN:'items', back:'Back', logoutAll:'Logout from this phone', yesterday:'Yesterday', todayW:'Today', loadErr:'Could not load. Pull to retry.',
+  en: { dDist:'Distance', dDet:'Delivery details', dOrdered:'Ordered', dOut:'Out for delivery', dDone:'Delivered', dDrop:'Dropped at', dCust:'Customer', dItems:'Items', dBill:'Bill', dOrderV:'Food & packaging', dFee:'Delivery fee', dTotal:'Order total', dPay:'Payment', dOnline:'Paid online', dCash:'Cash collected', dProof:'Proof of delivery', dCode:'Delivered with customer code', dRest:'Marked by restaurant', dFromDoor:'from door', dRate:'Customer rating', dNoRate:'Not rated yet', dNote:'Customer note', dTook:'Took', delivs:'deliveries', sendOtp:'Send OTP', otpT:'Enter OTP', otpSent:'Sent to +91 ', verify:'Verify', resendIn:'Resend OTP in ', resend:'Resend OTP', change:'Change', usePin:'Login with PIN instead', useOtp:'Login with OTP instead', badPhone:'Enter your 10-digit mobile number', otpNeed:'Enter the 4-digit OTP', sending:'Sending OTP…', acct:'My account', verified:'Verified', joined:'Rider since', sToday:'Today', sWeek:'7 days', sMonth:'30 days', sAll:'All time', avgT:'Avg. time', kmM:'Km (30 days)', hist:'Delivery history', noHist:'No deliveries yet', delivered2:'Delivered', mins:'min', itemsN:'items', back:'Back', logoutAll:'Logout from this phone', yesterday:'Yesterday', todayW:'Today', loadErr:'Could not load. Pull to retry.',
     login:'Login', mobile:'Your mobile number', pin:'PIN (4 digits — from the owner)', loginBtn:'Login', loginErr:'Wrong mobile number or PIN', fill:'Enter your 10-digit mobile number and 4-digit PIN',
     dutyOn:'Duty ON', dutyOff:'Duty OFF', dutyOnSub:'The restaurant can see your location', dutyOffSub:'Tap to start duty', gpsOk:'📍 Location on', gpsWait:'📍 Finding your location…', gpsBad:'⚠ Location is off — turn ON Location and Allow this app',
     today:'Orders delivered today', dutyOnB:'ON DUTY', dutyOffB:'OFF DUTY', withMe:'Orders with me', noJobs:'No orders right now', noJobsSub:'', token:'Token', since:'min ago',
@@ -389,10 +414,38 @@ const AC2 = { open:false, data:(() => { try { return JSON.parse(localStorage.get
 const dayLbl = ts => { const d = new Date(ts), n = new Date(), y = new Date(Date.now() - 864e5), same = (a, b) => a.toDateString() === b.toDateString();
   return same(d, n) ? t('todayW') : same(d, y) ? t('yesterday') : d.toLocaleDateString(LANG === 'hi' ? 'hi-IN' : 'en-IN', { weekday:'short', day:'numeric', month:'short' }); };
 const tm12 = ts => new Date(ts).toLocaleTimeString('en-IN', { hour:'numeric', minute:'2-digit' });
+
+/* one delivery, in full */
+function openDel(id){
+  const d = ((AC2.data && AC2.data.hist) || []).find(x => x.id === id); if (!d) return;
+  const items = Array.isArray(d.items) ? d.items : [], food = Math.max(0, (Number(d.amt) || 0) - (Number(d.fee) || 0));
+  const hm = ts => ts ? tm12(ts) : '';
+  const outTs = d.mins ? d.at - d.mins * 60000 : 0;
+  const stars = d.stars ? '★★★★★'.slice(0, d.stars) + '<span class="off">' + '★★★★★'.slice(d.stars) + '</span>' : '';
+  const el = document.createElement('div'); el.className = 'dsh'; el.id = 'dsh';
+  el.innerHTML = `<div class="ahd"><button class="aback" id="dBack" aria-label="${t('back')}">‹</button><b>${t('dDet')}</b></div>
+  <div class="abody">
+    <div class="dtop"><span class="dck">✓</span><b>${t('dDone')}</b><small>${esc(dayLbl(d.at))}, ${hm(d.at)}</small><span class="dids"><em>${t('token')} ${esc(d.kot || '—')}</em><em>#${esc(d.id)}</em></span></div>
+    <div class="dcard"><div class="tl">
+      ${d.placed ? `<div><i></i><span>${t('dOrdered')}</span><b>${hm(d.placed)}</b></div>` : ''}
+      ${outTs ? `<div><i></i><span>${t('dOut')}</span><b>${hm(outTs)}</b></div>` : ''}
+      <div class="on"><i></i><span>${t('dDone')}</span><b>${hm(d.at)}</b></div></div>
+      <div class="dkpi">${d.mins ? `<span>⏱<b>${d.mins} ${t('mins')}</b><small>${t('dTook')}</small></span>` : ''}${d.km ? `<span>🛣<b>${d.km} km</b><small>${t('dDist')}</small></span>` : ''}<span>${d.cash ? '💵' : '✅'}<b>${d.cash ? t('dCash') : t('dOnline')}</b><small>${t('dPay')}</small></span></div></div>
+    <div class="dcard"><h4>📍 ${t('dDrop')}</h4><p class="dbig">${esc(d.area || '—')}</p>${d.cust ? `<p class="dsm">👤 ${t('dCust')}: <b>${esc(d.cust)}</b></p>` : ''}${d.note ? `<p class="dnote">📝 ${esc(d.note)}</p>` : ''}</div>
+    ${items.length ? `<div class="dcard"><h4>🛍 ${t('dItems')} · ${d.n || items.length}</h4>${items.map(i => `<div class="dit"><b>${esc(i.q)}×</b><span>${esc(i.n)}${i.vl ? `<small>${esc(i.vl)}</small>` : ''}</span></div>`).join('')}</div>` : ''}
+    ${d.amt ? `<div class="dcard"><h4>🧾 ${t('dBill')}</h4><div class="dbl"><span>${t('dOrderV')}</span><b>₹${food.toLocaleString('en-IN')}</b></div>${d.fee ? `<div class="dbl"><span>${t('dFee')}</span><b>₹${Number(d.fee).toLocaleString('en-IN')}</b></div>` : ''}<div class="dbl tot"><span>${t('dTotal')}</span><b>₹${Number(d.amt).toLocaleString('en-IN')}</b></div><div class="dpay ${d.cash ? 'cash' : ''}">${d.cash ? '💵 ' + t('dCash') + ' · ₹' + Number(d.amt).toLocaleString('en-IN') : '✅ ' + t('dOnline') + ' — ' + (LANG === 'hi' ? 'कैश नहीं लेना था' : 'no cash to collect')}</div></div>` : ''}
+    <div class="dcard"><h4>🔐 ${t('dProof')}</h4><p class="dsm">${/code/.test(d.check || '') ? '✓ ' + t('dCode') + (/m from door/.test(d.check) ? ' · ' + esc(d.check.replace(/^code · /, '').replace('from door', t('dFromDoor'))) : '') : t('dRest')}</p></div>
+    <div class="dcard"><h4>⭐ ${t('dRate')}</h4>${d.stars ? `<p class="dstar">${stars}</p>${d.tags ? `<p class="dsm">${esc(d.tags)}</p>` : ''}` : `<p class="dsm">${t('dNoRate')}</p>`}</div>
+  </div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('show'));
+  try { history.pushState({ acct:1, del:1 }, ''); } catch (e) {}
+  $('#dBack').onclick = () => history.back();
+}
+function closeDel(){ const el = $('#dsh'); if (!el) return false; el.classList.remove('show'); setTimeout(() => el.remove(), 250); return true; }
 function openAcct(){ $('#sheet').classList.remove('show'); if (!ME) return; AC2.open = true; $('#acct').classList.add('show'); document.body.style.overflow = 'hidden';
   try { history.pushState({ acct:1 }, ''); } catch (e) {} drawAcct(); loadAcct(); }
-function closeAcct(fromPop){ if (!AC2.open) return; AC2.open = false; $('#acct').classList.remove('show'); document.body.style.overflow = ''; if (!fromPop) { try { if (history.state && history.state.acct) history.back(); } catch (e) {} } }
-window.addEventListener('popstate', () => { if (AC2.open) closeAcct(true); });
+function closeAcct(fromPop){ closeDel(); if (!AC2.open) return; AC2.open = false; $('#acct').classList.remove('show'); document.body.style.overflow = ''; if (!fromPop) { try { if (history.state && history.state.acct) history.back(); } catch (e) {} } }
+window.addEventListener('popstate', () => { if (closeDel()) return; if (AC2.open) closeAcct(true); });
 async function loadAcct(){
   try { const r = await post({ a:'rme', rid:ME.rid, t:ME.t });
     if (r.ok) { AC2.data = r; AC2.err = false; try { localStorage.setItem('rAcct', JSON.stringify(r)); } catch (e) {} if (r.me && r.me.name) { ME.name = r.me.name; ME.verified = r.me.verified; localStorage.setItem('rMe', JSON.stringify(ME)); } }
@@ -406,8 +459,11 @@ function drawAcct(){
   let hist = '';
   if (!H) hist = '<div class="hrow sk2"></div><div class="hrow sk2"></div><div class="hrow sk2"></div>';
   else if (!H.length) hist = `<div class="hemp"><span>🛵</span><b>${t('noHist')}</b></div>`;
-  else { let last = ''; H.forEach(d => { const lb = dayLbl(d.at); if (lb !== last) { hist += `<div class="hday">${esc(lb)}</div>`; last = lb; }
-    hist += `<div class="hrow"><i>✓</i><span><b>${t('token')} ${esc(d.kot || '—')}${d.area ? ' · ' + esc(d.area) : ''}</b><small>${d.items ? d.items + ' ' + t('itemsN') + ' · ' : ''}${d.km ? d.km + ' km · ' : ''}#${esc(d.id)}</small></span><em>${tm12(d.at)}<small>${d.mins ? '⏱ ' + d.mins + ' ' + t('mins') : ''}</small></em></div>`; }); }
+  else { const days = {}; H.forEach(d => { const lb = dayLbl(d.at); (days[lb] = days[lb] || []).push(d); });
+    Object.keys(days).forEach(lb => { const L = days[lb], sum = L.reduce((a, d) => a + (Number(d.amt) || 0), 0);
+      hist += `<div class="hday"><span>${esc(lb)}</span><span>${L.length} ${L.length === 1 && LANG === 'en' ? 'delivery' : t('delivs')}${sum ? ' · ₹' + sum.toLocaleString('en-IN') : ''}</span></div>`;
+      L.forEach(d => { const n = typeof d.items === 'number' ? d.items : (d.n || 0);
+        hist += `<button class="hrow" data-h="${esc(d.id)}"><i>✓</i><span><b>${t('token')} ${esc(d.kot || '—')}${d.area ? ' · ' + esc(d.area) : ''}</b><small>${tm12(d.at)}${n ? ' · ' + n + ' ' + t('itemsN') : ''}${d.km ? ' · ' + d.km + ' km' : ''}${d.mins ? ' · ⏱ ' + d.mins + ' ' + t('mins') : ''}</small></span><em>${d.amt ? '₹' + Number(d.amt).toLocaleString('en-IN') : ''}<small>${d.stars ? '★ ' + d.stars : d.cash ? '💵' : ''}</small></em><u>›</u></button>`; }); }); }
   const since = D && D.me.joined ? new Date(D.me.joined).toLocaleDateString('en-IN', { month:'short', year:'numeric' }) : '';
   $('#acct').innerHTML = `<div class="ahd"><button class="aback" id="aBack" aria-label="${t('back')}">‹</button><b>${t('acct')}</b></div>
   <div class="abody">
@@ -419,6 +475,7 @@ function drawAcct(){
     <h3 class="ahh">📋 ${t('hist')}</h3><div class="hist">${hist}</div>
     <div class="aact"><a class="mrow" href="tel:${esc((ME.shop && ME.shop.phone) || '7678490341')}">📞 ${t('callShop')}</a><button class="mrow" id="aLang">🌐 ${LANG === 'hi' ? 'English' : 'हिंदी'}</button><button class="mrow red" id="aOut">⎋ ${t('logoutAll')}</button></div>
   </div>`;
+  document.querySelectorAll('[data-h]').forEach(b => b.onclick = () => openDel(b.dataset.h));
   $('#aBack').onclick = () => closeAcct(); $('#aOut').onclick = logout; const re = $('#aRe'); if (re) re.onclick = loadAcct;
   $('#aLang').onclick = () => { LANG = LANG === 'hi' ? 'en' : 'hi'; localStorage.setItem('rLang2', LANG); applyT(); render(); drawAcct(); };
 }
@@ -707,7 +764,9 @@ function demoApi(b){
     if (b.a === 'rotp_start') return ok({ ok:true, otp:true, wait:30 });
     if (b.a === 'rotp_verify') return ok(b.code === '1234' ? { ok:true, rid:'rdemo', t:'demo', name:'Ramesh', phone:b.phone, verified:true, shop:{ phone:'7678490341' } } : { ok:false, error:'code', msg:'Wrong OTP. Please check and try again.' });
     if (b.a === 'rlogout') return ok({ ok:true });
-    if (b.a === 'rme') { const n = Date.now(), H = [[0, 18, 1.4, 31, 'Sector 5, Chiranjeev Vihar', 4], [1.2, 22, 2.1, 27, 'Kavi Nagar, Ghaziabad', 3], [3, 15, 0.9, 22, 'Shastri Nagar, Ghaziabad', 2], [26, 25, 3.2, 41, 'Raj Nagar, Ghaziabad', 5], [29, 19, 1.8, 36, 'Lohia Nagar, Ghaziabad', 2], [50, 21, 2.4, 12, 'Nehru Nagar, Ghaziabad', 6]].map(x => ({ at:n - x[0] * 36e5, mins:x[1], km:x[2], kot:String(x[3]), area:x[4], items:x[5], id:'SO2912' + x[3] })); return ok({ ok:true, me:{ name:'Ramesh', phone:(ME && ME.phone) || '9811100001', verified:true, joined:n - 40 * 864e5 }, stats:{ today:D.today, week:23, month:96, all:212, kmMonth:148.6, minsAvg:19 }, hist:H }); }
+    if (b.a === 'rme') { const n = Date.now(), H = [[0, 18, 1.4, 31, 'Sector 5, Chiranjeev Vihar', 4], [1.2, 22, 2.1, 27, 'Kavi Nagar, Ghaziabad', 3], [3, 15, 0.9, 22, 'Shastri Nagar, Ghaziabad', 2], [26, 25, 3.2, 41, 'Raj Nagar, Ghaziabad', 5], [29, 19, 1.8, 36, 'Lohia Nagar, Ghaziabad', 2], [50, 21, 2.4, 12, 'Nehru Nagar, Ghaziabad', 6]].map(x => ({ at:n - x[0] * 36e5, mins:x[1], km:x[2], kot:String(x[3]), area:x[4], items:x[5], id:'SO2912' + x[3] })); const IT = [[{n:'Paneer Kurkure Momos',vl:'Full',q:1},{n:'Handi Paneer',vl:'Half',q:1},{n:'Butter Naan',vl:'',q:2}],[{n:'Malai Chaap',vl:'Full',q:1},{n:'Lacha Paratha',vl:'',q:2}],[{n:'Veg Hakka Noodles',vl:'Full',q:1},{n:'Manchurian Dry',vl:'Half',q:1}]]; const CU = ['Rahul S.','Priya M.','Amit K.','Neha G.','Vikas T.','Pooja R.'];
+      H.forEach((h, i) => Object.assign(h, { items:IT[i % 3], n:IT[i % 3].reduce((a, x) => a + x.q, 0), amt:[418, 340, 265, 590, 210, 735][i], fee:[20, 20, 0, 30, 20, 30][i], cash:i === 4, cust:CU[i], placed:h.at - (h.mins + 22) * 60000, stars:[5, 4, 0, 5, 3, 5][i], tags:['Hot & fresh, On time', 'Good packing', '', 'Polite rider', '', 'Hot & fresh'][i], check:i === 4 ? 'restaurant' : 'code · ' + (30 + i * 9) + ' m from door', note:i ? '' : 'Please call before coming' }));
+      return ok({ ok:true, me:{ name:'Ramesh', phone:(ME && ME.phone) || '9811100001', verified:true, joined:n - 40 * 864e5 }, stats:{ today:D.today, week:23, month:96, all:212, kmMonth:148.6, minsAvg:19 }, hist:H }); }
     if (b.a === 'rlogin') return ok(b.pin === '2580' ? { ok:true, rid:'rdemo', t:'demo', name:'Ramesh', shop:{ phone:'7678490341' } } : { ok:false, error:'login' });
     if (b.a === 'rsync') return ok({ ok:true, jobs:D.jobs, today:D.today, live:true });
     if (b.a === 'rdone') { if (b.code !== '4821') return ok({ ok:false, error:'code' }); D.jobs = D.jobs.filter(j => j.id !== b.id); D.today++; return ok({ ok:true }); }
