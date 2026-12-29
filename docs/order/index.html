@@ -624,6 +624,8 @@ body{padding-bottom:calc(var(--tabh) + 12px + env(safe-area-inset-bottom))}
 .add:active,.mode button:active,.crave button:active,.sc:active{transform:scale(.96)}
 img{background-color:#EEE9DF}
 .crave img{border-radius:24px!important}
+.bspin{display:inline-block;width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:6px}
+.cta:disabled{opacity:.7}
 </style>
 </head>
 <body>
@@ -970,13 +972,13 @@ function statusUI(){ modeUI(); if ($('fFssai')) $('fFssai').innerHTML = cfg.fssa
   $('hrs').textContent = ampm(cfg.open).replace(':00', '') + ' – ' + ampm(cfg.close);
   let notice = '';
   if (DEMO){ tx.textContent = 'Open now'; }
-  else if (!API){ st.classList.add('closed'); tx.textContent = 'Opening soon'; notice = `<div class="notice info"><span>📲</span><span><b>Online ordering is opening soon.</b>Browse the menu — until then, order on WhatsApp or call <a href="tel:+91${REST.phone}">${REST.phone}</a>.</span></div>`; }
+  else if (!API){ st.classList.add('closed'); tx.textContent = 'Opening soon'; notice = `<div class="notice info"><span>📲</span><span><b>Online ordering is opening soon.</b>Browse the menu — until then, please call <a href="tel:+91${REST.phone}">${REST.phone}</a>.</span></div>`; }
   else if (!loaded){ tx.textContent = 'Checking…'; }
   else if (netErr){ st.classList.add('closed'); tx.textContent = 'Offline'; notice = '<div class="notice warn"><span>📶</span><span><b>No internet connection.</b>Check your connection — the menu below may be old.</span></div>'; }
   else if (paused){ st.classList.add('busy'); tx.textContent = 'Very busy'; notice = `<div class="notice warn"><span>🔥</span><span><b>Our kitchen is full right now.</b>App orders are paused for a little while — please check back soon or call <a href="tel:+91${REST.phone}">${REST.phone}</a>.</span></div>`; }
   else if (!isOpen){ st.classList.add('closed'); const inH = withinHours(); const offT = offDay(cfg.off, ymdIST(Date.now())); tx.textContent = offT ? 'Closed today · opens ' + nextOpenTxt() : inH ? 'Not taking orders' : 'Closed · opens ' + ampm(cfg.open).replace(':00', '');
     notice = `<div class="notice warn"><span>🕰</span><span><b>${offT ? 'Today is our day off. We open ' + nextOpenTxt() + '.' : inH ? 'We are not taking app orders right now.' : 'We are closed right now.'}</b>${inH ? 'Please call us on <a href="tel:+91' + REST.phone + '">' + REST.phone + '</a>.' : 'App orders open daily ' + ampm(cfg.open) + ' – ' + ampm(cfg.close) + '. Browse the menu meanwhile.'}</span></div>`; }
-  else if (!canOrder()){ st.classList.add('closed'); tx.textContent = 'Online payment coming soon'; notice = `<div class="notice info"><span>💳</span><span><b>Online payment is being set up.</b>Browse the menu — until then, order on WhatsApp or call <a href="tel:+91${REST.phone}">${REST.phone}</a>.</span></div>`; }
+  else if (!canOrder()){ st.classList.add('closed'); tx.textContent = 'Online payment coming soon'; notice = `<div class="notice info"><span>💳</span><span><b>Online payment is being set up.</b>Browse the menu — until then, please call <a href="tel:+91${REST.phone}">${REST.phone}</a>.</span></div>`; }
   else tx.textContent = 'Open now';
   if (cfg.notice && !notice) notice = `<div class="notice info"><span>✨</span><span>${esc(cfg.notice)}</span></div>`;
   else if (cfg.notice) notice += `<div class="notice info"><span>✨</span><span>${esc(cfg.notice)}</span></div>`;
@@ -1120,12 +1122,12 @@ function renderCO(){ try{ if (NAV.stack.includes('coSheet')) navSave(); }catch(e
       ${etaCard()}
       <div class="card"><h5>Bill summary</h5>${billRows()}
       ${mode === 'rider' ? '<div class="tiny" style="margin-top:8px">You book and pay your own rider (Rapido / Uber / Ola / Porter parcel) — usually cheaper than delivery-app fees.</div>' : ''}</div>
-      ${!canOrder() ? `<div class="errbox">${!API && !DEMO ? 'Online ordering is opening soon. You can send this order on WhatsApp instead.' : paused ? 'Our kitchen is full — app orders are paused for a little while.' : 'We are not taking app orders right now.'}</div>` : ''}
+      ${!canOrder() && loaded && !netErr ? `<div class="errbox">${paused ? 'Our kitchen is full — app orders are paused for a little while. Your cart is saved.' : !isOpen && !withinHours() ? 'We are closed right now — app orders open ' + ampm(cfg.open) + '. Your cart is saved.' : 'We can\'t take app orders this minute. Your cart is saved — please try again shortly.'}</div>` : ''}
       ${outs.length ? '<div class="errbox">Some items are sold out today. Please remove them to continue.</div>' : ''}
       ${min && s < min ? `<div class="errbox">Minimum order is ${rs(min)}. Add ${rs(min - s)} more.</div>` : ''}
       ${grand() > (Number(cfg.maxOrder) || 3000) ? `<div class="errbox">For orders above ${rs(Number(cfg.maxOrder) || 3000)} please call us on ${cfg.phone || REST.phone} — we'll prepare it specially.</div>` : ''}
       ${dMinBad() ? `<div class="errbox">Minimum order for home delivery is ${rs(DLV().minOrder)}. Add ${rs(DLV().minOrder - s)} more, or choose Takeaway.</div>` : ''}
-      </div><div class="foot">${canOrder() ? `<button class="cta em" id="toDetails" ${outs.length || (min && s < min) || dMinBad() || grand() > (Number(cfg.maxOrder) || 3000) ? 'disabled' : ''}><span>Continue</span><span class="amt2">${rs(grand())}</span></button>` : `<a class="cta" href="${waLink()}" target="_blank" rel="noopener">Send order on WhatsApp</a>`}</div>`;
+      </div><div class="foot">${canOrder() ? `<button class="cta em" id="toDetails" ${outs.length || (min && s < min) || dMinBad() || grand() > (Number(cfg.maxOrder) || 3000) ? 'disabled' : ''}><span>Continue</span><span class="amt2">${rs(grand())}</span></button>` : `<button class="cta em" disabled>${!loaded ? '<span class="bspin"></span> Checking if we\'re open…' : netErr ? 'No internet — reconnect to order' : 'Not taking orders right now'}</button>`}</div>`;   /* owner (29 Dec): never offer WhatsApp ordering */
     return;
   }
   if (step === 2){
@@ -1230,8 +1232,6 @@ function drawQR(link){ const el = $('qr'); if (!el) return; const sv = $('saveQr
   if (window.SO_PAY_QR){ el.innerHTML = `<img src="${esc(window.SO_PAY_QR)}" alt="Secret Ovens UPI QR" style="width:100%;height:100%;object-fit:contain">`; if (sv) sv.href = window.SO_PAY_QR; return; }
   const go = () => { try{ const qr = qrcode(0, 'M'); qr.addData(link); qr.make(); el.innerHTML = qr.createSvgTag({cellSize:6, margin:0, scalable:true}); if (sv) sv.href = qr.createDataURL(10, 4); }catch(e){ el.innerHTML = '<span class="tiny">QR not available — use the UPI ID below</span>'; } };
   if (window.qrcode) go(); else { let n = 0; const t = setInterval(() => { if (window.qrcode || ++n > 30){ clearInterval(t); go(); } }, 200); } }
-function waLink(){ const L = lines(), s = subT(); const msg = `*Order for Secret Ovens*\n${mode === 'rider' ? 'My rider will pick up' : 'I will pick up'}\n\n` + L.map(l => `• ${l.q} × ${l.it.n}${l.vl ? ' (' + vlNice(l.vl) + ')' : ''} = ${rs(l.amt)}${l.note ? ' [' + l.note + ']' : ''}`).join('\n') + `\n\n*Total: ${rs(s)}*` + (cust.n ? `\nName: ${cust.n}` : '');
-  return 'https://wa.me/91' + REST.phone + '?text=' + encodeURIComponent(msg); }
 function keep(){ if ($('saveA')) cust.saveA = $('saveA').checked; if ($('coffers')) cust.offers = $('coffers').checked; if ($('cn')) cust.n = $('cn').value.trim(); if ($('cp')) cust.p = $('cp').value.replace(/\D/g, ''); if ($('cnote')) cust.note = $('cnote').value.trim();
   if ($('rn')){ addr.forName = $('rn').value.trim(); addr.forPhone = $('rp').value.replace(/\D/g, ''); }
   if ($('ah')){ addr.house = $('ah').value.trim(); addr.area = $('aa').value.trim(); addr.landmark = $('al').value.trim(); if ($('acity')) addr.city = $('acity').value.trim(); if ($('apin')) addr.pin = $('apin').value.replace(/\D/g, '').slice(0, 6); store.set('so_addr', addr); } }
