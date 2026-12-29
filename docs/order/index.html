@@ -527,6 +527,20 @@ section.cat{padding-top:18px}
 .wc{display:flex;justify-content:center;gap:5px;padding:12px 10px 14px;flex-wrap:nowrap}
 .wc span{white-space:nowrap;font-size:11.5px;font-weight:700;padding:6px 9px;border-radius:99px;background:var(--card2);color:var(--ink)}
 @keyframes tin{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+.cfm{position:fixed;inset:0;z-index:90;background:rgba(10,20,15,0);display:flex;align-items:flex-end;justify-content:center;transition:background .2s}
+.cfm.on{background:rgba(10,20,15,.5)}
+.cfm-b{width:100%;max-width:480px;background:#fff;border-radius:26px 26px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));text-align:center;transform:translateY(100%);transition:transform .22s ease-out}
+.cfm.on .cfm-b{transform:none}
+.cfm-g{width:40px;height:5px;border-radius:9px;background:#E2DDD3;margin:0 auto 14px}
+.cfm-i{width:58px;height:58px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:#EAF6EE}.cfm-i.d{background:#FDECEA}
+.cfm-b h3{margin:0 0 6px;font-family:var(--serif);font-size:22px;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:-.2px;display:block}.cfm-b h3::before,.cfm-b h3::after{display:none}.cfm-b p{margin:0 auto;max-width:320px;font-size:14px;color:var(--mute);line-height:1.45}
+.cfm-a{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.cfm-a button{min-height:50px;border-radius:14px;font-family:inherit;font-weight:800;font-size:15px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+.cfm-a .cfm-ok{border:0;color:#fff;background:linear-gradient(180deg,#1C8D55,#137343)}.cfm-a .cfm-ok.d{background:linear-gradient(180deg,#D2463A,#B8342A)}
+.dz{border:1px solid #F3C6BE!important;background:#FFF9F8}
+.dzc{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:700;margin-bottom:12px}.dzc input{width:18px;height:18px;accent-color:#C2372B}
+.dzb{width:100%;min-height:48px;border-radius:14px;border:1.5px solid #C2372B;background:#fff;color:#C2372B;font-family:inherit;font-weight:800;font-size:15px}
+.dzb:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -1119,7 +1133,7 @@ window.addEventListener('popstate', () => {
   const top = NAV.stack[NAV.stack.length - 1]; if (!top) return;
   if (top === 'hiDetail'){ NAV.stack.pop(); NAV.det = ''; navSave(); drawHist(); return; }
   if (top === 'lgSheet' && !ME){ try{ history.pushState({so:'lgSheet'}, ''); }catch(e){} if (LG.step === 'otp'){ LG.step = 'phone'; drawLogin(); } return; }
-  if (top === 'acSheet' && AC.view !== 'main'){ AC.err = ''; AC.view = AC.view === 'addr' ? 'addrs' : 'main'; drawAcct(); try{ history.pushState({so:'acSheet'}, ''); }catch(e){} return; }
+  if (top === 'acSheet' && AC.view !== 'main'){ AC.err = ''; AC.view = AC.view === 'addr' ? 'addrs' : AC.view === 'danger' ? 'edit' : 'main'; drawAcct(); try{ history.pushState({so:'acSheet'}, ''); }catch(e){} return; }
   if (top === 'coSheet' && step > 1 && !placing){ keep(); coErr = ''; step--; renderCO(); $('coPanel').scrollTop = 0; try{ history.pushState({so:'coSheet'}, ''); }catch(e){} return; }
   if (top === 'coSheet' && placing){ try{ history.pushState({so:'coSheet'}, ''); }catch(e){} toast('Please wait — your payment is being processed'); return; }
   NAV.popping = true; closeSheet(top);
@@ -1346,12 +1360,18 @@ function drawAcct(){
       <button class="ac-r" id="acPol"><i>📄</i><span><b>Policies</b><small>Terms · privacy · refunds · delivery</small></span></button>
     </div>
     <div class="ac-l"><button class="ac-r red" id="acOut"><i>🚪</i><span><b>Log out</b></span></button></div>
-    <p class="tiny" style="text-align:center;margin-top:14px"><button class="linkb" id="acDel" style="color:var(--mute);font-weight:600">Delete my account</button></p></div>`;
+    </div>`;
   else if (AC.view === 'edit') h = head('Edit profile') + `<div class="pb"><div class="card">
     <label class="f" for="acName" style="margin-top:0">Name</label><input class="in" id="acName" maxlength="40" value="${esc(u.name)}">
     <label class="f">Mobile number</label><input class="in" value="+91 ${esc(u.phone)}" disabled><p class="tiny" style="margin:4px 0 0">To use another number, log out and log in with it.</p>
     <label class="f" for="acMail">Email <span class="tiny">(optional)</span></label><input class="in" id="acMail" type="email" maxlength="80" value="${esc(u.email)}"></div>
-    <div class="lg-err">${esc(AC.err)}</div><button class="cta" id="acSaveP" style="width:100%" ${AC.busy ? 'disabled' : ''}>${AC.busy ? 'Saving…' : 'Save'}</button></div>`;
+    <div class="lg-err">${esc(AC.err)}</div><button class="cta" id="acSaveP" style="width:100%" ${AC.busy ? 'disabled' : ''}>${AC.busy ? 'Saving…' : 'Save'}</button>
+    <div class="ac-l" style="margin-top:22px"><button class="ac-r" data-acgo="danger"><i>⚙️</i><span><b>Account settings</b><small>Privacy and account deletion</small></span></button></div></div>`;
+  else if (AC.view === 'danger') h = head('Account settings') + `<div class="pb">
+    <div class="card"><h5 style="margin:0 0 6px">🔒 Your data</h5><p class="tiny" style="margin:0">We keep only your name, mobile, email and saved addresses to take your orders. We never sell or share them. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p></div>
+    <div class="card dz"><h5 style="margin:0 0 6px">Delete account</h5><p class="tiny" style="margin:0 0 10px">This removes your name, email, saved addresses and logins for good. Rewards progress is lost. Past bills are kept, as the law requires.</p>
+      <label class="dzc"><input type="checkbox" id="dzOk"> <span>I understand this cannot be undone</span></label>
+      <button class="dzb" id="acDel" disabled>Delete my account</button></div></div>`;
   else if (AC.view === 'addrs') h = head('Saved addresses', 'Pick one at checkout in one tap') + `<div class="pb">
     ${A.map(a => `<div class="adr"><i>${LBL_IC[a.lbl] || '📍'}</i><div><b>${esc(a.lbl)}</b><small>${esc([a.house, a.area, a.landmark ? 'near ' + a.landmark : ''].filter(Boolean).join(', '))}</small>${a.lat ? '<small>📌 Location saved</small>' : ''}<div class="act"><button data-aedit="${esc(a.id)}">Edit</button><button class="del" data-adel="${esc(a.id)}">Delete</button></div></div></div>`).join('') || '<p class="empty">No saved addresses yet.</p>'}
     ${A.length < 6 ? '<button class="cta" id="acAddA" style="width:100%;margin-top:14px">+ Add new address</button>' : '<p class="tiny">You can save up to 6 addresses.</p>'}</div>`;
@@ -1382,7 +1402,8 @@ async function acSaveAddr(){
 }
 function acHandle(b, d){
   const keepA = () => { if (AC.view === 'addr' && $('aeH')) Object.assign(AC.edit, {house:$('aeH').value, area:$('aeA').value, landmark:$('aeL').value}); };
-  if (b.id === 'acBack'){ AC.err = ''; AC.view = AC.view === 'addr' ? 'addrs' : 'main'; drawAcct(); return true; }
+  if (b.id === 'acBack'){ AC.err = ''; AC.view = AC.view === 'addr' ? 'addrs' : AC.view === 'danger' ? 'edit' : 'main'; drawAcct(); return true; }
+  if (d.acgo === 'danger'){ AC.err = ''; AC.view = 'danger'; drawAcct(); return true; }
   if (b.id === 'acEdit'){ AC.view = 'edit'; drawAcct(); return true; }
   if (b.id === 'acOrders'){ closeSheet('acSheet'); openHist(); return true; }
   if (b.id === 'acAddrs'){ AC.view = 'addrs'; drawAcct(); return true; }
@@ -1390,7 +1411,7 @@ function acHandle(b, d){
   if (b.id === 'acPol'){ AC.view = 'pol'; drawAcct(); return true; }
   if (b.id === 'acAddA'){ AC.edit = {lbl:(ME.user.addrs || []).some(x => x.lbl === 'Home') ? ((ME.user.addrs || []).some(x => x.lbl === 'Work') ? 'Other' : 'Work') : 'Home'}; AC.view = 'addr'; AC.err = ''; drawAcct(); return true; }
   if (d.aedit){ AC.edit = Object.assign({}, (ME.user.addrs || []).find(x => x.id === d.aedit)); AC.view = 'addr'; AC.err = ''; drawAcct(); return true; }
-  if (d.adel){ const a = (ME.user.addrs || []).find(x => x.id === d.adel); if (a && confirm('Delete your ' + a.lbl + ' address?')) meSave({addrs:(ME.user.addrs || []).filter(x => x.id !== d.adel)}).then(() => { drawAcct(); toast('Address deleted'); }).catch(e => toast(e.message)); return true; }
+  if (d.adel){ const a = (ME.user.addrs || []).find(x => x.id === d.adel); if (a) askConfirm({ icon:'📍', title:'Delete ' + a.lbl + ' address?', msg:esc([a.house, a.area].filter(Boolean).join(', ')), ok:'Delete', danger:true }).then(y => y && meSave({addrs:(ME.user.addrs || []).filter(x => x.id !== d.adel)}).then(() => { drawAcct(); toast('Address deleted'); })).catch(e => toast(e.message)); return true; }
   if (d.albl){ keepA(); AC.edit.lbl = d.albl; drawAcct(); return true; }
   if (b.id === 'aeGps'){ keepA(); if (!navigator.geolocation){ toast('Location is not available on this phone'); return true; } b.textContent = '📍 Finding you…';
     navigator.geolocation.getCurrentPosition(p => { AC.edit.lat = +p.coords.latitude.toFixed(6); AC.edit.lng = +p.coords.longitude.toFixed(6); drawAcct(); toast('📌 Location added'); }, () => { toast('Please allow location, or just type the address'); drawAcct(); }, {enableHighAccuracy:true, timeout:15000}); return true; }
@@ -1399,9 +1420,9 @@ function acHandle(b, d){
     if (!/^[\p{L} .'-]{2,40}$/u.test(n)){ AC.err = 'Please enter your name (letters only)'; drawAcct(); return true; }
     if (m && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(m)){ AC.err = 'Please enter a valid email, or leave it empty'; drawAcct(); return true; }
     AC.busy = true; AC.err = ''; drawAcct(); meSave({name:n, email:m}).then(() => { AC.busy = false; AC.view = 'main'; drawAcct(); toast('✔ Profile saved'); }).catch(e => { AC.busy = false; AC.err = e.message; drawAcct(); }); return true; }
-  if (b.id === 'acOut'){ if (!confirm('Log out of Secret Ovens on this phone?')) return true; const t = ME.tok; ME = null; saveMe(); if (!DEMO && API) postJSON(API, {a:'logout', tok:t}).catch(() => {}); closeSheet('acSheet'); toast('Logged out'); openLogin(); return true; }
-  if (b.id === 'acDel'){ if (!confirm('Delete your account? Your name, email, saved addresses and logins will be removed. Past bills are kept as the law requires.')) return true; if (!confirm('Are you sure? This cannot be undone.')) return true;
-    (DEMO ? Promise.resolve({ok:true}) : postJSON(API, {a:'me_delete', tok:ME.tok})).then(r => { if (!r.ok) throw new Error('Could not delete. Try again.'); ME = null; saveMe(); store.del('so_hist'); store.del('so_cust'); cust = {}; closeSheet('acSheet'); toast('Your account has been deleted'); openLogin(); }).catch(e => toast(e.message)); return true; }
+  if (b.id === 'acOut'){ askConfirm({ icon:'👋', title:'Log out?', msg:'You will need an OTP to log in again on this phone.', ok:'Log out', no:'Stay logged in', danger:true }).then(y => { if (!y || !ME) return; const t = ME.tok; ME = null; saveMe(); if (!DEMO && API) postJSON(API, {a:'logout', tok:t}).catch(() => {}); closeSheet('acSheet'); toast('Logged out'); openLogin(); }); return true; }
+  if (b.id === 'acDel'){ askConfirm({ icon:'⚠️', title:'Delete your account?', msg:'Your name, email, saved addresses, logins and rewards will be removed for good.', ok:'Delete for ever', no:'Keep my account', danger:true }).then(y => { if (!y) return;
+    (DEMO ? Promise.resolve({ok:true}) : postJSON(API, {a:'me_delete', tok:ME.tok})).then(r => { if (!r.ok) throw new Error('Could not delete. Try again.'); ME = null; saveMe(); store.del('so_hist'); store.del('so_cust'); cust = {}; closeSheet('acSheet'); toast('Your account has been deleted'); openLogin(); }).catch(e => toast(e.message)); }); return true; }
   return false;
 }
 
@@ -1580,9 +1601,27 @@ async function poll(){
   trackT = setTimeout(poll, document.hidden ? 30000 : (last && last.st === 'unpaid' ? 4000 : last && (last.st === 'new' || last.st === 'out') ? 8000 : 15000));
 }
 function cookPct(){ const n = Number(cfg.cookRefund); return cfg.cookRefund == null || cfg.cookRefund === '' || !isFinite(n) ? 50 : Math.min(100, Math.max(0, Math.round(n))); }
+
+/* in-app confirm sheet (replaces the phone's plain popup): askConfirm({icon,title,msg,ok,no,danger}) → Promise<boolean> */
+function askConfirm(o){ return new Promise(res => {
+  const old = document.getElementById('cfm'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'cfm'; el.className = 'cfm'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = `<div class="cfm-b"><div class="cfm-g"></div>${o.icon ? `<div class="cfm-i ${o.danger ? 'd' : ''}">${o.icon}</div>` : ''}<h3>${esc(o.title)}</h3>${o.msg ? `<p>${o.msg}</p>` : ''}
+    <div class="cfm-a"><button class="cfm-no">${esc(o.no || 'Cancel')}</button><button class="cfm-ok ${o.danger ? 'd' : ''}">${esc(o.ok || 'Yes')}</button></div></div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+  const done = v => { el.classList.remove('on'); setTimeout(() => el.remove(), 200); document.removeEventListener('keydown', key); res(v); };
+  const key = e => { if (e.key === 'Escape') done(false); };
+  document.addEventListener('keydown', key);
+  el.onclick = e => { if (e.target === el) done(false); };
+  el.querySelector('.cfm-no').onclick = () => done(false); el.querySelector('.cfm-ok').onclick = () => done(true);
+  setTimeout(() => el.querySelector('.cfm-no').focus(), 60);
+}); }
 async function custCancel(btn){
   const cooking = btn.dataset.pct != null, pct = cooking ? Number(btn.dataset.pct) : 100, amt = Math.round(active.total * pct) / 100;
-  if (!active || !confirm(cooking ? ('Your food is already cooking.\n\nCancel now and get ₹' + amt + ' back (' + pct + '% of ₹' + Math.round(active.total) + ')' + (pct ? ' to the same UPI / card.' : '.') + '\n\nCancel the order?') : 'Cancel this order?' + (active.pay === 'cash' ? '' : ' Your ₹' + Math.round(active.total) + ' will be returned to the same UPI.'))) return;
+  if (!active) return;
+  const okC = await askConfirm(cooking ? { icon:'🍳', title:'Your food is already cooking', msg:'Cancel now and get <b>₹' + amt + '</b> back (' + pct + '% of ₹' + Math.round(active.total) + ')' + (pct ? ' to the same UPI / card.' : '.'), ok:'Cancel order', no:'Keep order', danger:true }
+    : { icon:'🧾', title:'Cancel this order?', msg:active.pay === 'cash' ? '' : 'Your <b>₹' + Math.round(active.total) + '</b> will be returned to the same UPI / card.', ok:'Cancel order', no:'Keep order', danger:true });
+  if (!okC) return;
   btn.disabled = true; btn.textContent = 'Cancelling…';
   try{
     const r = DEMO ? {ok:true, refund:pct > 0, amt} : await postJSON(API, Object.assign({a:'cancel', id:active.id, t:active.t}, cooking ? {pct} : {}));
@@ -1684,7 +1723,7 @@ function demoState(){ if (last && last.st === 'cancelled') return last; if (!dem
 /* ================= events ================= */
 function setMode(m){ mode = m === 'delivery' && dlvOn() ? 'delivery' : m === 'rider' ? 'rider' : 'self'; modeUI(); store.set('so_mode', mode); document.querySelectorAll('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode)); refresh(); }
 document.addEventListener('input', e => { if (['ah', 'aa', 'al'].includes(e.target.id) && addr.sid){ addr.sid = ''; } if (e.target.id === 'lgPh' || e.target.id === 'lgOtp'){ e.target.value = e.target.value.replace(/\D/g, ''); if (e.target.id === 'lgOtp' && e.target.value.length === LG.len && !LG.busy && !LG.sending) lgVerify(e.target.value); return; } if (e.target.id === 'lq'){ lsearch(e.target.value); return; } if (e.target.id === 'q'){ q = e.target.value; renderMenu(); } const ER = {cn:'en', cp:'ep', ah:'eah', aa:'eaa', rn:'ern', rp:'erp'}[e.target.id]; if (ER && $(ER)) $(ER).textContent = ''; if (e.target.id === 'cp') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
-document.addEventListener('change', e => { if (e.target.id === 'wday'){ keep(); const S = slots().filter(x => x.day === e.target.value); if (S.length) whenAt = S[0].t; renderCO(); return; } if (e.target.id === 'wtime'){ whenAt = Number(e.target.value) || whenAt; keep(); renderCO(); return; } if (e.target.name === 'pay'){ payM = e.target.value; coErr = ''; paidOk = false; renderCO(); return; }
+document.addEventListener('change', e => { if (e.target.id === 'dzOk'){ const x = $('acDel'); if (x) x.disabled = !e.target.checked; return; } if (e.target.id === 'wday'){ keep(); const S = slots().filter(x => x.day === e.target.value); if (S.length) whenAt = S[0].t; renderCO(); return; } if (e.target.id === 'wtime'){ whenAt = Number(e.target.value) || whenAt; keep(); renderCO(); return; } if (e.target.name === 'pay'){ payM = e.target.value; coErr = ''; paidOk = false; renderCO(); return; }
   if (e.target.id === 'paidOk'){ paidOk = e.target.checked; const pl = $('place'); if (pl) pl.disabled = !paidOk || placing; return; } if (opt && e.target.matches('.radio input')){ opt[e.target.name] = +e.target.value; drawOpt(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'lgPh'){ lgStart(false); return; } if (e.key === 'Enter' && e.target.id === 'lgOtp'){ lgVerify(e.target.value); return; } if (e.key === 'Enter' && e.target.id === 'lgName'){ lgSave(); return; } if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.card){ e.preventDefault(); trackFromHist(e.target.dataset.card); } });
 document.addEventListener('click', e => {
@@ -1718,7 +1757,7 @@ document.addEventListener('click', e => {
   if (b.id === 'toPay'){ if (validDetails()){ step = 3; coErr = ''; paidOk = false; renderCO(); $('coPanel').scrollTop = 0; } return; }
   if (b.id === 'place'){ if ((payM === 'upi' || payM === 'qr') && !paidOk){ toast('Tap “Pay” first'); return; } place(); return; }
   if (b.id === 'useLoc'){ useLoc(b); return; }
-  if (b.id === 'forgetMe'){ if (!confirm('Remove your saved name, mobile and address from this phone?')) return; ['so_cust', 'so_addr'].forEach(k => { try{ localStorage.removeItem(k); }catch(e){} }); cust = {}; addr = {}; pinSet = false; renderCO(); toast('Done — your details are removed from this phone'); return; }
+  if (b.id === 'forgetMe'){ askConfirm({ icon:'🧹', title:'Remove saved details?', msg:'Your saved name, mobile and address will be removed from this phone.', ok:'Remove', danger:true }).then(y => { if (!y) return; ['so_cust', 'so_addr'].forEach(k => { try{ localStorage.removeItem(k); }catch(e){} }); cust = {}; addr = {}; pinSet = false; renderCO(); toast('Done — your details are removed from this phone'); }); return; }
   if (b.id === 'trackBar'){ openTrack(); return; }
   if (b.id === 'myOrders'){ ME ? openAcct() : openLogin(); return; }
   if (acHandle(b, d)) return;
