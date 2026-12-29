@@ -154,6 +154,10 @@ function handlePost_(e) {
     if (b.a === "auth_verify") return json_(authVerify_(b));
     if (b.a === "me") return json_(me_(b));
     if (b.a === "me_orders") return json_(meOrders_(b));
+    if (b.a === "rotp_start") return json_(riderOtpStart_(b));
+    if (b.a === "rotp_verify") return json_(riderOtpVerify_(b));
+    if (b.a === "rme") return json_(riderMe_(b));
+    if (b.a === "rlogout") return json_(riderLogout_(b));
   } catch (err) { return json_({ ok: false, error: "server", msg: "Something went wrong. Please try again." }); }
   const lock = LockService.getScriptLock();
   try { lock.waitLock(20000); } catch (err) { return json_({ ok: false, error: "busy" }); }
@@ -533,10 +537,57 @@ function riderLogin_(b) {
     return { ok: false, error: "login", msg: "Wrong mobile number or PIN" };
   }
   P.deleteProperty(fk);
+  return riderSession_(rd, false);
+}
+function riderSession_(rd, verified) {
+  const P = PropertiesService.getScriptProperties();
   const tok = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
   P.setProperty("rtok_" + rd.id, tok);   // one phone at a time: logging in on a new phone logs the old one out
+  let m = {}; try { m = JSON.parse(P.getProperty("rmeta_" + rd.id) || "{}"); } catch (e) { }
+  m.joined = m.joined || Date.now(); m.last = Date.now(); if (verified) m.ver = true; P.setProperty("rmeta_" + rd.id, JSON.stringify(m));
   const c = cfg_();
-  return { ok: true, rid: rd.id, t: tok, name: rd.name, shop: { phone: c.phone || "", lat: c.lat || "", lng: c.lng || "", name: c.payee || "Secret Ovens" } };
+  return { ok: true, rid: rd.id, t: tok, name: rd.name, phone: String(rd.phone || "").replace(/\D/g, "").slice(-10), verified: !!m.ver, shop: { phone: c.phone || "", lat: c.lat || "", lng: c.lng || "", name: c.payee || "Secret Ovens" } };
+}
+// Rider login with OTP (owner 29 Dec 2026). Only mobiles the owner added in the billing app (Settings → Riders) can log in.
+function riderByPhone_(phone) { return ridersCfg_().filter(function (r) { return String(r.phone || "").replace(/\D/g, "").slice(-10) === phone; })[0] || null; }
+function riderOtpStart_(b) {
+  const phone = String(b.phone || "").replace(/\D/g, "").slice(-10);
+  if (!/^[6-9]\d{9}$/.test(phone)) return { ok: false, error: "phone", msg: "Enter a valid 10-digit mobile number." };
+  if (!riderByPhone_(phone)) return { ok: false, error: "notrider", msg: "This number is not a rider of Secret Ovens. Ask the restaurant to add you." };
+  return otpSend_(phone);   // {otp:false} when OTP is not set up → the app asks for the PIN instead
+}
+function riderOtpVerify_(b) {
+  const phone = String(b.phone || "").replace(/\D/g, "").slice(-10), rd = riderByPhone_(phone);
+  if (!rd) return { ok: false, error: "notrider", msg: "This number is not a rider of Secret Ovens. Ask the restaurant to add you." };
+  if (!otpKeys_()) return { ok: false, error: "nootp", msg: "OTP is not set up. Log in with your PIN." };
+  const ck = otpCheck_(phone, b.code); if (!ck.ok) return ck;
+  return riderSession_(rd, true);
+}
+function riderLogout_(b) { const rd = riderAuth_(b); if (rd) PropertiesService.getScriptProperties().deleteProperty("rtok_" + rd.id); return { ok: true }; }
+// Rider's own account: profile, numbers and delivery history (from the Deliveries tab, his rows only)
+function riderMe_(b) {
+  const rd = riderAuth_(b); if (!rd) return { ok: false, error: "auth" };
+  const P = PropertiesService.getScriptProperties(), phone = String(rd.phone || "").replace(/\D/g, "").slice(-10);
+  let m = {}; try { m = JSON.parse(P.getProperty("rmeta_" + rd.id) || "{}"); } catch (e) { }
+  const sh = tab_(DLV_SHEET, DLV_HEADERS), n = sh.getLastRow(), mine = [];
+  if (n >= 2) { const from = Math.max(2, n - 6000), v = sh.getRange(from, 1, n - from + 1, DLV_HEADERS.length).getValues();
+    v.forEach(function (r) { if (String(r[4]).replace(/^'/, "").replace(/\D/g, "").slice(-10) !== phone) return;
+      const at = r[0] instanceof Date ? r[0].getTime() : new Date(r[0]).getTime(); if (!isFinite(at)) return;
+      mine.push({ at: at, id: String(r[1]).replace(/^'/, ""), kot: String(r[2] || ""), out: String(r[5] || ""), done: String(r[6] || ""), mins: Number(r[7]) || 0, km: Number(r[8]) || 0, by: String(r[11] || "") }); }); }
+  mine.sort(function (a, b2) { return b2.at - a.at; });
+  const ymd = function (t) { return Utilities.formatDate(new Date(t), "Asia/Kolkata", "yyyy-MM-dd"); }, today = ymd(Date.now()), now = Date.now();
+  const st = { today: 0, week: 0, month: 0, all: mine.length, kmMonth: 0, minsAvg: 0 }; let ms = 0, mc = 0;
+  mine.forEach(function (d) { const age = now - d.at; if (ymd(d.at) === today) st.today++; if (age < 7 * 864e5) st.week++;
+    if (age < 30 * 864e5) { st.month++; st.kmMonth += d.km; if (d.mins > 0 && d.mins < 240) { ms += d.mins; mc++; } } });
+  st.kmMonth = Math.round(st.kmMonth * 10) / 10; st.minsAvg = mc ? Math.round(ms / mc) : 0;
+  // area of each recent delivery (no customer name or mobile — those stay with the restaurant)
+  const hist = mine.slice(0, 60), ids = {}; hist.forEach(function (d) { ids[d.id] = 1; });
+  const os = ordSheet_(), on = os.getLastRow();
+  if (on >= 2 && hist.length) { const of = Math.max(2, on - 3000), ov = os.getRange(of, 1, on - of + 1, ORD_HEADERS.length).getValues(), area = {};
+    ov.forEach(function (r) { const id = String(r[C.id]); if (!ids[id]) return; const a = String(r[C.addr] || "").replace(/ · Deliver to: .+?\(\d{10}\)/, "").replace(/ · 📍.*$/, "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      area[id] = { area: a.slice(-2).join(", ").slice(0, 60), items: (function () { try { return JSON.parse(r[C.json] || "[]").reduce(function (s2, i) { return s2 + (Number(i.q) || 0); }, 0); } catch (e) { return 0; } })() }; });
+    hist.forEach(function (d) { const x = area[d.id] || {}; d.area = x.area || ""; d.items = x.items || 0; }); }
+  return { ok: true, me: { name: rd.name, phone: phone, verified: !!m.ver, joined: m.joined || 0, last: m.last || 0 }, stats: st, hist: hist };
 }
 function riderJobs_(rd) {
   const sh = ordSheet_(), n = sh.getLastRow(); if (n < 2) return { jobs: [], today: 0 };
@@ -671,6 +722,9 @@ function mcToken_(K) {
 function authStart_(b) {
   const phone = String(b.phone || "").replace(/\D/g, "").slice(-10);
   if (!/^[6-9]\d{9}$/.test(phone)) return { ok: false, error: "phone", msg: "Enter a valid 10-digit mobile number." };
+  return otpSend_(phone);
+}
+function otpSend_(phone) {
   const K = otpKeys_(); if (!K) return { ok: true, otp: false };
   const c = CacheService.getScriptCache(), rk = "otp_rl_" + phone, n = Number(c.get(rk) || 0);
   if (n >= 3) return { ok: false, error: "wait", msg: "Too many OTP requests. Please try again in 10 minutes." };
@@ -687,11 +741,15 @@ function authStart_(b) {
 function authVerify_(b) {
   const phone = String(b.phone || "").replace(/\D/g, "").slice(-10);
   if (!/^[6-9]\d{9}$/.test(phone)) return { ok: false, error: "phone", msg: "Enter a valid 10-digit mobile number." };
+  const ck = otpCheck_(phone, b.code); if (!ck.ok) return ck; const verified = ck.verified;
+  return accLogin_(phone, verified);
+}
+function otpCheck_(phone, codeIn) {   // → {ok:true, verified} | error. verified=false only when no OTP keys are set
   const K = otpKeys_(); let verified = false;
   if (K) {
     const c = CacheService.getScriptCache(), raw = c.get("otp_" + phone); if (!raw) return { ok: false, error: "expired", msg: "OTP expired. Tap Resend." };
     const o = JSON.parse(raw); if (o.tries >= 5) { c.remove("otp_" + phone); return { ok: false, error: "expired", msg: "Too many wrong tries. Tap Resend for a new OTP." }; }
-    const code = String(b.code || "").replace(/\D/g, ""); if (!/^\d{4,8}$/.test(code)) return { ok: false, error: "code", msg: "Enter the OTP." };
+    const code = String(codeIn || "").replace(/\D/g, ""); if (!/^\d{4,8}$/.test(code)) return { ok: false, error: "code", msg: "Enter the OTP." };
     const tok = mcToken_(K); if (!tok) return { ok: false, error: "otp", msg: "Could not check the OTP right now. Please try again." };
     const res = UrlFetchApp.fetch("https://cpaas.messagecentral.com/verification/v3/validateOtp?verificationId=" + encodeURIComponent(o.vid) + "&code=" + code, { method: "get", headers: { authToken: tok }, muteHttpExceptions: true });
     let j = {}; try { j = JSON.parse(res.getContentText()); } catch (e) { }
@@ -699,6 +757,9 @@ function authVerify_(b) {
     if (d.verificationStatus !== "VERIFICATION_COMPLETED") { o.tries++; c.put("otp_" + phone, JSON.stringify(o), 600); return { ok: false, error: "code", msg: Number(j.responseCode) === 705 ? "OTP expired. Tap Resend." : "Wrong OTP. Please check and try again." }; }
     c.remove("otp_" + phone); verified = true;
   }
+  return { ok: true, verified: verified };
+}
+function accLogin_(phone, verified) {
   const lk = LockService.getScriptLock(); try { lk.waitLock(20000); } catch (e) { return { ok: false, error: "busy", msg: "Please try again." }; }
   try {
   const sh = accSheet_(); let r = accFind_(phone);

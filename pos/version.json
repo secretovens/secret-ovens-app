@@ -1,8 +1,8 @@
 {
-  "version": "2.53",
-  "notes": "\u20b950 reward on every 10th app order is shown on the order card and taken off the bill automatically.",
+  "version": "2.54",
+  "notes": "Riders now log in with mobile number + OTP (PIN stays as a backup).",
   "files": {
-    "server.js": "cea05ecb2b97f91205d745f305df5f2617c00916a379d2802a1c4a85b8d5df06",
+    "server.js": "b5e3f1575333d2eae35ffe12765f75cbaf10e80f9711f8dd1708651d5fc7af85",
     "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
     "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
     "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
     "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
     "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
     "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-    "public/index.html": "b45ed656d6754fdae054c648925ffaf64d973c2393d2db624ac4960a83d55a75",
+    "public/index.html": "a0580af567a5d4a950a627bea038048109bf65599ea7d6396bd4ee354958cafb",
     "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
   }
 }
