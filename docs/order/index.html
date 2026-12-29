@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-IN">
 <head>
+<script>/* refresh: cover the home page until the screen you were on is back (no flash) */try{var v=JSON.parse(sessionStorage.getItem('so_view')||'null');if(v&&v.st&&v.st.length&&!/[?&]cfo=/.test(location.search))document.documentElement.className+=' rst';}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0E3B2C">
@@ -556,6 +557,8 @@ section.cat{padding-top:18px}
 .hbv{margin:9px 0 0;font-size:13px;color:#CFE0D6}.hbv b{color:#fff;font-weight:800}
 @media (max-width:379px){.hbt b{font-size:19px}.hbt small{font-size:10px}}
 .illt{position:absolute;left:6px;top:6px;font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.3px;color:#fff;background:rgba(0,0,0,.45);padding:2px 5px;border-radius:6px;backdrop-filter:blur(2px)}
+html.rst body::before{content:"";position:fixed;inset:0;z-index:19;background:#F7F5F0}
+html.rst .sheet,html.rst .sheet *{transition:none!important;animation:none!important}
 </style>
 </head>
 <body>
@@ -1857,7 +1860,7 @@ setTimeout(() => { if (ME){ useMe(); myOrdersBtn(); if (!DEMO && API) postJSON(A
 window.addEventListener('pagehide', () => { try{ sessionStorage.setItem('so_pos', JSON.stringify({y:scrollY, q})); }catch(e){} });
 setTimeout(() => { let P = null; try{ P = JSON.parse(sessionStorage.getItem('so_pos') || 'null'); }catch(e){} if (!P) return; if (P.q && $('q')){ $('q').value = P.q; q = P.q; renderMenu(); } if (P.y > 0 && !document.querySelector('.sheet.on')) scrollTo(0, P.y); }, 700);
 /* after a refresh, open the same screen again (My Orders, an order's details, live tracking, or the cart) */
-setTimeout(() => { let v = null; try{ v = JSON.parse(sessionStorage.getItem('so_view') || 'null'); }catch(e){} if (!v || !v.st || !v.st.length || /[?&]cfo=/.test(location.search)) return;
+setTimeout(() => { const unc = () => setTimeout(() => document.documentElement.classList.remove('rst'), 120); let v = null; try{ v = JSON.parse(sessionStorage.getItem('so_view') || 'null'); }catch(e){} if (!v || !v.st || !v.st.length || /[?&]cfo=/.test(location.search)) return unc(); setTimeout(unc, 0);
   try{ history.replaceState(null, ''); }catch(e){}
   const S = v.st, top = S[S.length - 1];
   const over = () => { if (S.includes('roSheet') && v.ro) openReorder(v.ro); else if (S.includes('rtSheet') && v.rt) openRate(v.rt); };
@@ -1868,7 +1871,8 @@ setTimeout(() => { let v = null; try{ v = JSON.parse(sessionStorage.getItem('so_
   if (S.includes('inSheet')){ openInstall(); return; }
   if (S.includes('acSheet') && ME){ openAcct(); if (v.av && v.av !== 'main'){ AC.view = v.av; if (v.av === 'addr') AC.edit = v.ae || {}; if (v.av === 'addr' && !v.ae) AC.view = 'addrs'; drawAcct(); } return; }
   if (S.includes('rtSheet') || S.includes('roSheet')) over();
-}, 900);
+  }, 40);
+setTimeout(() => document.documentElement.classList.remove('rst'), 2500);   /* safety: never stay covered */
 if (/[?&]install=1/.test(location.search) && !standalone() && !DEMO) setTimeout(openInstall, 900); /* QR code on the table / poster opens this */
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
