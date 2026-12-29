@@ -336,7 +336,7 @@ async function post(body){
 
 /* ---------- login: mobile + OTP (only numbers the owner added as riders); PIN stays as a backup ---------- */
 const LG = { phone:'', step:'phone', pin:false, wait:0, tmr:0 };
-const lgHead = msg => `<div class="lgh"><span class="lgl"><img src="../order/logo-bw.png" alt=""></span><h1>${t('login')}</h1><p>🛵 Secret Ovens · Rider</p></div>${msg ? `<p class="err">${esc(msg)}</p>` : ''}`;
+const lgHead = msg => `<div class="lgh"><span class="lgl"><img src="../order/logo-bw.png" alt=""></span><h1>${t('login')}</h1></div>${msg ? `<p class="err">${esc(msg)}</p>` : ''}`;
 const lgLang = () => `<div class="lang"><button data-l="hi" class="${LANG === 'hi' ? 'on' : ''}">हिंदी</button><button data-l="en" class="${LANG === 'en' ? 'on' : ''}">English</button></div>`;
 function viewLogin(msg){
   $('#bar').classList.add('hide'); $('#bMenu').classList.add('hide'); $('#hName').textContent = 'Delivery app'; clearInterval(LG.tmr);
@@ -474,11 +474,10 @@ function drawAcct(){
     <div class="amet"><span>⏱ ${t('avgT')} <b>${st && st.minsAvg ? st.minsAvg + ' ' + t('mins') : '—'}</b></span><span>🛣 ${t('kmM')} <b>${st ? st.kmMonth : '—'}</b></span></div>
     ${AC2.err ? `<p class="err">${t('loadErr')} <button class="lnk in1" id="aRe">↻</button></p>` : ''}
     <h3 class="ahh">📋 ${t('hist')}</h3><div class="hist">${hist}</div>
-    <div class="aact"><a class="mrow" href="tel:${esc((ME.shop && ME.shop.phone) || '7678490341')}">📞 ${t('callShop')}</a><button class="mrow" id="aLang">🌐 ${LANG === 'hi' ? 'English' : 'हिंदी'}</button><button class="mrow red" id="aOut">⎋ ${t('logoutAll')}</button></div>
+
   </div>`;
   document.querySelectorAll('[data-h]').forEach(b => b.onclick = () => openDel(b.dataset.h));
-  $('#aBack').onclick = () => closeAcct(); $('#aOut').onclick = logout; const re = $('#aRe'); if (re) re.onclick = loadAcct;
-  $('#aLang').onclick = () => { LANG = LANG === 'hi' ? 'en' : 'hi'; localStorage.setItem('rLang2', LANG); applyT(); render(); drawAcct(); };
+  $('#aBack').onclick = () => closeAcct(); const re = $('#aRe'); if (re) re.onclick = loadAcct;
 }
 
 /* ---------- duty + location ---------- */

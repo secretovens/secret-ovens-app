@@ -554,7 +554,7 @@ section.cat{padding-top:18px}
 .hbt span{position:relative;padding:10px 6px 9px;border-radius:14px;text-align:center;background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:1px solid rgba(240,212,138,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .hbt b{display:block;font-family:var(--serif);font-size:22px;line-height:1.05;color:#F6C35B;letter-spacing:-.3px;white-space:nowrap}
 .hbt small{display:block;margin-top:3px;font-size:10.5px;line-height:1.2;color:#D8E6DD;font-weight:600}
-.hbv{margin:9px 0 0;font-size:13px;color:#CFE0D6}.hbv b{color:#fff;font-weight:800}
+#myOrders{display:none!important}
 @media (max-width:379px){.hbt b{font-size:19px}.hbt small{font-size:10px}}
 .illt{position:absolute;left:6px;top:6px;font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.3px;color:#fff;background:rgba(0,0,0,.45);padding:2px 5px;border-radius:6px;backdrop-filter:blur(2px)}
 html.rst body::before{content:"";position:fixed;inset:0;z-index:19;background:#F7F5F0}
@@ -641,7 +641,7 @@ img{background-color:#EEE9DF}
 <div class="hb" aria-label="Why order here">
 <p class="hbk"><span>Order here &amp; save</span></p>
 <div class="hbt"><span><b>₹0</b><small>extra fees</small></span><span><b>Same</b><small>as restaurant price</small></span><span><b>₹50 off</b><small>every 10th order</small></span></div>
-<p class="hbv">Other apps add charges. <b>We don't.</b> 😍</p>
+
 </div></div>
 
 <div class="meta"><span><span class="vm"></span>Pure veg</span><span>🕐 <b id="hrs" style="font-weight:700">1 – 10:45 PM</b></span><span>📍 Shastri Nagar</span></div>
@@ -1071,7 +1071,7 @@ function tabGo(t){
 }
 function tabMark(){ const st = document.querySelector('.stick'), inMenu = st && st.getBoundingClientRect().top <= 4;
   document.querySelectorAll('#tabbar [data-tb]').forEach(b => b.classList.toggle('on', b.dataset.tb === (inMenu ? 'menu' : 'home')));
-  const you = $('tbYou'); if (you) you.textContent = ME && ME.user && ME.user.name ? ME.user.name.split(' ')[0].slice(0, 10) : 'You';
+  const you = $('tbYou'); if (you) you.textContent = ME && ME.user && 'Account';
   const lv = $('tbLive'); if (lv) lv.classList.toggle('hide', !$('myOrders').classList.contains('live'));
 }
 let tabT = 0; window.addEventListener('scroll', () => { if (tabT) return; tabT = requestAnimationFrame(() => { tabT = 0; tabMark(); }); }, {passive:true});
@@ -1091,7 +1091,7 @@ function drawOpt(){
     ? grp('Choose filling', 'a', D.A.map((x, i) => [x, rs(priceOfLabel(it, x + ' ' + D.B[opt.b]))]), opt.a) + grp('Choose portion', 'b', D.B.map((x, i) => [SHORT[x] || x, rs(priceOfLabel(it, D.A[opt.a] + ' ' + x))]), opt.b)
     : grp('Choose size', 'i', it.v.map(v => [vlNice(v[0]) || 'Regular', rs(v[1])]), opt.i).replace('<div class="og">', '<div class="og' + (it.v.length <= 4 ? ' tiles' : '') + '">');
   $('optPanel').innerHTML = `${pic ? `<div class="dhero"><img src="${pic}" alt="">${REP.has(String(it.n).toLowerCase()) ? '<i class="illt">For representation</i>' : ''}</div>` : ''}<button class="ic dclose${pic ? '' : ' np'}" data-close="optSheet" aria-label="Close">${icX}</button>
-    <div class="dhd"><h4>${esc(it.n)}</h4><div class="dchips"><span class="g">${vm} Pure veg</span><span>${esc(it.s)}</span><span>⏱ ~${prepOf(it)} min</span></div><p>${it.d ? esc(it.d) : 'Made fresh when you order.'}</p></div>
+    <div class="dhd"><h4>${esc(it.n)}</h4><div class="dchips"><span>${esc(it.s)}</span><span>⏱ ~${prepOf(it)} min</span></div><p>${it.d ? esc(it.d) : 'Made fresh when you order.'}</p></div>
     <div class="pb">${body}</div><div class="foot"><div class="step"><button data-oq="-1" aria-label="Fewer">−</button><b>${opt.n}</b><button data-oq="1" aria-label="More">+</button></div><button class="cta" id="optAdd"><span>Add item</span><span class="amt2">${rs(pr * opt.n)}</span></button></div>`;
 }
 
@@ -1119,7 +1119,6 @@ function renderCO(){ try{ if (NAV.stack.includes('coSheet')) navSave(); }catch(e
     p.innerHTML = head('Your cart', 'Secret Ovens · Shastri Nagar') + `<div class="pb">${modeLock()}
       <div class="card"><h5>${L.length} ${L.length === 1 ? 'item' : 'items'}</h5>${L.map(l => { const pic = photo(l.it.n, fillOf(l.vl)); return `<div class="li">${pic ? `<img src="${pic}" alt="">` : vm}<div class="x">${esc(l.it.n)}<small>${l.vl ? esc(vlNice(l.vl)) + ' · ' : ''}${rs(l.p)} each${l.out ? ' · <b style="color:var(--err)">sold out — please remove</b>' : ''}</small>${l.note ? `<span class="ntv">📝 ${esc(l.note)}</span>` : ''}<button class="nt" data-note="${esc(l.k)}">${l.note ? '✎ Edit note' : '+ Add note'}</button></div><div class="lr"><span class="am">${rs(l.amt)}</span><div class="step"><button data-k="${esc(l.k)}" data-d="-1" aria-label="Remove one">−</button><b>${l.q}</b><button data-k="${esc(l.k)}" data-d="1" aria-label="Add one">+</button></div></div></div>`; }).join('')}</div>
       ${mealRail()}
-      ${etaCard()}
       <div class="card"><h5>Bill summary</h5>${billRows()}
       ${mode === 'rider' ? '<div class="tiny" style="margin-top:8px">You book and pay your own rider (Rapido / Uber / Ola / Porter parcel) — usually cheaper than delivery-app fees.</div>' : ''}</div>
       ${!canOrder() && loaded && !netErr ? `<div class="errbox">${paused ? 'Our kitchen is full — app orders are paused for a little while. Your cart is saved.' : !isOpen && !withinHours() ? 'We are closed right now — app orders open ' + ampm(cfg.open) + '. Your cart is saved.' : 'We can\'t take app orders this minute. Your cart is saved — please try again shortly.'}</div>` : ''}
@@ -1132,7 +1131,6 @@ function renderCO(){ try{ if (NAV.stack.includes('coSheet')) navSave(); }catch(e
   }
   if (step === 2){
     p.innerHTML = head('Your details', 'So we can confirm your order') + `<div class="pb">
-      ${modeLock()}
       ${mode === 'delivery' ? `<div class="card"><h5>📍 Where should we deliver?</h5>${ME && (ME.user.addrs || []).length && !addr.forOther ? `<div class="achips">${ME.user.addrs.map(a => `<button type="button" data-useaddr="${esc(a.id)}" class="${addr.sid === a.id ? 'on' : ''}">${LBL_IC[a.lbl] || '📍'} <b>${esc(a.lbl)}</b><br><small>${esc((a.house + ', ' + a.area).slice(0, 28))}</small></button>`).join('')}</div>` : ''}
         <div class="seg" role="tablist"><button type="button" data-for="me" class="${addr.forOther ? '' : 'on'}">For me</button><button type="button" data-for="other" class="${addr.forOther ? 'on' : ''}">For someone else</button></div>
         ${addr.forOther ? `<label class="f" for="rn">Their name</label><input class="in" id="rn" maxlength="40" autocomplete="off" placeholder="Who will receive the food" value="${esc(addr.forName || '')}"><div class="err" id="ern"></div>
@@ -1154,7 +1152,7 @@ function renderCO(){ try{ if (NAV.stack.includes('coSheet')) navSave(); }catch(e
         return `<div class="card"><h5>When do you want it?</h5><div class="whn"><button type="button" class="${whenAt ? '' : 'on'}" data-when="now"><b>⚡ Now</b><small>~${cartPrep() + (mode === 'delivery' ? 15 : 0)} min</small></button><button type="button" class="${whenAt ? 'on' : ''}" data-when="later"><b>⏰ Schedule</b><small>${whenAt ? esc(whenTxt(whenAt)) : 'pick a time'}</small></button></div>
         ${whenAt ? `<div class="whr"><select class="in" id="wday" aria-label="Day">${days.map(d => `<option ${d === dsel ? 'selected' : ''}>${d}</option>`).join('')}</select><select class="in" id="wtime" aria-label="Time">${S.filter(x => x.day === dsel).map(x => `<option value="${x.t}" ${x.t === whenAt ? 'selected' : ''}>${ampm(istHM(x.t))}</option>`).join('')}</select></div><p class="tiny" style="margin:8px 0 0">We'll have it ${mode === 'delivery' ? 'at your door' : 'ready'} by this time · pay now, cancel free till we accept</p>` : ''}</div>`; })()}
       <div class="card"><h5>Contact</h5><label class="f" for="cn" style="margin-top:0">Your name</label><input class="in" id="cn" autocomplete="name" maxlength="40" value="${esc(cust.n || '')}" placeholder="Full name"><div class="err" id="en"></div>
-      <label class="f" for="cp">Mobile number</label>${ME ? `<input class="in" id="cp" value="${esc(ME.user.phone)}" readonly aria-readonly="true" style="background:var(--card2)"><p class="tiny" style="margin:4px 0 0">${ME.user.verified ? '✓ Verified' : 'From your account'} · only for order updates, never shared</p>` : `<input class="in" id="cp" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number" value="${esc(cust.p || '')}">`}<div class="err" id="ep"></div>
+      <label class="f" for="cp">Mobile number</label>${ME ? `<input class="in" id="cp" value="${esc(ME.user.phone)}" readonly aria-readonly="true" style="background:var(--card2)"><p class="tiny" style="margin:4px 0 0">${ME.user.verified ? '✓ Verified' : 'From your account'}</p>` : `<input class="in" id="cp" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number" value="${esc(cust.p || '')}">`}<div class="err" id="ep"></div>
       <label class="f" for="cnote">Note for the kitchen <span class="tiny">(optional)</span></label><input class="in" id="cnote" maxlength="120" placeholder="e.g. less spicy, extra onion on the side" value="${esc(cust.note || '')}"></div>
       <label class="offer"><input type="checkbox" id="coffers"${cust.offers ? ' checked' : ''}><span>Send me Secret Ovens offers on WhatsApp <span class="tiny">(optional — stop any time)</span></span></label>
       <p class="pv">We use your name, mobile${mode === 'delivery' ? ', address and pin' + (addr.forOther ? ' (and the receiver\'s name and mobile)' : '') : ''} only to make and deliver this order${mode === 'delivery' ? ' — our delivery partner sees your name, mobile and address' : ''}. Addresses are deleted after 90 days. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <button type="button" class="cp" id="forgetMe" style="padding:0">Forget my details on this phone</button></p>
@@ -1474,7 +1472,7 @@ function drawAcct(){
     <div class="ac-h"><i class="big">${esc((first(u.name) || '?')[0].toUpperCase())}</i><div><b>${esc(u.name || 'Add your name')}</b><small>+91 ${esc(u.phone)}${u.verified ? '<span class="vf">✓ Verified</span>' : ''}</small>${u.email ? `<small>${esc(u.email)}</small>` : ''}</div><button id="acEdit">Edit</button></div>
     <div class="ac-l">
       <button class="ac-r" id="acOrders"><i>🧾</i><span><b>Your orders</b><small>${H.length ? H.length + ' order' + (H.length > 1 ? 's' : '') + ' · track, rate, reorder' : 'Track, rate and reorder'}</small></span></button>
-      ${RW ? `<div class="ac-rw"><i>🎁</i><span><b>${RW.now ? 'Your next order is ₹' + RW.amt + ' off!' : RW.left + ' more order' + (RW.left > 1 ? 's' : '') + ', then ₹' + RW.amt + ' off'}</b><small>${RW.now ? 'Taken off automatically at checkout' : 'Every ' + RW.every + 'th order is ₹' + RW.amt + ' off'}</small><em class="rwbar"><u style="width:${RW.now ? 100 : Math.round((RW.every - RW.left) / RW.every * 100)}%"></u></em></span></div>` : ''}
+      ${RW ? `<div class="ac-rw"><i>🎁</i><span><b>${RW.now ? 'Your next order is ₹' + RW.amt + ' off!' : RW.left + ' more order' + (RW.left > 1 ? 's' : '') + ', then ₹' + RW.amt + ' off'}</b><small>${RW.now ? 'Taken off automatically at checkout' : (RW.every - RW.left) + ' of ' + RW.every + ' orders done'}</small><em class="rwbar"><u style="width:${RW.now ? 100 : Math.round((RW.every - RW.left) / RW.every * 100)}%"></u></em></span></div>` : ''}
       <button class="ac-r" id="acAddrs"><i>📍</i><span><b>Saved addresses</b><small>${A.length ? A.map(a => a.lbl).join(' · ') : 'Add Home, Work…'}</small></span></button>
       <button class="ac-r" id="acCards"><i>💳</i><span><b>Payments & saved cards</b><small>UPI · cards · net banking</small></span></button>
     </div>
@@ -1501,18 +1499,19 @@ function drawAcct(){
     ${A.length < 6 ? '<button class="cta" id="acAddA" style="width:100%;margin-top:14px">+ Add new address</button>' : '<p class="tiny">You can save up to 6 addresses.</p>'}</div>`;
   else if (AC.view === 'addr'){ const a = AC.edit || {};
     h = head(a.id ? 'Edit address' : 'Add address') + `<div class="pb"><div class="card">
-      <div class="seg" role="tablist">${['Home', 'Work', 'Other'].map(l => `<button type="button" data-albl="${l}" class="${(a.lbl || 'Home') === l ? 'on' : ''}">${LBL_IC[l]} ${l}</button>`).join('')}</div>
+      <div class="seg" role="tablist" style="grid-template-columns:repeat(3,1fr)">${['Home', 'Work', 'Other'].map(l => `<button type="button" data-albl="${l}" class="${(a.lbl || 'Home') === l ? 'on' : ''}">${LBL_IC[l]} ${l}</button>`).join('')}</div>
+      <button type="button" class="ghost" id="aeGps" style="width:100%;margin:12px 0 2px">${a.lat ? '📌 Location saved · update' : '📍 Use my current location'}</button>
       <label class="f" for="aeH">House / flat no. &amp; floor</label><input class="in" id="aeH" maxlength="80" placeholder="e.g. H-112, 2nd floor" value="${esc(a.house || '')}">
       <label class="f" for="aeA">Street / area / colony</label><input class="in" id="aeA" maxlength="120" placeholder="e.g. Block C, Shastri Nagar" value="${esc(a.area || '')}">
       <div class="row2"><div><label class="f" for="aeCity">City</label><input class="in" id="aeCity" maxlength="60" autocomplete="address-level2" placeholder="e.g. Ghaziabad" value="${esc(a.city || '')}"></div><div><label class="f" for="aePin">PIN code</label><input class="in" id="aePin" maxlength="6" inputmode="numeric" autocomplete="postal-code" placeholder="201002" value="${esc(a.pin || '')}"></div></div>
       <label class="f" for="aeSt">State</label><input class="in" id="aeSt" maxlength="40" autocomplete="address-level1" placeholder="e.g. Uttar Pradesh" value="${esc(a.state || '')}">
       <label class="f" for="aeL">Landmark <span class="tiny">(optional)</span></label><input class="in" id="aeL" maxlength="80" placeholder="e.g. near Hanuman Mandir" value="${esc(a.landmark || '')}">${a.geo ? `<p class="geof">📍 Found: <b>${esc(a.geo)}</b><br><span>Please add your house / flat number.</span></p>` : ''}
-      <button type="button" class="ghost" id="aeGps" style="width:100%;margin-top:12px">${a.lat ? '📌 Location saved · update' : '📍 Use my current location'}</button></div>
+      </div>
       <div class="lg-err">${esc(AC.err)}</div><button class="cta" id="aeSave" style="width:100%" ${AC.busy ? 'disabled' : ''}>${AC.busy ? 'Saving…' : 'Save address'}</button></div>`; }
   else if (AC.view === 'cards') h = head('Payments & saved cards') + `<div class="pb"><div class="card">
-    <h5>💳 Saved cards</h5><p class="tiny" style="font-size:14px;margin:0">As per RBI rules, card numbers are never stored by us. When you pay by card, tick <b>“Save card”</b> on the secure Cashfree payment page — your card is saved there as a secure token linked to your mobile number, and shows up next time you pay. You can remove a saved card on the same payment page.</p></div>
+    <h5>💳 Saved cards</h5><p class="tiny" style="font-size:14px;margin:0">We never store your card. Tick <b>“Save card”</b> on the Cashfree payment page to pay faster next time. Remove it there anytime.</p></div>
     <div class="card"><h5>We accept</h5><p class="tiny" style="font-size:14px;margin:0">UPI (GPay, PhonePe, Paytm, BHIM) · Visa · Mastercard · RuPay · net banking</p></div>
-    <div class="card"><h5>🔒 Safe payments</h5><p class="tiny" style="font-size:14px;margin:0">Payments are processed by Cashfree, an RBI-licensed payment aggregator. Your order reaches the kitchen only after the payment is confirmed. Refunds go back to the same UPI / card.</p></div></div>`;
+    <div class="card"><h5>🔒 Safe payments</h5><p class="tiny" style="font-size:14px;margin:0">Secured by Cashfree (RBI-licensed). Refunds go back to the same UPI / card.</p></div></div>`;
   else if (AC.view === 'pol') h = head('Policies') + `<div class="pb"><div class="ac-l">${[['terms', '📜', 'Terms & conditions'], ['privacy', '🔐', 'Privacy policy'], ['refund', '↩', 'Cancellation & refund'], ['shipping', '🛵', 'Delivery policy'], ['contact', '📍', 'Contact us']].map(x => `<a class="ac-r" href="${x[0]}.html" target="_blank"><i>${x[1]}</i><span><b>${x[2]}</b></span></a>`).join('')}</div></div>`;
   $('acPanel').innerHTML = h; $('acPanel').scrollTop = 0; try{ navSave(); }catch(e){}
 }
@@ -1822,16 +1821,16 @@ function drawTrack(){
       <div class="rapps"><a href="${RL.rapido}" target="_blank" rel="noopener" data-pick="Rapido"><i style="background:#F9C929;color:#111">R</i>Rapido</a><a href="${RL.uber}" target="_blank" rel="noopener"${RL.pre ? '' : ' data-pick="Uber"'}><i style="background:#000">U</i>Uber</a><a href="${RL.ola}" target="_blank" rel="noopener"${RL.pre ? '' : ' data-pick="Ola"'}><i style="background:#2F7D32">O</i>Ola</a><a href="${RL.porter}" target="_blank" rel="noopener" data-pick="Porter"><i style="background:#2B58F0">P</i>Porter</a></div>
       <p class="tiny" style="margin:8px 0 0">${RL.pre ? '<b>Uber &amp; Ola</b> open with pickup already set to Secret Ovens. ' : ''}${RL.pre ? 'For <b>Rapido &amp; Porter</b>' : 'Tap any app'} — our pickup address is copied for you: just <b>paste</b> it in the pickup box.</p>
       <button class="ghost" data-copy-rider="1">📋 Copy pickup details for rider</button></div>`
-    : `<div class="card rider ${goTime ? 'go' : ''}"><h5>🛍 Pickup${goTime ? '<span class="pill">LEAVE NOW</span>' : ''}</h5><p class="tiny" style="margin:0;font-size:13.5px">${o.st === 'new' ? 'Wait until we confirm your order.' : goTime ? '<b style="color:#8A4B0E">Time to leave</b> — your food will be hot and ready.' : 'Leave when about 10 minutes are left. We\'ll remind you.'}</p><a class="ghost" href="${mapsLink()}" target="_blank" rel="noopener">🗺 Directions to Secret Ovens</a></div>`;
+    : `<div class="card rider ${goTime ? 'go' : ''}"><h5>🛍 Pickup${goTime ? '<span class="pill">LEAVE NOW</span>' : ''}</h5><p class="tiny" style="margin:0;font-size:13.5px">${o.st === 'new' ? 'We\'ll tell you when to leave.' : goTime ? '<b style="color:#8A4B0E">Time to leave</b> — your food will be hot and ready.' : 'Leave when about 10 minutes are left. We\'ll remind you.'}</p>${bad || o.st === 'done' ? '' : `<div class="kv"><span><b>Secret Ovens</b><small>${esc(cfg.address || REST.address)}</small></span><button class="cp" data-copy="${esc('Secret Ovens, ' + (cfg.address || REST.address))}">Copy</button></div><div class="kv"><span>Restaurant phone<small>${esc(cfg.phone || REST.phone)}</small></span><a class="cp" href="tel:+91${esc(cfg.phone || REST.phone)}">Call</a></div>`}<a class="ghost" href="${mapsLink()}" target="_blank" rel="noopener">🗺 Directions to Secret Ovens</a></div>`;
   const tl = bad ? '' : `<div class="card"><div class="tl">${STEPS.map((s, i) => `<div class="${i <= stI ? 'on' : ''} ${i === stI ? 'now' : ''}"><i>${i < stI || o.st === 'done' ? '✓' : i + 1}</i>${s[1]}</div>`).join('')}</div></div>`;
   const items = (o.items && o.items.length ? o.items : active.items) || [];
   p.innerHTML = `<div class="ph2"><button class="ic" data-close="trSheet" aria-label="Close">${icX}</button><h4>Order #${esc(active.id)}<small>${DL ? 'Home delivery' : R ? 'Your rider picks up' : 'Takeaway'} · ${rs(o.total || active.total)} ${active.pay === 'cash' ? 'to pay at counter' : active.pay === 'upi' ? 'paid by UPI' : o.st === 'unpaid' ? 'confirming payment' : 'paid online'}</small></h4></div>
     <div class="pb">${active.when && !bad && o.st !== 'done' ? `<div class="schb">⏰ Scheduled for <b>${esc(whenTxt(active.when))}</b>${SCH ? ' · we start cooking ~' + ampm(istHM(active.when - ((active.prep || 20) + (DL ? 15 : 0)) * 60000)) : ''}</div>` : ''}${eta}${cookCancel}${DL && o.st === 'out' ? riderLive(o) : ''}<div class="trk">${eta ? '' : hero}</div>
     ${eta ? '' : tl}${!bad && active.code && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code)}</b></div><p>${DL ? '🛵 Tell the rider at delivery' : R ? '🛵 Share with your rider' : '🛍 Say it at the counter'} · 🔒 Private</p></div>` : ''}${rider}
-    ${!bad && o.st !== 'done' && !DL ? `<div class="card"><h5>📍 Pickup address</h5>
+    ${!bad && o.st !== 'done' && !DL && R ? `<div class="card"><h5>📍 Pickup address</h5>
       <div class="kv"><span><b>Secret Ovens</b><small>${esc(cfg.address || REST.address)}</small></span><button class="cp" data-copy="${esc('Secret Ovens, ' + (cfg.address || REST.address))}">Copy</button></div>
       <div class="kv"><span>Restaurant phone<small>${esc(cfg.phone || REST.phone)}</small></span><a class="cp" href="tel:+91${esc(cfg.phone || REST.phone)}">Call</a></div>
-      <div class="kv"><span>Map location<small>Open in Google Maps</small></span><a class="cp" href="${mapsLink()}" target="_blank" rel="noopener">Open</a></div></div>` : ''}
+</div>` : ''}
     ${'Notification' in window && Notification.permission === 'default' && !bad && o.st !== 'done' ? '<button class="ghost" id="askNotif">🔔 Turn on alerts for this order</button>' : ''}
     <div class="card"><h5>Your order</h5>${items.map(i => `<div class="bill"><span>${esc(i.q)} × ${esc(i.n)}${i.vl ? ' · ' + esc(vlNice(i.vl)) : ''}</span><span>${rs((i.p || 0) * i.q)}</span></div>`).join('')}${active.fee ? `<div class="bill"><span>Delivery fee · ${esc(active.km)} km</span><span>${rs(active.fee)}</span></div>` : ''}${active.pack ? `<div class="bill"><span>Packaging</span><span>${rs(active.pack)}</span></div>` : ''}<div class="bill t"><span>${active.pay === 'cash' ? 'Pay at counter' : 'Paid'}</span><span>${rs(o.total || active.total)}</span></div></div>
     ${o.st === 'done' ? `${!isRated(active.id, o) ? `<button class="cta" data-rate="${esc(active.id)}" style="margin-top:14px;width:100%">⭐ Rate your food</button>` : `<p class="tiny" style="text-align:center;margin-top:14px">⭐ Thanks for rating · ${ratedMap()[active.id] || o.rated}/5</p>`}${cfg.review ? `<a class="ghost" href="${esc(cfg.review)}" target="_blank" rel="noopener">Review us on Google</a>` : ''}<a class="ghost" href="https://instagram.com/${REST.insta}" target="_blank" rel="noopener">Follow us on Instagram</a><button class="ghost" id="newOrder">Start a new order</button>` : ''}
