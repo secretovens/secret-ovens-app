@@ -125,6 +125,7 @@ function handleGet_(e) {
       return json_({ ok: true, menu: menu_(), cfg: publicCfg_(cfg), live: live, open: live && openNow_(cfg), paused: !!cfg.paused, now: Date.now(), pairs: pairs_() });
     }
     if (p.a === "st") {
+      sweepMaybe_();
       const sh = ordSheet_(), r = findRow_(sh, String(p.id || ""));
       if (!r) return json_({ ok: false, error: "notfound" });
       let row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0];
@@ -326,10 +327,10 @@ function pos_(b) {
       const i = idx[String(u.id)]; if (i === undefined || STATUSES.indexOf(u.st) < 0) return;
       const r = from + i;
       // the customer cancelled before the restaurant's "accepted" arrived: keep the cancel, tell the POS
-      if (String(rows[i][C.st]) === "cancelled" && isCustCancel_(rows[i][C.reason]) && u.st !== "cancelled") { conflicts.push(String(u.id)); done.push(String(u.id)); return; }
+      if (String(rows[i][C.st]) === "cancelled" && (isCustCancel_(rows[i][C.reason]) || isAutoCancel_(rows[i][C.reason])) && u.st !== "cancelled") { conflicts.push(String(u.id)); done.push(String(u.id)); return; }
       const cur = String(rows[i][C.st]);
       if (u.st === "done" && cur !== "done") { try { if (cur === "out") logDelivery_(rows[i], "Counter (billing app)"); logCustomer_(rows[i]); } catch (e) {} }
-      if (cur === "done" && (u.st === "out" || u.st === "done")) { done.push(String(u.id)); return; }   // the rider already delivered it from his app
+      if (cur === "done" && (u.st === "out" || u.st === "done" || String(rows[i][C.reason]) === AUTO_CL)) { done.push(String(u.id)); return; }   // the rider already delivered it from his app
       if (u.rider !== undefined && String(u.rider) !== String(rows[i][C.rider] || "")) { sh.getRange(r, C.rider + 1).setValue(String(u.rider || "")); rows[i][C.rider] = String(u.rider || ""); }
       let reason = String(u.reason || "").slice(0, 120);
       if (u.st === "rejected" && rzpRefund_(sh, r)) reason = (reason ? reason + " · " : "") + "refunded online ✓";   // restaurant declined a paid order → money back automatically
@@ -340,14 +341,16 @@ function pos_(b) {
     const waitMs = (Number((cfg_() || {}).payWait) || PAY_WAIT_MIN) * 60000;
     rows.forEach(function (r, i) { if (String(r[C.st]) === "new" && String(r[C.pay] || "").indexOf("UPI") === 0 && Date.now() - (Number(r[C.stAt]) || 0) > waitMs && Date.now() - (Number(r[C.stAt]) || 0) < 6 * 3600000) {
       sh.getRange(from + i, C.st + 1, 1, 4).setValues([["expired", Date.now(), "", "Payment not received — order cancelled"]]); rows[i][C.st] = "expired"; rows[i][C.stAt] = Date.now(); } });
+    sweepRows_(sh, from, rows);
     let checks = 0;
     rows.forEach(function (r, i) { if (checks < 3 && String(r[C.st]) === "unpaid" && r[C.rzp] && Date.now() - (Number(r[C.stAt]) || 0) > 15000 && Date.now() - (Number(r[C.stAt]) || 0) < 3600000) { checks++; if (rzpCheck_(sh, from + i)) rows[i] = sh.getRange(from + i, 1, 1, ORD_HEADERS.length).getValues()[0]; } });
     const out = rows.filter(function (r) { return String(r[C.st]) === "new" && Date.now() - (Number(r[C.stAt]) || 0) < 6 * 3600000; }).map(function (r) { return rowObj_(r, true); });
     const cancels = rows.filter(function (r) { return String(r[C.st]) === "cancelled" && isCustCancel_(r[C.reason]) && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return rowObj_(r, true); });
-    const expired = rows.filter(function (r) { return String(r[C.st]) === "expired" && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return String(r[C.id]); });
+    const expired = rows.filter(function (r) { return (String(r[C.st]) === "expired" || (String(r[C.st]) === "cancelled" && isAutoCancel_(r[C.reason]))) && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return String(r[C.id]); });
     const rdone = rows.filter(function (r) { return String(r[C.st]) === "done" && String(r[C.reason]).indexOf("Delivered by ") === 0 && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return { id: String(r[C.id]), by: String(r[C.reason]).slice(13), at: Number(r[C.stAt]) || Date.now() }; });
     privacySweep_(sh);
-    return { ok: true, riders: ridersLive_(), rdone: rdone, rzp: !!gw_(), gw: gw_(), orders: out, cancels: cancels, expired: expired, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
+    const autoRef = rows.filter(function (r) { return String(r[C.st]) === "cancelled" && isAutoCancel_(r[C.reason]) && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return String(r[C.id]); });
+    return { ok: true, riders: ridersLive_(), rdone: rdone, rzp: !!gw_(), gw: gw_(), orders: out, cancels: cancels, expired: expired, autoRef: autoRef, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
   }
   return { ok: true, riders: ridersLive_(), rdone: [], rzp: !!gw_(), gw: gw_(), orders: [], cancels: [], expired: [], conflicts: [], done: done, menuV: getVal_(ROW.mv), now: Date.now() };
 }
@@ -470,6 +473,35 @@ function cfRefund_(row, amt) {
 
 // ---------------- customer cancels (only before the restaurant accepts) ----------------
 function isCustCancel_(reason) { return String(reason || "").indexOf("Cancelled by customer") === 0; }
+// ---- Safety net (owner 29 Dec 2026) ----
+// 1) A paid order the restaurant never accepted → cancelled with a FULL refund after AUTO_REFUND_MIN (scheduled: 30 min before its time).
+// 2) An order accepted but never finished → closed after AUTO_CLOSE_H hours, so the customer's app stops showing it as live.
+const AUTO_REFUND_MIN = 10, AUTO_CLOSE_H = 4, AUTO_RF = "Restaurant did not accept in time — full refund", AUTO_CL = "Closed automatically";
+function isAutoCancel_(reason) { return String(reason || "").indexOf(AUTO_RF) === 0; }
+function sweepRows_(sh, from, rows) {
+  const now = Date.now(), c = cfg_() || {}, wait = Math.min(30, Math.max(5, Number(c.autoRefundMin) || AUTO_REFUND_MIN)) * 60000; let n = 0;
+  rows.forEach(function (r, i) {
+    const st = String(r[C.st]), at = Number(r[C.stAt]) || 0, sched = Number(r[C.sched]) || 0;
+    if (st === "new" && /^Paid online/.test(String(r[C.pay] || ""))) {
+      const due = sched ? Math.max(at + wait, sched - 30 * 60000) : at + wait;
+      if (now > due && now - at < 7 * 864e5) {
+        const ok = rzpRefund_(sh, from + i);
+        const why = AUTO_RF + " of ₹" + Math.round(Number(r[C.total]) || 0) + (ok ? " · refunded online ✓" : " · refund due");
+        sh.getRange(from + i, C.st + 1, 1, 4).setValues([["cancelled", now, "", why]]); rows[i][C.st] = "cancelled"; rows[i][C.stAt] = now; rows[i][C.reason] = why; n++;
+      }
+    } else if ((st === "accepted" || st === "ready" || st === "out") && now - at > AUTO_CLOSE_H * 3600000 && !(sched && sched > now - 3600000)) {
+      sh.getRange(from + i, C.st + 1, 1, 4).setValues([["done", now, "", AUTO_CL]]); rows[i][C.st] = "done"; rows[i][C.stAt] = now; rows[i][C.reason] = AUTO_CL; n++;
+    }
+  });
+  return n;
+}
+// run from customer/rider reads too (not only when the billing app is online) — at most once a minute
+function sweepMaybe_() {
+  const c = CacheService.getScriptCache(); if (c.get("sweep")) return; c.put("sweep", "1", 60);
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
+  try { const sh = ordSheet_(), n = sh.getLastRow(); if (n < 2) return; const from = Math.max(2, n - 600), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues(); sweepRows_(sh, from, rows); }
+  catch (e) { } finally { lock.releaseLock(); }
+}
 function cancel_(b) {
   const sh = ordSheet_(), r = findRow_(sh, String(b.id || ""));
   if (!r) return { ok: false, error: "notfound" };
@@ -816,6 +848,7 @@ function meSave_(b) {
 }
 // all orders of this mobile number (so My Orders works on any phone the customer logs in on)
 function meOrders_(b) {
+  sweepMaybe_();
   const u = sessUser_(b.tok); if (!u) return { ok: false, error: "login" };
   const sh = ordSheet_(), n = sh.getLastRow(); if (n < 2) return { ok: true, orders: [] };
   const from = Math.max(2, n - 3000), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues(), out = [];

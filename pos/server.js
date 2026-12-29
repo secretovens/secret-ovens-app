@@ -493,7 +493,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.54';
+const APP_VERSION = '2.55';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -691,7 +691,7 @@ async function webSync() {
     if (rd) { db.version++; persist(); flushAudit(); }
     autoDispatch();
     /* UPI orders whose money never came: the inbox cancelled them by itself */
-    for (const id of r.expired || []) { const w = webo.list.find(x => x.id === id); if (w && (w.st === 'new' || w.st === 'accepting')) { w.st = 'expired'; w.expAt = Date.now(); cancelled++; audit('system', 'app_expired', 'App order ' + w.id + ' (' + w.name + ', ₹' + w.total + ') cancelled — payment not received in time', false); } }
+    for (const id of r.expired || []) { const w = webo.list.find(x => x.id === id); if (w && (w.st === 'new' || w.st === 'accepting')) { w.st = 'expired'; w.expAt = Date.now(); cancelled++; audit('system', 'app_expired', 'App order ' + w.id + ' (' + w.name + ', ₹' + w.total + ') cancelled — ' + ((r.autoRef || []).includes(id) ? 'not accepted in time, the customer got a full refund automatically' : 'payment not received in time'), false); } }
     if (cancelled) flushAudit();
     let fresh = 0;
     for (const o of r.orders || []) {

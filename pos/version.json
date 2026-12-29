@@ -1,8 +1,8 @@
 {
-  "version": "2.54",
-  "notes": "Riders now log in with mobile number + OTP (PIN stays as a backup).",
+  "version": "2.55",
+  "notes": "Safety net: a paid app order not accepted within 10 minutes is cancelled and fully refunded automatically.",
   "files": {
-    "server.js": "b5e3f1575333d2eae35ffe12765f75cbaf10e80f9711f8dd1708651d5fc7af85",
+    "server.js": "572ae6d8178dc92037a442dd0148ccbd15138b7b303e8eb786f90d5b57b7fb9e",
     "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
     "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
     "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
