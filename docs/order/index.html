@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
 <script src="config.js"></script>
+<script src="icons.js" defer></script>
 <script src="menu-fallback.js"></script>
 <style>
 :root{--bg:#F7F5F0;--card:#fff;--card2:#FAF9F6;--ink:#141B17;--mute:#69716C;--line:#E9E6DF;--em:#0E3B2C;--em2:#155A42;--gold:#C9A23A;--goldl:#F0D48A;--saf:#E07B2F;--ok:#12804A;--err:#C2372B;--soft:#EDF4EF;--sh:0 1px 2px rgba(14,59,44,.05),0 8px 24px rgba(14,59,44,.08);--r:18px}
@@ -554,6 +555,7 @@ section.cat{padding-top:18px}
 .hbt small{display:block;margin-top:3px;font-size:10.5px;line-height:1.2;color:#D8E6DD;font-weight:600}
 .hbv{margin:9px 0 0;font-size:13px;color:#CFE0D6}.hbv b{color:#fff;font-weight:800}
 @media (max-width:379px){.hbt b{font-size:19px}.hbt small{font-size:10px}}
+.illt{position:absolute;left:6px;top:6px;font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.3px;color:#fff;background:rgba(0,0,0,.45);padding:2px 5px;border-radius:6px;backdrop-filter:blur(2px)}
 </style>
 </head>
 <body>
@@ -620,7 +622,7 @@ const GROUP_PIC = {'From the Tandoor':'malai-chaap','Momos & Snacks':'veg-steam-
 const GROUP_LABEL = {'Breads, Rice & Thali':'Breads, Rice & Thalis'};
 const SIG = ['Malai Chaap','Tandoori Momos','Special Afghani Chaap','Executive Thali','Malai Paneer Tikka','Honey Chilli Potato','Paneer Tikka'];
 /* dish photos (from the restaurant) — key: dish name, or "dish|filling" for momos */
-const PH = {'veg noodles':'veg-noodls','singapore noodles':'sinagpuri-noodls','hakka noodles':'hakka-noodls','chilli garlic noodles':'chilli-garlic-noodls','desi noodles':'desi-noodls','paneer noodles':'panner-noodls',
+const PH = {'special makhani chaap':'chaap-lababdar','special tandoori tikka chaap':'achari-chaap','special tandoori crunchy chaap':'punjabi-chaap','special stuffed chaap':'afgani-chaap','kadhi':'kadhi-rice','aloo parantha':'allo-pyaz-paratha','mirchi parantha':'lacha-paratha','pudina parantha':'lacha-paratha','chhole rice':'rajma-rice','chole masala':'rajma-masala','veg noodles':'veg-noodls','singapore noodles':'sinagpuri-noodls','hakka noodles':'hakka-noodls','chilli garlic noodles':'chilli-garlic-noodls','desi noodles':'desi-noodls','paneer noodles':'panner-noodls',
 'veg fried rice':'veg-fried-rice','singapuri fried rice':'singapruri-fried-rice','hakka fried rice':'hakka-fried-rice','chilli garlic fried rice':'chilli-garlic-rice','paneer fried rice':'panner-fried-rice',
 'chilli potato':'chilli-patato','honey chilli potato':'honey-chilli','chilli garlic potato':'chilli-garlic-patato','chilli paneer dry':'chilli-panner','chilli paneer gravy':'chilli-panner-gravy','manchurian dry':'manchrian-dry','manchurian gravy':'manchurian-gravy','chilli mushroom dry':'chilli-masroom',
 'noodles manchurian combo':'noodls-mancurian-combo','rice manchurian combo':'rice-mancurian-combo','platter':'chinese-platter-combo',
@@ -648,6 +650,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const rs = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
 const store = {get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }, del(k){ try{ localStorage.removeItem(k); }catch(e){} }};
 const isAndroid = /Android/i.test(navigator.userAgent), isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent), isPhone = isAndroid || isIOS;
+const REP = new Set(['special makhani chaap','special tandoori tikka chaap','special tandoori crunchy chaap','special stuffed chaap','kadhi','aloo parantha','mirchi parantha','pudina parantha','chhole rice','chole masala']);   /* dishes shown with the photo of a near-identical dish until their own photo is taken */
 const photo = (n, fill) => { const k = String(n).toLowerCase(); const s = (fill && PH[k + '|' + String(fill).toLowerCase()]) || PH[k]; return s ? 'img/' + s + '.webp' : ''; };
 /* dishes we have no photo of yet: a clean illustrated tile (dish-type icon on a warm themed background) instead of an empty plate */
 const EMO = [[/cold drink|coke|pepsi|soda/,'🥤','#E8F1FF','#CFE0FA'],[/water/,'💧','#E6F6FB','#C8EAF4'],[/fries/,'🍟','#FFF3D6','#FFE2A3'],[/corn/,'🌽','#FFF6D8','#FBE6A0'],[/soup/,'🍲','#FFE9DE','#FFD0B8'],[/raita|curd|dahi/,'🥣','#F2F6EE','#DDEBD3'],[/roll|wrap/,'🌯','#FFF0DC','#F8DCB4'],[/parantha|paratha|naan|roti|kulcha/,'🫓','#FFF1DA','#F6DDB0'],[/rice|biryani|pulao/,'🍚','#F6F3EC','#E8E1D2'],[/mushroom/,'🍄','#F7EEE6','#EAD8C8'],[/chaap|tikka|tandoor/,'🍢','#FFE8DA','#FBCDB0'],[/momo/,'🥟','#FFF1E3','#F7DCC0'],[/noodle|chowmein/,'🍜','#FFF0DF','#F6D9B5'],[/sweet|jamun|halwa|kheer/,'🍮','#FFF1E0','#F6D7B0']];
@@ -932,7 +935,7 @@ function ctrl(it, small){
   if (n) return `<div class="step"><button data-rm="${esc(it.id)}" aria-label="Remove one">−</button><b>${n}</b><button data-add="${esc(it.id)}" aria-label="Add another">+</button></div>`;
   return `<button class="add${small ? ' sm' : ''}" data-add="${esc(it.id)}">ADD</button>`;
 }
-function picHTML(it){ const src = photo(it.n); return `<div class="pic">${src ? `<img src="${src}" alt="${esc(it.n)}" loading="lazy" width="124" height="116">` : `<span class="ph">SO</span>`}${it.a === false ? '<span class="soldout">SOLD OUT TODAY</span>' : ''}</div>`; }
+function picHTML(it){ const src = photo(it.n); return `<div class="pic">${src ? `<img src="${src}" alt="${esc(it.n)}" loading="lazy" width="124" height="116">${REP.has(String(it.n).toLowerCase()) ? '<i class="illt">For representation</i>' : ''}` : `<span class="ph">SO</span>`}${it.a === false ? '<span class="soldout">SOLD OUT TODAY</span>' : ''}</div>`; }
 function dishHTML(it){
   const sub = it.d ? esc(it.d) : (it.v || []).length > 1 ? it.v.slice(0, 3).map(v => esc(vlNice(v[0])) + ' ' + rs(v[1])).join(' · ') + (it.v.length > 3 ? ' · more' : '') : '';
   const hasPic = !!photo(it.n);
@@ -1474,7 +1477,7 @@ const SG_RULES = [
 ];
 const inCart = id => Object.values(cart).some(c => c.id === id);
 function suggestFor(ids, max){
-  const out = [], seen = new Set(ids), ok = it => it && it.a !== false && it.v && it.v.length && !seen.has(it.id) && !inCart(it.id) && !(typeof soldOut === 'function' && soldOut(it));
+  const out = [], seen = new Set(ids), ok = it => it && photo(it.n) && it.a !== false && it.v && it.v.length && !seen.has(it.id) && !inCart(it.id) && !(typeof soldOut === 'function' && soldOut(it));
   const push = it => { if (ok(it) && out.length < max){ out.push(it); seen.add(it.id); } };
   ids.forEach(id => (PAIRS[id] || []).forEach(x => push(I.find(i => i.id === x))));
   ids.forEach(id => { const it = I.find(i => i.id === id); if (!it) return; const r = SG_RULES.find(r => r[0].test(it.s || '')); if (!r) return;
