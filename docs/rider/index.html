@@ -525,7 +525,8 @@ function bell(jobs){
   a.classList.add('show'); clearInterval(RING); ding(); let k = 0; RING = setInterval(() => { if (++k > 60) return stopRing(); ding(); }, 2000);
   try { if (document.visibilityState !== 'visible' && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('Secret Ovens — ' + t('newOrder'), { body:j ? t('token') + ' ' + j.kot + ' · ' + j.addr : '', icon:'icon-192.png', tag:'neworder', renotify:true, requireInteraction:true, vibrate:[500, 200, 500, 200, 800] })); } catch (e) {}
 }
-function stopRing(){ clearInterval(RING); RING = 0; $('#ring').classList.remove('show'); try { BELL && BELL.pause(); } catch (e) {} window.scrollTo(0, 0); render(); }
+function stopRing(){ if (ME && !S.duty) setDuty(true, true);   /* accepting a delivery starts duty, so the customer can see him coming */
+  clearInterval(RING); RING = 0; $('#ring').classList.remove('show'); try { BELL && BELL.pause(); } catch (e) {} window.scrollTo(0, 0); render(); }
 
 /* ---------- push alerts: the restaurant's computer rings this phone even when the app is closed ---------- */
 async function pushSetup(){
@@ -626,7 +627,7 @@ function render(){
   const ac = $('#alertChip'); if (ac && !alertsOn) ac.onclick = () => pushSetup().then(() => render());
   $('#inst').onclick = install;
   document.querySelectorAll('[data-focus]').forEach(b => b.onclick = () => { S.focus = b.dataset.focus; render(); window.scrollTo(0, 0); });
-  document.querySelectorAll('[data-picked]').forEach(b => b.onclick = () => { S.picked[b.dataset.picked] = 1; post({ a:'rpick', rid:ME.rid, t:ME.t, id:b.dataset.picked }).catch(() => {}); try { localStorage.setItem('rPicked', JSON.stringify(S.picked)); } catch (e) {} render(); window.scrollTo(0, 0); });
+  document.querySelectorAll('[data-picked]').forEach(b => b.onclick = () => { if (!S.duty) setDuty(true, true); S.picked[b.dataset.picked] = 1; post({ a:'rpick', rid:ME.rid, t:ME.t, id:b.dataset.picked }).catch(() => {}); try { localStorage.setItem('rPicked', JSON.stringify(S.picked)); } catch (e) {} render(); window.scrollTo(0, 0); });
   document.querySelectorAll('[data-deliver]').forEach(b => b.onclick = () => deliver(b.dataset.deliver));
   document.querySelectorAll('.code').forEach(box => { const ins = [...box.querySelectorAll('input')], id = box.dataset.code;
     ins.forEach((inp, i) => { inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(-1); S.codes[id] = ins.map(x => x.value).join(''); if (inp.value && ins[i + 1]) ins[i + 1].focus(); };

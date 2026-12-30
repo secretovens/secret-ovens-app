@@ -626,6 +626,23 @@ img{background-color:#EEE9DF}
 .crave img{border-radius:24px!important}
 .bspin{display:inline-block;width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:6px}
 .cta:disabled{opacity:.7}
+.lcard{position:relative;z-index:2;display:flex;align-items:stretch;gap:12px;width:100%;margin:16px 0 2px;padding:14px;border-radius:20px;text-align:left;color:#fff;font-family:inherit;background:linear-gradient(135deg,rgba(10,45,34,.78),rgba(10,45,34,.62));border:1px solid rgba(240,212,138,.5);box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;animation:lcIn .45s cubic-bezier(.2,.8,.2,1)}
+.lcard.hide{display:none}
+.lc-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.lc-h{display:flex;align-items:center;gap:8px;font-size:13px}
+.lc-h b{font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcard .dot{width:9px;height:9px;border-radius:50%;background:#6EE7A6;box-shadow:0 0 0 4px rgba(110,231,166,.25);flex:none;animation:blink 1.6s infinite}
+.lcard .lv{font-style:normal;font-size:9.5px;font-weight:900;letter-spacing:.7px;background:#E0483C;color:#fff;padding:2px 6px;border-radius:99px;margin-left:6px;vertical-align:1px}
+.lc-s{font-size:15px;font-weight:700;line-height:1.3;color:#fff}
+.lc-go{margin-top:auto;display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:800;color:var(--goldl)}
+.lc-code{flex:none;min-width:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 12px;border-radius:16px;background:linear-gradient(160deg,#FFF8E6,#F6E3AE);color:#3A2A06;box-shadow:0 6px 16px rgba(0,0,0,.22),inset 0 0 0 1px rgba(201,162,58,.6)}
+.lc-code.hide{display:none}
+.lc-code small{font-size:10px;font-weight:900;letter-spacing:.9px;text-transform:uppercase;color:#8A6A12}
+.lc-code b{font-family:var(--serif);font-size:30px;font-weight:700;letter-spacing:5px;line-height:1.05;color:#123B2C;padding-left:5px}
+.lc-code em{font-style:normal;font-size:10.5px;font-weight:700;color:#6B5418}
+@keyframes lcIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.lcard,.lcard .dot{animation:none}}
+.oc-code{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 14px 0;padding:10px 14px;border-radius:14px;background:linear-gradient(160deg,#FFF8E6,#F6E3AE);box-shadow:inset 0 0 0 1px rgba(201,162,58,.55)}.oc-code span{font-size:12.5px;font-weight:800;color:#6B5418}.oc-code b{font-family:var(--serif);font-size:26px;letter-spacing:5px;color:#123B2C;line-height:1}
 </style>
 </head>
 <body>
@@ -637,6 +654,7 @@ img{background-color:#EEE9DF}
 <div class="brand">SECRET OVENS<small>Good Food, Good Mood</small></div>
 <button type="button" class="myo" id="myOrders" aria-label="My orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>My Orders</span></button>
 </div>
+<button type="button" class="lcard hide" id="trackBar" aria-label="Track your order"><span class="lc-l"><span class="lc-h"><i class="dot"></i><b id="tbT">Your order</b></span><span class="lc-s" id="tbS"></span><span class="lc-go">Track order <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span></span><span class="lc-code hide" id="tbC"></span></button>
 <div class="hl"><span class="stat" id="stat"><i></i><span id="stxt">Checking…</span></span><h1>Cravings? <em>Sorted.</em></h1>
 <div class="hb" aria-label="Why order here">
 <p class="hbk"><span>Order here &amp; save</span></p>
@@ -656,7 +674,6 @@ img{background-color:#EEE9DF}
 <div class="sgbar hide" id="sgBar" role="region" aria-label="Suggestions"></div>
 <div class="offbar hide" id="offBar" role="status">📡 No internet · reconnect to order</div>
 <div id="againRail"></div>
-<button type="button" class="trackBar hide" id="trackBar"><i class="dot"></i><span><b id="tbT">Your order</b><span id="tbS"></span></span><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
 <button type="button" class="installBar hide" id="installBar"><img src="app-icon-192.png" alt=""><span><b>Install our app</b>Faster ordering · live tracking</span><em>Install</em></button>
 <div id="notice"></div>
 
@@ -1334,6 +1351,7 @@ function drawHist(){
     const lines = it.slice(0, 3).map(i => `<div><i class="vg"></i><span>${esc(i.q)} × ${esc(i.n)}${i.vl ? ' <small style="color:var(--mute)">· ' + esc(vlNice(i.vl)) + '</small>' : ''}</span></div>`).join('') + (it.length > 3 ? `<div class="more">+ ${it.length - 3} more item${it.length - 3 > 1 ? 's' : ''}</div>` : '');
     return `<article class="oc${live ? ' live' : ''}" data-card="${esc(h.id)}" role="button" tabindex="0" aria-label="Order ${esc(h.id)} — open details"><div class="oc-h"><img src="${REST_IMG}" alt=""><div><b>Secret Ovens</b><small>Shastri Nagar · ${modeTxt(h.mode)}</small></div>${chipOf(st)}</div>
       ${live ? `<div class="oc-st">${STG[st] || ''}</div>` : ''}
+      ${(() => { const cd = live && ['accepted', 'ready', 'out'].includes(st) ? (h.code || (HORD[h.id] && HORD[h.id].code) || (active && active.id === h.id && active.code)) : ''; return cd ? `<div class="oc-code"><span>${h.mode === 'delivery' ? '🔐 Delivery code · tell the rider' : '🔐 Pickup code'}</span><b>${esc(cd)}</b></div>` : ''; })()}
       <div class="oc-i">${lines || '<div><span style="color:var(--mute)">Order</span></div>'}</div>
       <div class="oc-m"><span>${dWhen(h.at)} · #${esc(h.id)}</span><span class="oc-more">${live ? '' : 'View details ›'}</span></div>
       <div class="oc-f"><b>${rs(h.total)}</b>${live ? `<button type="button" class="rbtn" data-hist="${esc(h.id)}">Track order ›</button>` : `${st === 'done' && !isRated(h.id, HORD[h.id]) ? rateBtn(h.id) : ''}<button type="button" class="rbtn" data-again="${esc(h.id)}">🔁 Reorder</button>`}</div></article>`; };
@@ -1457,6 +1475,8 @@ async function syncMyOrders(){
     const H = store.get('so_hist') || [], by = {}; H.forEach(h => by[h.id] = h);
     r.orders.forEach(o => { HSTAT[o.id] = o.st; by[o.id] = Object.assign({}, o, by[o.id] || {}, {items:(by[o.id] && by[o.id].items && by[o.id].items.length) ? by[o.id].items : o.items}); });
     store.set('so_hist', Object.values(by).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40)); againRail();
+    if (!active){ const lv = r.orders.filter(o => isLive(o.st) && Date.now() - (o.at || 0) < 12 * 3600000).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+      if (lv && lv.t){ active = Object.assign({items:[], mode:'self', pay:'rzp'}, by[lv.id]); store.set('so_active', active); trackBar(); poll(); } }
   }catch(e){}
 }
 /* ---------- my account ---------- */
@@ -1628,7 +1648,7 @@ async function sendRate(){
 /* ================= home: order again (one tap) ================= */
 function againRail(){
   const el = $('againRail'); if (!el) return;
-  const H = (store.get('so_hist') || []).filter(h => (!active || h.id !== active.id) && (h.items || []).some(i => I.find(x => x.n === i.n && x.a)));
+  const H = (store.get('so_hist') || []).filter(h => (!active || h.id !== active.id) && !isLive(HSTAT[h.id] || h.st || 'done') && (h.items || []).some(i => I.find(x => x.n === i.n && x.a)));
   const seen = new Set(), list = H.filter(h => { const k = (h.items || []).map(i => i.n + i.vl + i.q).sort().join('|'); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
   if (!list.length){ el.innerHTML = ''; return; }
   el.innerHTML = `<div class="rail-h"><h3>🔁 Order again</h3><button type="button" id="myOrders2">See all</button></div><div class="rail">${list.map(h => `<div class="ag"><small>${dWhen(h.at)}</small><p>${esc((h.items || []).map(i => i.q + ' × ' + i.n).join(', '))}</p><div><b>${rs(h.total)}</b><button type="button" class="rbtn" data-again="${esc(h.id)}">Reorder</button></div></div>`).join('')}</div>`;
@@ -1713,8 +1733,11 @@ function openTrack(){ if (!active) return; $('trSheet').classList.add('on'); doc
 function trackBar(){
   const b = $('trackBar'); myOrdersBtn(); if (!active){ b.classList.add('hide'); return; }
   b.classList.remove('hide'); const o = last || {st:'new'};
+  { const cd = active.code || o.code, c = $('tbC'), show = cd && ['accepted', 'ready', 'out'].includes(o.st);
+    c.classList.toggle('hide', !show);
+    if (show) c.innerHTML = `<small>${active.mode === 'delivery' ? 'Delivery code' : 'Pickup code'}</small><b>${esc(cd)}</b><em>${active.mode === 'delivery' ? 'Tell the rider' : active.mode === 'rider' ? 'Share with rider' : 'Say at counter'}</em>`; }
   $('tbT').innerHTML = 'Order #' + esc(active.id) + ((!last || isLive(last.st)) ? '<i class="lv">LIVE</i>' : '');
-  if (o.st === 'out' && active.mode === 'delivery'){ const e = etaOf(o); $('tbS').textContent = '🛵 On the way · ' + (e.min === 0 ? 'arriving now' : 'arriving in ' + e.min + ' min'); return; }
+  if (o.st === 'out' && active.mode === 'delivery'){ const rr = o.rider || {}; if (rr.name && !rr.picked){ $('tbS').textContent = '🛵 ' + rr.name.split(' ')[0] + ' is collecting your order'; return; } const e = etaOf(o); $('tbS').textContent = '🛵 On the way · ' + (e.min === 0 ? 'arriving now' : 'arriving in ' + e.min + ' min'); return; }
   $('tbS').textContent = o.st === 'expired' ? 'Payment not received — cancelled' : o.st === 'new' ? (active.pay === 'upi' || active.pay === 'qr' ? 'Checking your payment…' : 'Waiting for the restaurant to confirm') : o.st === 'accepted' ? (active.mode === 'delivery' ? 'Cooking · at your door ' + (o.ready ? '~' + clock(o.ready + travelMin(active.km || 0) * 60000) : 'soon') : 'Cooking · ready ' + (o.ready ? 'at ' + clock(o.ready) : 'soon')) : o.st === 'ready' ? (active.mode === 'delivery' ? 'Packed — leaving soon' : active.mode === 'rider' ? 'Ready! Send your rider' : 'Ready! Come and collect') : o.st === 'out' ? 'On the way to you 🛵' : o.st === 'done' ? (active.mode === 'delivery' ? 'Delivered · enjoy!' : 'Picked up · enjoy!') : o.st === 'rejected' ? 'Not accepted — tap for details' : o.st === 'cancelled' ? 'Cancelled — tap for details' : o.st === 'unpaid' ? (Date.now() - active.at < 10 * 60000 ? 'Confirming payment…' : 'Payment not completed') : '';
 }
 async function poll(){
@@ -1825,8 +1848,8 @@ function drawTrack(){
   const tl = bad ? '' : `<div class="card"><div class="tl">${STEPS.map((s, i) => `<div class="${i <= stI ? 'on' : ''} ${i === stI ? 'now' : ''}"><i>${i < stI || o.st === 'done' ? '✓' : i + 1}</i>${s[1]}</div>`).join('')}</div></div>`;
   const items = (o.items && o.items.length ? o.items : active.items) || [];
   p.innerHTML = `<div class="ph2"><button class="ic" data-close="trSheet" aria-label="Close">${icX}</button><h4>Order #${esc(active.id)}<small>${DL ? 'Home delivery' : R ? 'Your rider picks up' : 'Takeaway'} · ${rs(o.total || active.total)} ${active.pay === 'cash' ? 'to pay at counter' : active.pay === 'upi' ? 'paid by UPI' : o.st === 'unpaid' ? 'confirming payment' : 'paid online'}</small></h4></div>
-    <div class="pb">${active.when && !bad && o.st !== 'done' ? `<div class="schb">⏰ Scheduled for <b>${esc(whenTxt(active.when))}</b>${SCH ? ' · we start cooking ~' + ampm(istHM(active.when - ((active.prep || 20) + (DL ? 15 : 0)) * 60000)) : ''}</div>` : ''}${eta}${cookCancel}${DL && o.st === 'out' ? riderLive(o) : ''}<div class="trk">${eta ? '' : hero}</div>
-    ${eta ? '' : tl}${!bad && (active.code || o.code) && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code || o.code)}</b></div><p>${DL ? '🛵 Tell the rider at delivery' : R ? '🛵 Share with your rider' : '🛍 Say it at the counter'} · 🔒 Private</p></div>` : ''}${rider}
+    <div class="pb">${active.when && !bad && o.st !== 'done' ? `<div class="schb">⏰ Scheduled for <b>${esc(whenTxt(active.when))}</b>${SCH ? ' · we start cooking ~' + ampm(istHM(active.when - ((active.prep || 20) + (DL ? 15 : 0)) * 60000)) : ''}</div>` : ''}${eta}${!bad && (active.code || o.code) && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code || o.code)}</b></div><p>${DL ? '🛵 Tell the rider at delivery' : R ? '🛵 Share with your rider' : '🛍 Say it at the counter'} · 🔒 Private</p></div>` : ''}${cookCancel}${DL && o.st === 'out' ? riderLive(o) : ''}<div class="trk">${eta ? '' : hero}</div>
+    ${eta ? '' : tl}${rider}
     ${!bad && o.st !== 'done' && !DL && R ? `<div class="card"><h5>📍 Pickup address</h5>
       <div class="kv"><span><b>Secret Ovens</b><small>${esc(cfg.address || REST.address)}</small></span><button class="cp" data-copy="${esc('Secret Ovens, ' + (cfg.address || REST.address))}">Copy</button></div>
       <div class="kv"><span>Restaurant phone<small>${esc(cfg.phone || REST.phone)}</small></span><a class="cp" href="tel:+91${esc(cfg.phone || REST.phone)}">Call</a></div>

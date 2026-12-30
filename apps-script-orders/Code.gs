@@ -334,7 +334,7 @@ function pos_(b) {
       if (u.rider !== undefined && String(u.rider) !== String(rows[i][C.rider] || "")) { sh.getRange(r, C.rider + 1).setValue(String(u.rider || "")); rows[i][C.rider] = String(u.rider || ""); }
       let reason = String(u.reason || "").slice(0, 120);
       if (u.st === "rejected" && rzpRefund_(sh, r)) reason = (reason ? reason + " · " : "") + "refunded online ✓";   // restaurant declined a paid order → money back automatically
-      sh.getRange(r, C.st + 1, 1, 5).setValues([[u.st, Date.now(), u.ready ? new Date(Number(u.ready)) : "", reason, String(u.kot || "")]]);
+      sh.getRange(r, C.st + 1, 1, 5).setValues([[u.st, Date.now(), u.ready ? new Date(Number(u.ready)) : rows[i][C.ready] || "", reason, u.kot !== undefined && u.kot !== "" ? String(u.kot) : String(rows[i][C.kot] || "")]]);   // an update without ready time / token keeps the old ones
       rows[i][C.st] = u.st; done.push(String(u.id));
     });
     // UPI order whose money never arrived: cancel it by itself, so no food is cooked for it
@@ -350,9 +350,43 @@ function pos_(b) {
     const rdone = rows.filter(function (r) { return String(r[C.st]) === "done" && String(r[C.reason]).indexOf("Delivered by ") === 0 && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return { id: String(r[C.id]), by: String(r[C.reason]).slice(13), at: Number(r[C.stAt]) || Date.now() }; });
     privacySweep_(sh);
     const autoRef = rows.filter(function (r) { return String(r[C.st]) === "cancelled" && isAutoCancel_(r[C.reason]) && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return String(r[C.id]); });
+    todayMaybe_();
     return { ok: true, riders: ridersLive_(), rdone: rdone, rzp: !!gw_(), gw: gw_(), orders: out, cancels: cancels, expired: expired, autoRef: autoRef, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
   }
   return { ok: true, riders: ridersLive_(), rdone: [], rzp: !!gw_(), gw: gw_(), orders: [], cancels: [], expired: [], conflicts: [], done: done, menuV: getVal_(ROW.mv), now: Date.now() };
+}
+
+
+// ---------------- "Today" tab (owner, 30 Dec 2026: "I can't see the orders in the sheet") ----------------
+// Orders tab keeps every order at the BOTTOM. This tab is the easy view: today's orders, newest on top,
+// in plain words. Rebuilt by itself at most once a minute while the billing app or the customer app is open.
+const TODAY_SHEET = "Today";
+const TODAY_HEADERS = ["Time", "Order no", "Customer", "Mobile", "Type", "Items", "Total ₹", "Payment", "Status", "Rider", "Delivery / pickup code"];
+const ST_WORDS = { unpaid: "Waiting for payment", new: "NEW – accept in billing app", accepted: "Cooking", ready: "Ready", out: "Out for delivery", done: "Completed ✓", rejected: "Rejected (refunded)", cancelled: "Cancelled", expired: "Payment not received" };
+function todayMaybe_(force) {
+  const c = CacheService.getScriptCache(); if (!force && c.get("today")) return; c.put("today", "1", 55);
+  try {
+    const sh = ordSheet_(), n = sh.getLastRow(), today = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
+    const rows = n >= 2 ? sh.getRange(Math.max(2, n - 400), 1, n - Math.max(2, n - 400) + 1, ORD_HEADERS.length).getValues() : [];
+    const list = rows.filter(function (r) { const at = r[C.at] instanceof Date ? r[C.at] : new Date(Number(r[C.at]) || 0); return r[C.id] && Utilities.formatDate(at, "Asia/Kolkata", "yyyy-MM-dd") === today; }).reverse();
+    let money = 0, live = 0;
+    const out = list.map(function (r) {
+      const s = String(r[C.st]), rd = r[C.rider] ? riderById_(String(r[C.rider])) : null, paid = s !== "unpaid" && s !== "expired";
+      if (s === "done") money += Number(r[C.total]) || 0;
+      if (["new", "accepted", "ready", "out"].indexOf(s) >= 0) live++;
+      const at = r[C.at] instanceof Date ? r[C.at] : new Date(Number(r[C.at]) || 0);
+      return [Utilities.formatDate(at, "Asia/Kolkata", "h:mm a"), String(r[C.id]), String(r[C.name]), String(r[C.phone]), String(r[C.mode]), String(r[C.items]).slice(0, 300), Number(r[C.total]) || 0,
+        paid ? "Paid online ✓" : (s === "expired" ? "Not paid" : "Waiting"), (ST_WORDS[s] || s) + (r[C.reason] && /cancel|reject|refund|deliver/i.test(String(r[C.reason])) ? " · " + String(r[C.reason]).slice(0, 60) : ""),
+        rd ? rd.name : (r[C.rider] ? String(r[C.rider]) : ""), String(r[C.code] || "")];
+    });
+    let t = ss_().getSheetByName(TODAY_SHEET);
+    if (!t) { t = ss_().insertSheet(TODAY_SHEET, 0); }
+    t.clear();
+    t.getRange(1, 1).setValue("TODAY · " + Utilities.formatDate(new Date(), "Asia/Kolkata", "d MMM yyyy") + " · " + list.length + " orders · " + live + " running · ₹" + money + " completed · updated " + Utilities.formatDate(new Date(), "Asia/Kolkata", "h:mm a") + "  (full record: Orders tab, newest at the bottom)").setFontWeight("bold").setFontColor("#0E3B2C");
+    t.getRange(2, 1, 1, TODAY_HEADERS.length).setValues([TODAY_HEADERS]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A");
+    if (out.length) t.getRange(3, 1, out.length, TODAY_HEADERS.length).setValues(out);
+    t.setFrozenRows(2);
+  } catch (e) {}
 }
 
 // ---------------- privacy: keep customer details only as long as needed (DPDP Act 2023) ----------------
@@ -499,7 +533,7 @@ function sweepRows_(sh, from, rows) {
 function sweepMaybe_() {
   const c = CacheService.getScriptCache(); if (c.get("sweep")) return; c.put("sweep", "1", 60);
   const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
-  try { const sh = ordSheet_(), n = sh.getLastRow(); if (n < 2) return; const from = Math.max(2, n - 600), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues(); sweepRows_(sh, from, rows); }
+  try { const sh = ordSheet_(), n = sh.getLastRow(); if (n < 2) return; const from = Math.max(2, n - 600), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues(); sweepRows_(sh, from, rows); todayMaybe_(); }
   catch (e) { } finally { lock.releaseLock(); }
 }
 function cancel_(b) {
@@ -854,7 +888,7 @@ function meOrders_(b) {
   const from = Math.max(2, n - 3000), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues(), out = [];
   for (let i = rows.length - 1; i >= 0 && out.length < 40; i--) { const r = rows[i]; if (String(r[C.phone]).replace(/^'/, "") !== u.phone) continue; if (String(r[C.st]) === "unpaid" && Date.now() - (Number(r[C.stAt]) || 0) > 15 * 60000) continue;
     let items = []; try { items = JSON.parse(r[C.json] || "[]").map(function (l) { return { n: l.n, vl: l.vl, q: l.q, p: l.p }; }); } catch (e) { }
-    out.push({ id: String(r[C.id]), t: String(r[C.tok]), at: r[C.at] instanceof Date ? r[C.at].getTime() : Number(r[C.at]) || 0, total: Number(r[C.total]) || 0, st: String(r[C.st]), mode: /delivery/i.test(r[C.mode]) ? "delivery" : /rider/i.test(r[C.mode]) ? "rider" : "self", pay: /cash/i.test(r[C.pay]) ? "cash" : "rzp", fee: Number(r[C.fee]) || 0, pack: Number(r[C.pack]) || 0, addr: String(r[C.addr] || ""), when: Number(r[C.sched]) || 0, rew: Number(r[C.rew]) || 0, items: items }); }
+    out.push({ id: String(r[C.id]), t: String(r[C.tok]), at: r[C.at] instanceof Date ? r[C.at].getTime() : Number(r[C.at]) || 0, total: Number(r[C.total]) || 0, st: String(r[C.st]), mode: /delivery/i.test(r[C.mode]) ? "delivery" : /rider/i.test(r[C.mode]) ? "rider" : "self", pay: /cash/i.test(r[C.pay]) ? "cash" : "rzp", fee: Number(r[C.fee]) || 0, pack: Number(r[C.pack]) || 0, addr: String(r[C.addr] || ""), when: Number(r[C.sched]) || 0, rew: Number(r[C.rew]) || 0, code: /^(accepted|ready|out)$/.test(String(r[C.st])) ? String(r[C.code] || "").replace(/^'/, "") : "", items: items }); }
   return { ok: true, orders: out, reward: rewardInfo_(u.phone) };
 }
 function logout_(b) { const u = sessUser_(b.tok); if (!u) return { ok: true }; const h = sha256hex_("sess:" + String(b.tok)); accSheet_().getRange(u.r, A.sess + 1).setValue(u.sess.split(",").filter(function (x) { return x && x !== h; }).join(",")); CacheService.getScriptCache().remove("sess_" + h); return { ok: true }; }
