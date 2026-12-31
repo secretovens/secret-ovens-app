@@ -672,6 +672,7 @@ img{background-color:#EEE9DF}
 .wprog{margin:4px 0 14px;padding:14px;border-radius:14px;background:#FFF8E6;border:1px solid #F0DDB0}.wprog b{display:block;margin-top:8px;font-size:15px;color:#5A4410}
 .wbar{height:10px;border-radius:99px;background:#F1E4BE;overflow:hidden}.wbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#C9A23A,#E9C46A)}
 .wsteps{margin:0;padding-left:20px;font-size:14.5px;line-height:1.5;color:#3E4A44}.wsteps li{margin-bottom:8px}
+.fdnudge{margin:8px 0 2px;padding:9px 12px;border-radius:12px;background:#EAF6EF;border:1px dashed #7CC39B;color:#0F5132;font-size:13.5px;font-weight:600}
 </style>
 </head>
 <body>
@@ -864,7 +865,9 @@ const dlvOn = () => !!((DEMO || DLV().on) && RLAT() && RLNG());
 function roadKm(a1, o1, a2, o2){ const t = Math.PI / 180, da = (a2 - a1) * t, dn = (o2 - o1) * t, h = Math.sin(da / 2) ** 2 + Math.cos(a1 * t) * Math.cos(a2 * t) * Math.sin(dn / 2) ** 2; return Math.ceil(2 * 6371 * Math.asin(Math.sqrt(h)) * 1.3 * 10) / 10; }
 function feeFor(km){ const D = DLV(), bk = Number(D.baseKm) || 2, bf = Number(D.baseFee) || 0, pk = Number(D.perKm) || 0; return Math.round(km <= bk ? bf : bf + Math.ceil(km - bk) * pk); }
 function dlv(){ if (!pinSet || !addr.lat || !dlvOn()) return {set:false}; const km = roadKm(RLAT(), RLNG(), +addr.lat, +addr.lng), max = Number(DLV().maxKm) || 5; return {set:true, km, fee:feeFor(km), far:km > max, max}; }
-const feeNow = () => { if (mode !== 'delivery') return 0; const d = dlv(); return d.set && !d.far ? d.fee : 0; };
+const FREEABOVE = () => Number(DLV().freeAbove) > 0 ? Number(DLV().freeAbove) : 499;   /* (31 Dec) free home delivery on ₹499+ food — same rule as the order inbox */
+const freeDl = () => subT() >= FREEABOVE();
+const feeNow = () => { if (mode !== 'delivery' || freeDl()) return 0; const d = dlv(); return d.set && !d.far ? d.fee : 0; };
 const packNow = () => Math.max(0, Math.round(Number(DLV().pack) || 0));  /* owner (19 Dec, later): no packaging charge — 0 unless set in the billing app */
 const rewMin = () => Number(RW && RW.min) || 0;
 const rewNow = () => ME && RW && RW.now && subT() >= rewMin() ? Math.min(Number(RW.amt) || 50, subT()) : 0;
@@ -878,7 +881,7 @@ function feeWhy(km){ const D = DLV(), bk = Number(D.baseKm) || 2, bf = Number(D.
   return x ? `${rs(bf)} for the first ${bk} km + ${x} km × ${rs(pk)} = <b>${rs(bf + x * pk)}</b>` : `Within ${bk} km — flat <b>${rs(bf)}</b>`; }
 const travelMin = km => Math.round(5 + km * (Number(DLV().minsPerKm) || 4));
 function modeUI(){
-  const on = dlvOn(), D = DLV(), b = $('mDel'); if (b){ b.disabled = !on; $('mDelSub').textContent = on ? 'from ' + rs(D.baseFee) : 'Coming soon'; }
+  const on = dlvOn(), D = DLV(), b = $('mDel'); if (b){ b.disabled = !on; $('mDelSub').textContent = on ? 'FREE on ₹' + FREEABOVE() + '+' : 'Coming soon'; }
   if (!on && mode === 'delivery'){ mode = 'self'; store.set('so_mode', mode); }
   document.querySelectorAll('.mode button').forEach(x => x.classList.toggle('on', x.dataset.mode === mode));
   if ($('perkMode')) $('perkMode').classList.toggle('off', !on);
@@ -889,9 +892,9 @@ function dRefresh(){
   const d = dlv();
   if (!d.set) dinfoUI(addr.forOther ? 'Search their area, or paste their WhatsApp location.' : 'Tap “Share my current location” at your home — or search your area.', 'wait');
   else if (d.far) dinfoUI(`Sorry, ${d.km} km is outside our delivery area (up to ${d.max} km). Choose Takeaway or Your rider.`, 'bad');
-  else dinfoUI(`✓ We deliver here · ${d.km} km away · at your door in ~${prepParts().total + travelMin(d.km)} min`, 'ok', rs(d.fee));
+  else dinfoUI(`✓ We deliver here · ${d.km} km away · at your door in ~${prepParts().total + travelMin(d.km)} min`, 'ok', freeDl() ? 'FREE' : rs(d.fee));
   if ($('feeWhy')) $('feeWhy').style.display = d.set && !d.far ? '' : 'none';
-  if ($('feeWhy')) $('feeWhy').innerHTML = d.set && !d.far ? `<b>Why ${rs(d.fee)}?</b> Your home is <b>${d.km} km</b> from our kitchen. ${feeWhy(d.km)}. Food stays at restaurant menu prices.` : '';
+  if ($('feeWhy')) $('feeWhy').innerHTML = d.set && !d.far && freeDl() ? `<b>Delivery is FREE</b> — your food total is ₹${FREEABOVE()} or more.` : d.set && !d.far ? `<b>Why ${rs(d.fee)}?</b> Free delivery on orders of ₹${FREEABOVE()}+. Your home is <b>${d.km} km</b> from our kitchen. ${feeWhy(d.km)}. Food stays at restaurant menu prices.` : '';
   if ($('dbill')) $('dbill').innerHTML = billRows(); if ($('payAmt')) $('payAmt').textContent = rs(grand());
 }
 function initMap(){
@@ -1154,7 +1157,7 @@ function etaCard(){ const P = prepParts(), m = P.total, bits = ['longest dish ' 
   return `<div class="eta"><div class="clock">${m}<small>MIN</small></div><div><b>Ready in about ${m} minutes</b><span>${esc(bits.join(' · '))}</span><span>${mode === 'rider' ? 'Counted from when we confirm. We\'ll tell you exactly when to book your rider.' : 'Counted from when we confirm. We\'ll tell you when to leave.'}</span></div></div>`; }
 const dMinBad = () => mode === 'delivery' && Number(DLV().minOrder) > 0 && subT() < Number(DLV().minOrder);
 function billRows(){ const s = subT(), d = dlv(), D = DLV();
-  const del = mode === 'delivery' ? (d.set && !d.far ? `<div class="bill"><span>Delivery fee · your home is ${d.km} km away</span><span>${rs(d.fee)}</span></div>` : `<div class="bill"><span>Delivery fee <small class="tiny">(set your location)</small></span><span>from ${rs(D.baseFee)}</span></div>`)
+  const del = mode === 'delivery' ? (freeDl() ? `<div class="bill fr"><span>Delivery${d.set ? ' · ' + d.km + ' km' : ''} <small class="tiny">· free on ₹${FREEABOVE()}+</small></span><span>FREE</span></div>` : (d.set && !d.far ? `<div class="bill"><span>Delivery fee · your home is ${d.km} km away</span><span>${rs(d.fee)}</span></div>` : `<div class="bill"><span>Delivery fee <small class="tiny">(set your location)</small></span><span>from ${rs(D.baseFee)}</span></div>`) + (subT() > 0 ? `<div class="fdnudge">🛵 Add <b>${rs(FREEABOVE() - subT())}</b> more for <b>FREE delivery</b></div>` : ''))
     : `<div class="bill fr"><span>${mode === 'rider' ? 'Delivery' : 'Takeaway'}</span><span>${mode === 'rider' ? 'Your rider' : 'FREE'}</span></div>`;
   const pk = packNow();
   return `<div class="bill"><span>Item total <small class="tiny">· restaurant menu prices</small></span><span>${rs(s)}</span></div><div class="bill fr"><span>Platform fee</span><span>₹0</span></div>${pk ? `<div class="bill"><span>Packaging</span><span>${rs(pk)}</span></div>` : ''}${del}${rewNow() ? `<div class="bill rw"><span>🎁 App reward</span><span>−${rs(rewNow())}</span></div>` : ME && RW && RW.now && subT() ? `<div class="bill rw"><span>🎁 Add ${rs(rewMin() - subT())} more to use your ₹${RW.amt} reward</span><span></span></div>` : ''}<div class="bill t"><span>To pay</span><span>${rs(grand())}</span></div>${ME && RW && !RW.now && RW.left ? `<div class="rwnote">🎁 ${RW.left} more order${RW.left > 1 ? 's' : ''}, then ₹${RW.amt} off</div>` : ''}`; }
@@ -1330,7 +1333,7 @@ async function place(){
     if (DEMO){ await new Promise(ok => setTimeout(ok, 900)); r = {ok:true, id:payId, t:'demo', prep:cartPrep(), total:body.total}; demoStart(body, r); }
     else r = await postJSON(API, body);
     if (r.ok && r.rzp){ const res = await rzpPay(r, body); if (!res.ok){ coErr = res.msg; placing = false; payId = null; renderCO(); return; } }
-    const mk = () => ({id:r.id, t:r.t, rew:Number(r.rew) || 0, at:Date.now(), when:whenAt || 0, total:r.total, prep:r.prep, mode, pay, fee:r.fee || (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', forName:mode === 'delivery' && addr.forOther ? addr.forName : '', forPhone:mode === 'delivery' && addr.forOther ? addr.forPhone : '', name:cust.n, loc:mode === 'delivery' && addr.lat ? (+addr.lat).toFixed(6) + ',' + (+addr.lng).toFixed(6) : '', items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))});
+    const mk = () => ({id:r.id, t:r.t, rew:Number(r.rew) || 0, at:Date.now(), when:whenAt || 0, total:r.total, prep:r.prep, mode, pay, fee:r.fee !== undefined ? Number(r.fee) : (mode === 'delivery' ? dd.fee : 0), pack:r.pack != null ? r.pack : packNow(), code:r.code || (DEMO ? String(1000 + Math.floor(Math.random() * 9000)) : ''), payAmt:r.payAmt || '', km:r.km || dd.km || 0, addr:mode === 'delivery' ? [addr.house, addr.area, addr.landmark ? 'near ' + addr.landmark : ''].filter(Boolean).join(', ') : '', forName:mode === 'delivery' && addr.forOther ? addr.forName : '', forPhone:mode === 'delivery' && addr.forOther ? addr.forPhone : '', name:cust.n, loc:mode === 'delivery' && addr.lat ? (+addr.lat).toFixed(6) + ',' + (+addr.lng).toFixed(6) : '', items:L.map(l => ({n:l.it.n, vl:l.vl, q:l.q, p:l.p}))});
     if (r.ok && r.cf){ const pd = mk(); store.set('so_pend', pd); const res = await cfPay(r);
       if (!res.ok){ coErr = res.msg; placing = false; payId = null; renderCO(); if (res.watch) cfWatch(pd); else store.del('so_pend'); return; }
       store.del('so_pend'); }
@@ -2013,7 +2016,7 @@ function whyItems(){
 function whyCompare(){
   const it = whyItems(); if (!it.length) return '';
   const food = it.reduce((a, x) => a + x.p * x.q, 0), D = DLV(), km = 2;
-  const ourDel = Math.round((Number(D.baseFee) || 0) + Math.max(0, km - (Number(D.baseKm) || 0)) * (Number(D.perKm) || 0)), ourPack = Math.round(Number(D.pack) || 0);
+  const ourDel = food >= FREEABOVE() ? 0 : Math.round((Number(D.baseFee) || 0) + Math.max(0, km - (Number(D.baseKm) || 0)) * (Number(D.perKm) || 0)), ourPack = Math.round(Number(D.pack) || 0);
   const oFood = Math.round(food * (1 + OTHER.markup) / 5) * 5, oFees = OTHER.platform + OTHER.pack + OTHER.delivery, oTax = Math.round(oFees * OTHER.gstOnFees);
   const oTot = oFood + oFees + oTax, us = food + ourDel + ourPack, save = oTot - us;
   const row = (l, o, u, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td>${l}</td><td>${o}</td><td>${u}</td></tr>`;
@@ -2023,7 +2026,7 @@ function whyCompare(){
     ${row('Food', rs(oFood) + '<small>menu ~20% higher</small>', rs(food) + '<small>restaurant price</small>')}
     ${row('Platform fee', rs(OTHER.platform), '₹0')}
     ${row('Packaging', rs(OTHER.pack), ourPack ? rs(ourPack) : '₹0')}
-    ${row('Delivery', rs(OTHER.delivery), rs(ourDel))}
+    ${row('Delivery', rs(OTHER.delivery), ourDel ? rs(ourDel) : 'FREE')}
     ${row('GST on fees', rs(oTax), '₹0')}
     ${row('You pay', rs(oTot), rs(us), 'tot')}
     </tbody></table>
@@ -2036,7 +2039,7 @@ function drawWhy(){
   if (WHY === 'fees') body = `<h3>No extra fees. Only the food.</h3>
     <p>Food apps add their own charges on top of the food. We add none.</p>
     <ul class="wlist"><li><b>Platform fee</b><span>₹0</span></li><li><b>Convenience / service fee</b><span>₹0</span></li><li><b>Small-order fee</b><span>₹0</span></li><li><b>Rain or late-night surge</b><span>₹0</span></li><li><b>Packaging</b><span>${Number(D.pack) ? rs(D.pack) : '₹0'}</span></li><li><b>Takeaway — you collect</b><span>₹0</span></li></ul>
-    <p class="wfine">Home delivery has only a distance charge: ${rs(D.baseFee)} up to ${D.baseKm} km, then ${rs(D.perKm)} per km (up to ${D.maxKm} km). You see it before you pay. See the <b>Same price</b> tab for a full bill compared with other apps.</p>`;
+    <p class="wfine"><b>Home delivery is FREE on orders of ₹${FREEABOVE()} or more</b> (up to ${D.maxKm} km). Below that, only a distance charge: ${rs(D.baseFee)} up to ${D.baseKm} km, then ${rs(D.perKm)} per km. You see it before you pay. See the <b>Same price</b> tab for a full bill compared with other apps.</p>`;
   else if (WHY === 'price') body = `<h3>Same price as sitting in the restaurant</h3>
     <p>Food apps take a big share of every order from the restaurant, so restaurants usually list their dishes <b>higher</b> on those apps. Here you pay our <b>own menu price</b> — the same as at our counter.</p>${whyCompare()}`;
   else { const rw = typeof RW !== 'undefined' && RW ? RW : null, done = rw ? Math.max(0, (rw.every - 1) - rw.left) : 0;

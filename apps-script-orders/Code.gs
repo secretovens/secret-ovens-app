@@ -245,7 +245,7 @@ function placeOrder_(b) {
     if (a.forName || a.forPhone) { const fn = String(a.forName || "").trim().slice(0, 40), fp = String(a.forPhone || "").replace(/\D/g, "");
       if (!/^[A-Za-z\u0900-\u097F .'-]{2,40}$/.test(fn) || !/^[6-9]\d{9}$/.test(fp)) return { ok: false, error: "addr", msg: "Please enter the receiver's name and 10-digit mobile number." };
       forWho = " · Deliver to: " + fn + " (" + fp + ")"; }
-    dl = { km: km, fee: deliveryFee_(D, km), addr: house + ", " + area + (mark ? " (" + (/^(near|opp|opposite|behind|beside|next to)\b/i.test(mark) ? mark : "near " + mark) + ")" : "") + (cty && area.toLowerCase().indexOf(cty.toLowerCase()) < 0 ? ", " + cty : "") + (apin ? " - " + apin : "") + forWho + (a.pinOk === true ? " · 📍 pin confirmed by customer" : ""), loc: la.toFixed(6) + "," + lg.toFixed(6) };
+    dl = { km: km, fee: itemTotal >= freeAbove_(D) ? 0 : deliveryFee_(D, km), addr: house + ", " + area + (mark ? " (" + (/^(near|opp|opposite|behind|beside|next to)\b/i.test(mark) ? mark : "near " + mark) + ")" : "") + (cty && area.toLowerCase().indexOf(cty.toLowerCase()) < 0 ? ", " + cty : "") + (apin ? " - " + apin : "") + forWho + (a.pinOk === true ? " · 📍 pin confirmed by customer" : ""), loc: la.toFixed(6) + "," + lg.toFixed(6) };
   }
   // owner (19 Dec): flat packaging on every app order — takeaway, rider and home delivery
   const pack = Math.max(0, Math.round(Number((cfg.delivery || {}).pack) || 0));
@@ -632,6 +632,8 @@ function roadKm_(a1, o1, a2, o2) {
   return Math.ceil(2 * R * Math.asin(Math.sqrt(h)) * 1.3 * 10) / 10;
 }
 // fixed charge for the first few km, then a charge for every extra km (started km counts as a full km)
+// (31 Dec, owner) home delivery is FREE (whole range) when the food total is ₹499 or more; billing app can set delivery.freeAbove later
+function freeAbove_(D) { const v = Number((D || {}).freeAbove); return v > 0 ? v : 499; }
 function deliveryFee_(D, km) {
   const baseKm = Number(D.baseKm) || 2, baseFee = Number(D.baseFee) || 0, perKm = Number(D.perKm) || 0;
   return Math.round(km <= baseKm ? baseFee : baseFee + Math.ceil(km - baseKm) * perKm);
