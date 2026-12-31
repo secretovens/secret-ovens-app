@@ -369,7 +369,8 @@ function pos_(b) {
     privacySweep_(sh);
     const autoRef = rows.filter(function (r) { return String(r[C.st]) === "cancelled" && isAutoCancel_(r[C.reason]) && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return String(r[C.id]); });
     ownerChecks_(rows); todayMaybe_();
-    return { ok: true, riders: ridersLive_(), rdone: rdone, rzp: !!gw_(), gw: gw_(), orders: out, cancels: cancels, expired: expired, autoRef: autoRef, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
+    let alerts = []; try { alerts = JSON.parse(CacheService.getScriptCache().get("alog") || "[]").filter(function (x) { return Date.now() - x.at < 2 * 3600000 && x.k !== "posoff"; }); } catch (e) { }
+    return { ok: true, alerts: alerts, riders: ridersLive_(), rdone: rdone, rzp: !!gw_(), gw: gw_(), orders: out, cancels: cancels, expired: expired, autoRef: autoRef, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
   }
   return { ok: true, riders: ridersLive_(), rdone: [], rzp: !!gw_(), gw: gw_(), orders: [], cancels: [], expired: [], conflicts: [], done: done, menuV: getVal_(ROW.mv), now: Date.now() };
 }
@@ -392,6 +393,7 @@ function alertTopic_() {
 function alert_(key, msg) {
   try {
     const c = CacheService.getScriptCache(); if (c.get("al_" + key)) return false; c.put("al_" + key, "1", 1200);
+    try { const L = JSON.parse(c.get("alog") || "[]").filter(function (x) { return Date.now() - x.at < 2 * 3600000; }); L.push({ k: key, at: Date.now(), msg: String(msg).slice(0, 220) }); c.put("alog", JSON.stringify(L.slice(-15)), 21600); } catch (e) { }   // (31 Dec) shown inside the billing app too
     UrlFetchApp.fetch("https://ntfy.sh/" + alertTopic_(), { method: "post", payload: String(msg).slice(0, 300), headers: { Title: "Secret Ovens", Priority: "high", Tags: "rotating_light" }, muteHttpExceptions: true });
     try { setupSheet_().getRange(12, 3).setValue(Utilities.formatDate(new Date(), "Asia/Kolkata", "dd MMM HH:mm") + " · last alert: " + String(msg).slice(0, 120)); } catch (e) { }
     return true;

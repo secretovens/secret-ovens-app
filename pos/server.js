@@ -493,7 +493,7 @@ function body(req) {
    Every file is checked (SHA-256) before it is used, the old files are kept in data/app-backup,
    and only app files are replaced — bills, menu, settings and codes in data/ are never touched. */
 const https = require('https');
-const APP_VERSION = '2.56';
+const APP_VERSION = '2.57';
 const UPD_BASE = process.env.SO_UPD_BASE || 'https://raw.githubusercontent.com/secretovens/secret-ovens-app/main/pos/';
 const F_UPD = path.join(DATA, 'update.json');
 let upd = Object.assign({ auto: true, lastCheck: 0, latest: '', notes: '', lastError: '', lastUpdated: 0, from: '' }, readJSON(F_UPD, {}));
@@ -677,6 +677,7 @@ async function webSync() {
       audit('system', 'app_cancel', 'App order ' + w.id + ' (' + w.name + ', ₹' + w.total + ') CANCELLED by the customer' + (late ? ' after it was accepted — stop cooking and cancel the bill' : '') + (w.refund ? ' — refund ₹' + (refAmt != null ? refAmt + ' of ₹' + w.total : w.total) + ' to ' + w.phone : refAmt === 0 ? ' — no refund (food was ready / 0% setting)' : ''), true);
     }
     webSt.rzp = !!r.rzp; webSt.gw = r.gw || (r.rzp ? 'rzp' : '');
+    if (Array.isArray(r.alerts)) webSt.alerts = r.alerts;   /* v2.57: inbox alerts (rider stuck, refund failing, OTP down, order waiting) shown on the counter */
     /* v2.42 rider app: live positions, and orders the rider delivered himself (customer's code checked by the inbox) */
     if (Array.isArray(r.riders)) webSt.riders = r.riders;
     let rd = 0;
@@ -839,7 +840,7 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/logout') { sessions.delete(req.headers['x-token']); audit(s.role, 'logout', s.role + ' logged out', false); flushAudit(); return send(res, 200, { ok: true }); }
     if (p === '/api/me') return send(res, 200, { role: s.role, pinsDefault: auth.pinsDefault });
-    if (p === '/api/version') return send(res, 200, { version: db ? db.version : 0, app: APP_VERSION, web: s.role === 'staff' ? 0 : webPending().length, webr: s.role === 'staff' ? 0 : webo.list.filter(w => w.st === 'custcancel' && ((w.refund && !w.refunded) || (w.late && !w.lateOk))).length });
+    if (p === '/api/version') return send(res, 200, { version: db ? db.version : 0, app: APP_VERSION, wal: (webSt.alerts || []).map(x => x.at).join(), web: s.role === 'staff' ? 0 : webPending().length, webr: s.role === 'staff' ? 0 : webo.list.filter(w => w.st === 'custcancel' && ((w.refund && !w.refunded) || (w.late && !w.lateOk))).length });
     if (p === '/api/data' && req.method === 'GET') return send(res, 200, { version: db ? db.version : 0, data: db ? db.data : null });
     if (p === '/api/data' && req.method === 'POST') {
       const b = await body(req);
@@ -879,7 +880,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/web' && req.method === 'GET') {
       const now = Date.now();
       for (const w of webo.list) if (w.st === 'accepting' && now - (w.claimAt || 0) > 120000) w.st = 'new'; /* a device that claimed and then failed */
-      return send(res, 200, { riders: ridersView(), autoAssign: web.autoAssign === true, rzp: !!webSt.rzp, gw: webSt.gw || '', payWait: Number(web.payWait) || 20, on: !!(web.url && web.on), url: !!web.url, paused: !!web.paused, lastOk: webSt.lastOk, error: webSt.lastErr, pending: webPending(), refunds: webo.list.filter(w => w.st === 'custcancel' && ((w.refund && !w.refunded) || (w.late && !w.lateOk))), recent: webo.list.filter(w => w.st !== 'new').slice(-15).reverse() });
+      return send(res, 200, { riders: ridersView(), autoAssign: web.autoAssign === true, rzp: !!webSt.rzp, gw: webSt.gw || '', payWait: Number(web.payWait) || 20, on: !!(web.url && web.on), url: !!web.url, paused: !!web.paused, lastOk: webSt.lastOk, error: webSt.lastErr, pending: webPending(), alerts: webSt.alerts || [], refunds: webo.list.filter(w => w.st === 'custcancel' && ((w.refund && !w.refunded) || (w.late && !w.lateOk))), recent: webo.list.filter(w => w.st !== 'new').slice(-15).reverse() });
     }
     if (p === '/api/web/act' && req.method === 'POST') {
       const b = await body(req), w = webo.list.find(x => x.id === String(b.id || ''));

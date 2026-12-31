@@ -409,6 +409,7 @@ tr.cx td{color:var(--red);text-decoration:line-through}tr.cx td:last-child{text-
   .hint{font-size:13px}.more button{font-size:14px}
 }
 @media(min-width:1181px) and (max-height:800px){.line{padding:8px 2px}.kgroup{margin:10px 0 2px}.slipbtns .btn.big{min-height:50px}}
+#alertBar{position:fixed;top:72px;left:50%;transform:translateX(-50%);width:min(960px,calc(100% - 24px));z-index:60}.alerts{display:flex;flex-direction:column;gap:8px;margin:0}.alertc{box-shadow:0 10px 30px rgba(0,0,0,.18)}.alertc{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#FDECEA;border:2px solid #E0483C;color:#6B1410;font-weight:700;font-size:15px;animation:alPulse 1.6s ease-in-out 3}.alertc span{flex:1;line-height:1.35}.alertc small{color:#9A3B33;font-weight:600;white-space:nowrap}@keyframes alPulse{50%{box-shadow:0 0 0 6px rgba(224,72,60,.25)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1832,6 +1833,18 @@ document.addEventListener('change', guard(async e => { const el = e.target.close
    customer's phone shows the ready time. Tap items ready → customer sees "Ready" → Handed over. */
 const WEB = {n:0, prev:0, lastDing:0, data:null, sel:{}};
 let audioCtx = null;
+/* v2.57: alerts from the order inbox — the owner has no phone at the counter, so they show here, with a sound */
+function alertSeen(){ try { return JSON.parse(localStorage.getItem('alSeen') || '{}'); } catch (e) { return {}; } }
+function alertCards(){
+  const L = ((WEB.data && WEB.data.alerts) || []).filter(a => !alertSeen()[a.k + '@' + a.at]).sort((a, b) => b.at - a.at);
+  if (!L.length) return '';
+  return `<div class="alerts">${L.map(a => `<div class="alertc"><span>${esc(a.msg)}</span><small>${new Date(a.at).toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'})}</small><button class="btn sm" data-alok="${esc(a.k + '@' + a.at)}">OK, seen</button></div>`).join('')}</div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-alok]'); if (!b) return; const s = alertSeen(); s[b.dataset.alok] = Date.now(); try { localStorage.setItem('alSeen', JSON.stringify(s)); } catch (e2) {} b.closest('.alertc').remove(); paintAlerts(); });
+let alertHeard = '';
+/* shown on every screen (billing, reports, settings…), just under the top bar */
+function paintAlerts(){ let el = document.getElementById('alertBar'); if (!el){ el = document.createElement('div'); el.id = 'alertBar'; document.body.appendChild(el); } el.innerHTML = alertCards(); }
+function alertSound(){ const L = ((WEB.data && WEB.data.alerts) || []).filter(a => !alertSeen()[a.k + '@' + a.at]), key = L.map(a => a.k + a.at).join(); if (L.length && key !== alertHeard) { alertHeard = key; ding(); } }
 function ding(){
   try{ audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); const t = audioCtx.currentTime;
     [[880, 0], [1175, .2], [1568, .4], [1175, .75], [1568, .95]].forEach(([f, d]) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'triangle'; o.frequency.value = f;
@@ -1844,7 +1857,7 @@ function webPill(){
   if (!p){ p = document.createElement('button'); p.id = 'webpill'; p.setAttribute('data-act', 'webopen'); document.body.appendChild(p); }
   p.innerHTML = `🔔 <b>${WEB.n}</b> new app order${WEB.n > 1 ? 's' : ''} · tap to accept`;
 }
-async function webRefresh(){ try{ WEB.data = await API.call('/api/web'); }catch(e){ return; } if (S.view === 'floor' && !isOpenModal() && !typing() && !working) viewFloor(); }
+async function webRefresh(){ try{ WEB.data = await API.call('/api/web'); }catch(e){ return; } alertSound(); paintAlerts(); if (S.view === 'floor' && !isOpenModal() && !typing() && !working) viewFloor(); }
 function webTick(n, nr){
   WEB.n = n || 0; webPill();
   if ((nr || 0) > (WEB.nr || 0)){ ding(); toast('↩ A customer cancelled an app order — refund needed (see App orders)', 'err'); }
@@ -2031,6 +2044,7 @@ setInterval(async () => {
   try{
     const vr = await API.call('/api/version'), v = vr.version;
     if (vr.web !== undefined) webTick(vr.web, vr.webr || 0);
+    if ((vr.wal || '') !== (WEB.wal || '')){ WEB.wal = vr.wal || ''; webRefresh(); }   /* v2.57: new inbox alert → fetch and show it */
     if (vr.app){ if (!S.appVer) S.appVer = vr.app; else if (vr.app !== S.appVer && (S.reloadSoon || (!isOpenModal() && !typing() && S.view !== 'order'))){ location.reload(); return; } }
     if (v !== Store.ver && !working){
       await Store.load();

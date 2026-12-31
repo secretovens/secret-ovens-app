@@ -1,8 +1,8 @@
 {
-  "version": "2.56",
-  "notes": "App reward is now every 5th order (₹50 off); bill shows 'App reward'.",
+  "version": "2.57",
+  "notes": "Alerts from the app (rider stuck at a door, refund failing, OTP down, app order waiting) now show at the top of the main screen with a sound.",
   "files": {
-    "server.js": "ee3d8d0523bf93a176de56f817fc4f3f0425a977bf8d1bdbe3ec8d19c5e37e5f",
+    "server.js": "ece4ce8089272c7b09825dc0857a51869fe7494d6fc5ca5d1593c0de6c0d8b5b",
     "SecretOvens.vbs": "bf4d55e5dffff35ff1472281c99257e342cb052bc92074e74a03a468b7fcf776",
     "INTERNET-LINK-Windows.bat": "c8ca6e60ab0bac5f792fd95a3c10f6826edc4c4f6c8d120b1447270c153c192f",
     "UNINSTALL-Secret-Ovens.bat": "f982d826e9bbb894f02cb3520d2002e3714157069a331c5b47017f961082badd",
@@ -11,7 +11,7 @@
     "public/icon-192.png": "c1a59d96299f23c47c22609083996533f9a481c06d4e8efedbb1a683433fac95",
     "public/icon.ico": "a30840b2bd7a76bce9b8c31742f724b2acbd2cd3586ab162dcd68d6805565b57",
     "public/icon.svg": "fc82a85672129e60dfff7c5c9319cee61b285301bfa6a93956872628e4bd3f21",
-    "public/index.html": "362a5cb63a37580d967b67e88c3eb6a274da2bbbd77e6e6d881c29b51f11cdbc",
+    "public/index.html": "4a06c57b9972aaf5d11c170e96cf05d6463677748602524d39ff631838b56fb1",
     "public/manifest.json": "dbf70c59bbe050f620860624c28f3cf9402c6df560a2d892562c64fe049363b8"
   }
 }
