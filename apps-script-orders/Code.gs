@@ -776,6 +776,14 @@ function riderSync_(b) {
   if (b.sub) { try { const sb = typeof b.sub === "string" ? JSON.parse(b.sub) : b.sub;   // his phone's push address (for order alerts when the app is closed)
     if (sb && /^https:\/\//.test(sb.endpoint || "") && sb.keys && sb.keys.p256dh && sb.keys.auth && JSON.stringify(sb).length < 1500) P.setProperty("rsub_" + rd.id, JSON.stringify({ endpoint: sb.endpoint, keys: { p256dh: sb.keys.p256dh, auth: sb.keys.auth } })); } catch (e) {} }
   const j = riderJobs_(rd), c = cfg_();
+  // (31 Dec) "Picked up" never lost: the phone re-sends the orders it picked (a tap made without internet), and once
+  // the rider is 300 m+ from the restaurant with an order, the order counts as picked up even if he forgot to tap
+  const want = Array.isArray(b.picked) ? b.picked.map(String) : [], sla = Number(c.lat), slo = Number(c.lng);
+  const away = good && sla && slo && roadKm_(lat, lng, sla, slo) / 1.3 > 0.3 && (Number(b.acc) || 0) < 150;
+  j.jobs.forEach(function (x) {
+    if (P.getProperty("rpk_" + x.id)) { x.picked = true; return; }
+    if (want.indexOf(String(x.id)) >= 0 || away) { P.setProperty("rpk_" + x.id, String(Date.now())); x.picked = true; }
+  });
   return { ok: true, vapid: c.vapid || "", name: rd.name, jobs: j.jobs, today: j.today, live: Date.now() - hb_() < LIVE_MS, shop: { phone: c.phone || "", lat: c.lat || "", lng: c.lng || "" }, now: Date.now() };
 }
 function riderDone_(b) {
