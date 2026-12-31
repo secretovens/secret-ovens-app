@@ -975,7 +975,7 @@ function meSave_(b) {
 function meOrders_(b) {
   sweepMaybe_();
   const u = sessUser_(b.tok); if (!u) return { ok: false, error: "login" };
-  const sh = ordSheet_(), n = sh.getLastRow(); if (n < 2) return { ok: true, orders: [] };
+  const sh = ordSheet_(), n = sh.getLastRow(); if (n < 2) return { ok: true, orders: [], reward: rewardInfo_(u.phone) };
   const from = Math.max(2, n - 3000), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues(), out = [];
   for (let i = rows.length - 1; i >= 0 && out.length < 40; i--) { const r = rows[i]; if (String(r[C.phone]).replace(/^'/, "") !== u.phone) continue; if (String(r[C.st]) === "unpaid" && Date.now() - (Number(r[C.stAt]) || 0) > 15 * 60000) continue;
     let items = []; try { items = JSON.parse(r[C.json] || "[]").map(function (l) { return { n: l.n, vl: l.vl, q: l.q, p: l.p }; }); } catch (e) { }
