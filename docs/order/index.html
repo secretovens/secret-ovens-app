@@ -673,6 +673,9 @@ img{background-color:#EEE9DF}
 .wbar{height:10px;border-radius:99px;background:#F1E4BE;overflow:hidden}.wbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#C9A23A,#E9C46A)}
 .wsteps{margin:0;padding-left:20px;font-size:14.5px;line-height:1.5;color:#3E4A44}.wsteps li{margin-bottom:8px}
 .fdnudge{margin:8px 0 2px;padding:9px 12px;border-radius:12px;background:#EAF6EF;border:1px dashed #7CC39B;color:#0F5132;font-size:13.5px;font-weight:600}
+.fdbar{pointer-events:none;max-width:688px;margin:0 auto 6px;padding:8px 14px 9px;border-radius:14px;background:#FFF8E6;border:1px solid #F0D48A;color:#4A3A0C;font-size:13.5px;font-weight:600;box-shadow:0 8px 20px rgba(14,59,44,.18);transform:translateY(150%);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.2,1),opacity .2s}
+.bar.show .fdbar{transform:none;opacity:1}.fdbar.hide{display:none}.fdbar b{color:#0F5132}
+.fdp{display:block;height:5px;margin-top:6px;border-radius:99px;background:#F1E4BE;overflow:hidden}.fdp u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1B6B4C,#2E9C6C);transition:width .35s}
 </style>
 </head>
 <body>
@@ -717,7 +720,7 @@ img{background-color:#EEE9DF}
 <footer><b style="color:var(--ink)">Secret Ovens</b> · <span id="fAddr">SC-43, Shastri Nagar, Ghaziabad-201002</span><br>Call / WhatsApp <a href="tel:+917678490341" style="color:inherit">7678490341</a> · Instagram <a href="https://instagram.com/secret_ovens_2024" style="color:inherit" target="_blank" rel="noopener">@secret_ovens_2024</a><br>100% pure vegetarian kitchen<br><a href="terms.html" style="color:inherit">Terms</a> · <a href="refund.html" style="color:inherit">Cancellation &amp; Refund</a> · <a href="shipping.html" style="color:inherit">Delivery</a> · <a href="privacy.html" style="color:inherit">Privacy</a> · <a href="contact.html" style="color:inherit">Contact us</a><span id="fFssai"></span></footer>
 </div>
 
-<div class="bar" id="bar"><button id="openCart" type="button"><span class="l"><span id="barCount">0 items</span><b id="barTotal">₹0</b></span><span class="r">View cart <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span></button></div>
+<div class="bar" id="bar"><div class="fdbar hide" id="fdBar" aria-live="polite"></div><button id="openCart" type="button"><span class="l"><span id="barCount">0 items</span><b id="barTotal">₹0</b></span><span class="r">View cart <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span></button></div>
 <nav class="tabbar" id="tabbar" aria-label="Main"><button type="button" data-tb="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>Home</button><button type="button" data-tb="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></svg>Menu</button><button type="button" data-tb="orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Orders<i class="tdot hide" id="tbLive"></i></button><button type="button" data-tb="you"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span id="tbYou">You</span></button></nav>
 <div class="sheet" id="optSheet" role="dialog" aria-modal="true" aria-label="Choose options"><div class="panel" id="optPanel"></div></div>
 <div class="sheet" id="coSheet" role="dialog" aria-modal="true" aria-label="Checkout"><div class="panel full" id="coPanel"></div></div>
@@ -1104,6 +1107,11 @@ function refresh(){
   $('bar').classList.toggle('show', n > 0 && !$('coSheet').classList.contains('on'));
   $('barCount').textContent = n + (n === 1 ? ' item' : ' items') + ' · ready in ~' + cartPrep() + ' min';
   $('barTotal').textContent = rs(subT());
+  { /* (31 Dec, owner) while picking dishes: how much more for free delivery — like the big food apps */
+    const fb = $('fdBar'), st = subT(), F = FREEABOVE(), on = n > 0 && mode === 'delivery' && dlvOn();
+    fb.classList.toggle('hide', !on);
+    if (on) fb.innerHTML = st >= F ? `<b>🎉 FREE delivery unlocked</b><i class="fdp"><u style="width:100%"></u></i>`
+      : `<span>🛵 Add <b>${rs(F - st)}</b> more for <b>FREE delivery</b></span><i class="fdp"><u style="width:${Math.max(4, Math.round(st / F * 100))}%"></u></i>`; }
   if ($('coSheet').classList.contains('on') && step === 1 && !placing) renderCO();
 }
 function bump(k, d, extra){
@@ -1125,7 +1133,7 @@ function tabGo(t){
 }
 function tabMark(){ const st = document.querySelector('.stick'), inMenu = st && st.getBoundingClientRect().top <= 4;
   document.querySelectorAll('#tabbar [data-tb]').forEach(b => b.classList.toggle('on', b.dataset.tb === (inMenu ? 'menu' : 'home')));
-  const you = $('tbYou'); if (you) you.textContent = ME && ME.user && 'Account';
+  const you = $('tbYou'); if (you) you.textContent = 'Account';
   const lv = $('tbLive'); if (lv) lv.classList.toggle('hide', !$('myOrders').classList.contains('live'));
 }
 let tabT = 0; window.addEventListener('scroll', () => { if (tabT) return; tabT = requestAnimationFrame(() => { tabT = 0; tabMark(); }); }, {passive:true});
