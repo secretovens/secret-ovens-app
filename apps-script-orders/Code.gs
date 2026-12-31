@@ -186,9 +186,9 @@ function handlePost_(e) {
 
 // Customer places an order (after paying by UPI). Prices are taken from the POS menu, never from the phone.
 
-// ---- Rewards (owner 28 Dec 2026): ₹50 off every 10th order of a logged-in customer ----
+// ---- Rewards (owner 28 Dec 2026, changed 31 Dec): ₹50 off every 5th order of a logged-in customer ----
 // Counted per mobile: orders that were paid and not cancelled / rejected / expired. Worked out here, never trusted from the phone.
-const REW_EVERY = 10, REW_AMT = 50, REW_MIN = 150, REW_OK = { done: 1 };   // (31 Dec) only COMPLETED orders of ₹150+ items count — stops 9 tiny or cancelled orders earning ₹50
+const REW_EVERY = 5, REW_AMT = 50, REW_MIN = 0, REW_OK = { done: 1 };   // (31 Dec, owner) launch offer: every 5th order ₹50 off, no minimum; only COMPLETED orders count (cancel/refund can't farm it)   // (31 Dec) only COMPLETED orders of ₹150+ items count — stops 9 tiny or cancelled orders earning ₹50
 function rewardInfo_(phone) {
   const sh = ordSheet_(), n = sh.getLastRow(); let cnt = 0, used = 0, held = false;
   if (n >= 2) { const from = Math.max(2, n - 5000), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues();
