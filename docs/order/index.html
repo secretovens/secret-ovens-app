@@ -643,6 +643,8 @@ img{background-color:#EEE9DF}
 @keyframes lcIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.lcard,.lcard .dot{animation:none}}
 .oc-code{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 14px 0;padding:10px 14px;border-radius:14px;background:linear-gradient(160deg,#FFF8E6,#F6E3AE);box-shadow:inset 0 0 0 1px rgba(201,162,58,.55)}.oc-code span{font-size:12.5px;font-weight:800;color:#6B5418}.oc-code b{font-family:var(--serif);font-size:26px;letter-spacing:5px;color:#123B2C;line-height:1}
+.riss{background:#FFF1E6;border:1.5px solid #F0A35E;display:flex;flex-direction:column;gap:8px}.riss b{color:#8A3200;font-size:16px;line-height:1.3}.riss span{font-size:14px;color:#5A3A1A;line-height:1.4}.riss .cta{margin:4px 0 0;text-align:center;text-decoration:none;display:block}
+.netw{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#F3F1EC;color:#4A4A4A;font-size:13px;font-weight:600}
 </style>
 </head>
 <body>
@@ -811,7 +813,10 @@ const cartPrep = () => prepParts().total;
 const fillOf = vl => { const w = String(vl || '').split(/\s+/); return w.length === 2 ? w[0] : ''; };
 const vlNice = vl => String(vl || '').split(/\s+/).map(w => SHORT[w] || w).join(' · ');
 const UPI = () => String(window.SO_UPI || cfg.upi || '').trim();   /* the restaurant's own Paytm Business UPI wins */
-const canOrder = () => (DEMO || (API && isOpen)) && (DEMO || !!cfg.rzp || manualOK()); /* every order is paid first (owner's rule) */
+/* (31 Dec) last app orders 15 min before the kitchen closes — same rule as the order inbox */
+const LASTMIN = () => Number(cfg.lastOrderMin) >= 0 ? Number(cfg.lastOrderMin) : 15;
+function closingSoon(){ if (DEMO) return false; const tm = s => { const p = String(s || '').split(':'); return (+p[0]) * 60 + (+p[1] || 0); }, o = tm(cfg.open || '13:00'), c = tm(cfg.close || '22:45'), n = tm(ist().hm), left = o <= c ? c - n : (n >= o ? 1440 - n + c : c - n); return left >= 0 && left < LASTMIN(); }
+const canOrder = () => !closingSoon() && (DEMO || (API && isOpen)) && (DEMO || !!cfg.rzp || manualOK()); /* every order is paid first (owner's rule) */
 /* owner (19 Dec): an order reaches the restaurant only after the money is confirmed — so the secure gateway is the main way.
    Plain UPI/QR (customer says "I have paid") only if the owner switches it on in the billing app. */
 const manualOK = () => DEMO ? !cfg.rzp : (cfg.allowManual === true && !!UPI() && !cfg.rzp); /* owner (28 Dec): once the gateway (Cashfree) is on, only "Pay online" — no direct UPI / QR */
@@ -833,7 +838,8 @@ function feeFor(km){ const D = DLV(), bk = Number(D.baseKm) || 2, bf = Number(D.
 function dlv(){ if (!pinSet || !addr.lat || !dlvOn()) return {set:false}; const km = roadKm(RLAT(), RLNG(), +addr.lat, +addr.lng), max = Number(DLV().maxKm) || 5; return {set:true, km, fee:feeFor(km), far:km > max, max}; }
 const feeNow = () => { if (mode !== 'delivery') return 0; const d = dlv(); return d.set && !d.far ? d.fee : 0; };
 const packNow = () => Math.max(0, Math.round(Number(DLV().pack) || 0));  /* owner (19 Dec, later): no packaging charge — 0 unless set in the billing app */
-const rewNow = () => ME && RW && RW.now ? Math.min(Number(RW.amt) || 50, subT()) : 0;
+const rewMin = () => Number(RW && RW.min) || 150;
+const rewNow = () => ME && RW && RW.now && subT() >= rewMin() ? Math.min(Number(RW.amt) || 50, subT()) : 0;
 const grand = () => subT() + feeNow() + packNow() - rewNow();
 /* direct UPI/QR: 11–49 paise added so every order has its own amount to find in Paytm (e.g. ₹296.37) */
 const paiseOf = id => 0;   // owner 21 Dec: no extra paise "match code" — customer pays the exact bill
@@ -1123,7 +1129,7 @@ function billRows(){ const s = subT(), d = dlv(), D = DLV();
   const del = mode === 'delivery' ? (d.set && !d.far ? `<div class="bill"><span>Delivery fee · your home is ${d.km} km away</span><span>${rs(d.fee)}</span></div>` : `<div class="bill"><span>Delivery fee <small class="tiny">(set your location)</small></span><span>from ${rs(D.baseFee)}</span></div>`)
     : `<div class="bill fr"><span>${mode === 'rider' ? 'Delivery' : 'Takeaway'}</span><span>${mode === 'rider' ? 'Your rider' : 'FREE'}</span></div>`;
   const pk = packNow();
-  return `<div class="bill"><span>Item total <small class="tiny">· restaurant menu prices</small></span><span>${rs(s)}</span></div><div class="bill fr"><span>Platform fee</span><span>₹0</span></div>${pk ? `<div class="bill"><span>Packaging</span><span>${rs(pk)}</span></div>` : ''}${del}${rewNow() ? `<div class="bill rw"><span>🎁 10th order reward</span><span>−${rs(rewNow())}</span></div>` : ''}<div class="bill t"><span>To pay</span><span>${rs(grand())}</span></div>${ME && RW && !RW.now && RW.left ? `<div class="rwnote">🎁 ${RW.left} more order${RW.left > 1 ? 's' : ''}, then ₹${RW.amt} off</div>` : ''}`; }
+  return `<div class="bill"><span>Item total <small class="tiny">· restaurant menu prices</small></span><span>${rs(s)}</span></div><div class="bill fr"><span>Platform fee</span><span>₹0</span></div>${pk ? `<div class="bill"><span>Packaging</span><span>${rs(pk)}</span></div>` : ''}${del}${rewNow() ? `<div class="bill rw"><span>🎁 10th order reward</span><span>−${rs(rewNow())}</span></div>` : ME && RW && RW.now && subT() ? `<div class="bill rw"><span>🎁 Add ${rs(rewMin() - subT())} more to use your ₹${RW.amt} reward</span><span></span></div>` : ''}<div class="bill t"><span>To pay</span><span>${rs(grand())}</span></div>${ME && RW && !RW.now && RW.left ? `<div class="rwnote">🎁 ${RW.left} more order${RW.left > 1 ? 's' : ''}, then ₹${RW.amt} off</div>` : ''}`; }
 const SEARCHBOX = ph => `<div class="lsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input class="in" id="lq" type="search" maxlength="80" placeholder="${ph}" autocomplete="off" enterkeyhint="search"></div><div id="lres"></div>`;
 const MICO = {self:'<path d="M5 8h14l-1 12H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/>', rider:'<circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 17l4-7h5l3 7M10 10L8 6H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>', delivery:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'};
 function modeLock(){ const t = {self:['Takeaway', 'You collect from SC-43, Shastri Nagar'], rider:['Your rider', 'You book Rapido / Uber / Ola / Porter after we confirm'], delivery:['Home delivery', 'Our delivery partner brings it to your door']}[mode];
@@ -1138,12 +1144,12 @@ function renderCO(){ try{ if (NAV.stack.includes('coSheet')) navSave(); }catch(e
       ${mealRail()}
       <div class="card"><h5>Bill summary</h5>${billRows()}
       ${mode === 'rider' ? '<div class="tiny" style="margin-top:8px">You book and pay your own rider (Rapido / Uber / Ola / Porter parcel) — usually cheaper than delivery-app fees.</div>' : ''}</div>
-      ${!canOrder() && loaded && !netErr ? `<div class="errbox">${paused ? 'Our kitchen is full — app orders are paused for a little while. Your cart is saved.' : !isOpen && !withinHours() ? 'We are closed right now — app orders open ' + ampm(cfg.open) + '. Your cart is saved.' : 'We can\'t take app orders this minute. Your cart is saved — please try again shortly.'}</div>` : ''}
+      ${!canOrder() && loaded && !netErr ? `<div class="errbox">${closingSoon() ? 'The kitchen closes at ' + ampm(cfg.close || '22:45') + '. Last app orders are ' + LASTMIN() + ' minutes before that — see you tomorrow! Your cart is saved.' : paused ? 'Our kitchen is full — app orders are paused for a little while. Your cart is saved.' : !isOpen && !withinHours() ? 'We are closed right now — app orders open ' + ampm(cfg.open) + '. Your cart is saved.' : 'We can\'t take app orders this minute. Your cart is saved — please try again shortly.'}</div>` : ''}
       ${outs.length ? '<div class="errbox">Some items are sold out today. Please remove them to continue.</div>' : ''}
       ${min && s < min ? `<div class="errbox">Minimum order is ${rs(min)}. Add ${rs(min - s)} more.</div>` : ''}
       ${grand() > (Number(cfg.maxOrder) || 3000) ? `<div class="errbox">For orders above ${rs(Number(cfg.maxOrder) || 3000)} please call us on ${cfg.phone || REST.phone} — we'll prepare it specially.</div>` : ''}
       ${dMinBad() ? `<div class="errbox">Minimum order for home delivery is ${rs(DLV().minOrder)}. Add ${rs(DLV().minOrder - s)} more, or choose Takeaway.</div>` : ''}
-      </div><div class="foot">${canOrder() ? `<button class="cta em" id="toDetails" ${outs.length || (min && s < min) || dMinBad() || grand() > (Number(cfg.maxOrder) || 3000) ? 'disabled' : ''}><span>Continue</span><span class="amt2">${rs(grand())}</span></button>` : `<button class="cta em" disabled>${!loaded ? '<span class="bspin"></span> Checking if we\'re open…' : netErr ? 'No internet — reconnect to order' : 'Not taking orders right now'}</button>`}</div>`;   /* owner (29 Dec): never offer WhatsApp ordering */
+      </div><div class="foot">${canOrder() ? `<button class="cta em" id="toDetails" ${outs.length || (min && s < min) || dMinBad() || grand() > (Number(cfg.maxOrder) || 3000) ? 'disabled' : ''}><span>Continue</span><span class="amt2">${rs(grand())}</span></button>` : `<button class="cta em" disabled>${!loaded ? '<span class="bspin"></span> Checking if we\'re open…' : netErr ? 'No internet — reconnect to order' : closingSoon() ? 'Last orders are over for today' : 'Not taking orders right now'}</button>`}</div>`;   /* owner (29 Dec): never offer WhatsApp ordering */
     return;
   }
   if (step === 2){
@@ -1300,6 +1306,10 @@ async function place(){
     if (r.ok && r.cf){ const pd = mk(); store.set('so_pend', pd); const res = await cfPay(r);
       if (!res.ok){ coErr = res.msg; placing = false; payId = null; renderCO(); if (res.watch) cfWatch(pd); else store.del('so_pend'); return; }
       store.del('so_pend'); }
+    if (!r.ok && r.error === 'paidbefore' && r.id && r.t){   /* (31 Dec) the earlier attempt was paid after all → open it, never charge twice */
+      store.del('so_pend'); active = { id:r.id, t:r.t, mode, pay:'rzp', items:[], at:Date.now() }; store.set('so_active', active);
+      cart = {}; save(); placing = false; step = 1; closeSheet('coSheet'); refresh(); toast(r.msg); openTrack(); setTimeout(poll, 300); return;
+    }
     if (!r.ok){
       coErr = r.msg || ({details:'Please check your name and mobile number.', empty:'Your cart is empty.', busy:'Please try again in a minute.', closed:'We are not taking orders right now.'})[r.error] || 'Could not place the order. Please try again.';
       if (r.error === 'price' || r.error === 'menu'){ await loadMenu(); step = 1; }
@@ -1492,7 +1502,7 @@ function drawAcct(){
     <div class="ac-h"><i class="big">${esc((first(u.name) || '?')[0].toUpperCase())}</i><div><b>${esc(u.name || 'Add your name')}</b><small>+91 ${esc(u.phone)}${u.verified ? '<span class="vf">✓ Verified</span>' : ''}</small>${u.email ? `<small>${esc(u.email)}</small>` : ''}</div><button id="acEdit">Edit</button></div>
     <div class="ac-l">
       <button class="ac-r" id="acOrders"><i>🧾</i><span><b>Your orders</b><small>${H.length ? H.length + ' order' + (H.length > 1 ? 's' : '') + ' · track, rate, reorder' : 'Track, rate and reorder'}</small></span></button>
-      ${RW ? `<div class="ac-rw"><i>🎁</i><span><b>${RW.now ? 'Your next order is ₹' + RW.amt + ' off!' : RW.left + ' more order' + (RW.left > 1 ? 's' : '') + ', then ₹' + RW.amt + ' off'}</b><small>${RW.now ? 'Taken off automatically at checkout' : (RW.every - RW.left) + ' of ' + RW.every + ' orders done'}</small><em class="rwbar"><u style="width:${RW.now ? 100 : Math.round((RW.every - RW.left) / RW.every * 100)}%"></u></em></span></div>` : ''}
+      ${RW ? `<div class="ac-rw"><i>🎁</i><span><b>${RW.now ? 'Your next order is ₹' + RW.amt + ' off!' : RW.left + ' more order' + (RW.left > 1 ? 's' : '') + ', then ₹' + RW.amt + ' off'}</b><small>${RW.now ? 'On an order of ₹' + (RW.min || 150) + '+ · taken off at checkout' : (RW.every - RW.left) + ' of ' + RW.every + ' orders done · orders of ₹' + (RW.min || 150) + '+ count'}</small><em class="rwbar"><u style="width:${RW.now ? 100 : Math.round((RW.every - RW.left) / RW.every * 100)}%"></u></em></span></div>` : ''}
       <button class="ac-r" id="acAddrs"><i>📍</i><span><b>Saved addresses</b><small>${A.length ? A.map(a => a.lbl).join(' · ') : 'Add Home, Work…'}</small></span></button>
       <button class="ac-r" id="acCards"><i>💳</i><span><b>Payments & saved cards</b><small>UPI · cards · net banking</small></span></button>
     </div>
@@ -1689,6 +1699,14 @@ function etaOf(o){
   const left = Math.ceil(((o.stAt || now) + travelMin(active.km || 0) * 60000 - Date.now()) / 60000);
   return {live:false, km:null, min:Math.max(1, left)};
 }
+/* (31 Dec) tracking without internet: say so, and when the last update came */
+let stOk = 0;
+function netWarn(){ if (DEMO || !stOk) return ''; const off = !navigator.onLine || Date.now() - stOk > 45000; return off ? `<div class="netw">📶 No internet — showing the last update from ${new Date(stOk).toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'})}</div>` : ''; }
+function riderIssue(o){
+  const r = o.rider || {}, is = r.issue; if (o.st !== 'out' || !is) return '';
+  const tel = String(r.phone || '').replace(/\D/g, '').slice(-10), shop = String(cfg.phone || REST.phone || '').replace(/\D/g, '').slice(-10);
+  return `<div class="card riss" role="alert"><b>⚠ ${esc((r.name || 'Your rider').split(' ')[0])} is at your address but can't hand over the food</b><span>${esc(is.text || '')}. Please call now so your food doesn't go back.</span>${tel ? `<a class="cta em" href="tel:+91${tel}">📞 Call ${esc((r.name || 'rider').split(' ')[0])} now</a>` : `<a class="cta em" href="tel:+91${shop}">📞 Call the restaurant now</a>`}</div>`;
+}
 function riderLive(o){
   if (o.st !== 'out') return '';
   const r = o.rider || {}, e = etaOf(o), nm = r.name ? esc(r.name) : 'Our delivery partner';
@@ -1733,10 +1751,13 @@ function openTrack(){ if (!active) return; $('trSheet').classList.add('on'); doc
 function trackBar(){
   const b = $('trackBar'); myOrdersBtn(); if (!active){ b.classList.add('hide'); return; }
   b.classList.remove('hide'); const o = last || {st:'new'};
+  try { const more = (store.get('so_hist') || []).filter(h => h.id !== active.id && isLive(HSTAT[h.id] || h.st || 'done') && Date.now() - (h.at || 0) < 12 * 3600000).length, g = b.querySelector('.lc-go');
+    if (g) g.firstChild.textContent = more ? 'Track order · +' + more + ' more in Orders ' : 'Track order '; } catch (e) {}
   { const cd = active.code || o.code, c = $('tbC'), show = cd && ['accepted', 'ready', 'out'].includes(o.st);
     c.classList.toggle('hide', !show);
     if (show) c.innerHTML = `<small>${active.mode === 'delivery' ? 'Delivery code' : 'Pickup code'}</small><b>${esc(cd)}</b><em>${active.mode === 'delivery' ? 'Tell the rider' : active.mode === 'rider' ? 'Share with rider' : 'Say at counter'}</em>`; }
   $('tbT').innerHTML = 'Order #' + esc(active.id) + ((!last || isLive(last.st)) ? '<i class="lv">LIVE</i>' : '');
+  if (o.st === 'out' && active.mode === 'delivery' && o.rider && o.rider.issue){ $('tbS').textContent = '⚠ Rider can’t reach you — please call now'; return; }
   if (o.st === 'out' && active.mode === 'delivery'){ const rr = o.rider || {}; if (rr.name && !rr.picked){ $('tbS').textContent = '🛵 ' + rr.name.split(' ')[0] + ' is collecting your order'; return; } const e = etaOf(o); $('tbS').textContent = '🛵 On the way · ' + (e.min === 0 ? 'arriving now' : 'arriving in ' + e.min + ' min'); return; }
   $('tbS').textContent = o.st === 'expired' ? 'Payment not received — cancelled' : o.st === 'new' ? (active.pay === 'upi' || active.pay === 'qr' ? 'Checking your payment…' : 'Waiting for the restaurant to confirm') : o.st === 'accepted' ? (active.mode === 'delivery' ? 'Cooking · at your door ' + (o.ready ? '~' + clock(o.ready + travelMin(active.km || 0) * 60000) : 'soon') : 'Cooking · ready ' + (o.ready ? 'at ' + clock(o.ready) : 'soon')) : o.st === 'ready' ? (active.mode === 'delivery' ? 'Packed — leaving soon' : active.mode === 'rider' ? 'Ready! Send your rider' : 'Ready! Come and collect') : o.st === 'out' ? 'On the way to you 🛵' : o.st === 'done' ? (active.mode === 'delivery' ? 'Delivered · enjoy!' : 'Picked up · enjoy!') : o.st === 'rejected' ? 'Not accepted — tap for details' : o.st === 'cancelled' ? 'Cancelled — tap for details' : o.st === 'unpaid' ? (Date.now() - active.at < 10 * 60000 ? 'Confirming payment…' : 'Payment not completed') : '';
 }
@@ -1745,7 +1766,7 @@ async function poll(){
   try{
     let o;
     if (DEMO) o = demoState(); else { const r = await getJSON(API + '?a=st&id=' + encodeURIComponent(active.id) + '&t=' + encodeURIComponent(active.t) + '&_=' + Date.now()); if (r.ok) o = r.order; else if (r.error === 'notfound'){ finishTrack(); return; } }
-    if (o){ const changed = !last || last.st !== o.st; last = o; if (changed) notifyChange(o); }
+    if (o){ const changed = !last || last.st !== o.st; last = o; stOk = Date.now(); if (changed) notifyChange(o); }
   }catch(e){}
   trackBar(); if ($('trSheet').classList.contains('on')){ drawTrack(); if (last) liveMap(last); }
   if (last && last.st === 'out' && active.mode === 'delivery'){ const e = etaOf(last), k = active.id + ':near'; if (e.live && e.km < 0.4 && !alerted[k]){ alerted[k] = 1; store.set('so_alerted', alerted); alertUser('Your rider is almost there 🛵', 'Keep your delivery code ' + (active.code || '') + ' ready.'); } }
@@ -1830,7 +1851,7 @@ function drawTrack(){
     const prepLeft = left == null ? total : left, km = Number(active.km) || 0;
     const picked = !(o.rider && o.rider.name) || !!o.rider.picked, collecting = DL && o.st === 'out' && !picked;
     const mins = DL ? (o.st === 'out' ? (collecting ? travelMin(km) + 2 : etaOf(o).min) : o.st === 'ready' ? travelMin(km) + 3 : prepLeft + travelMin(km)) : (o.st === 'ready' ? 0 : prepLeft);
-    const stage = DL ? (o.st === 'out' ? (collecting ? (o.rider.name + ' is collecting your order') : mins === 0 ? 'Your rider is at your door' : o.rider && o.rider.name ? o.rider.name + ' picked up your order — on the way' : 'Your rider is on the way') : o.st === 'ready' ? 'Packed — waiting for the rider' : 'Preparing your food')
+    const stage = DL ? (o.st === 'out' ? (o.rider && o.rider.issue ? 'Your rider is at your address — please call' : collecting ? (o.rider.name + ' is collecting your order') : mins === 0 ? 'Your rider is at your door' : o.rider && o.rider.name ? o.rider.name + ' picked up your order — on the way' : 'Your rider is on the way') : o.st === 'ready' ? 'Packed — waiting for the rider' : 'Preparing your food')
       : (o.st === 'ready' ? 'Your food is ready to collect' : 'Preparing your food');
     const step = DL ? (o.st === 'out' && !collecting ? 3 : o.st === 'ready' || collecting ? 2 : 1) : (o.st === 'ready' ? 3 : 1);
     eta = `<div class="etab"><div class="etat"><span>${DL ? (mins === 0 ? 'Arriving' : 'Arriving in') : mins === 0 ? 'Ready' : 'Ready in'}</span><b>${mins === 0 ? 'now' : mins + '<small> min</small>'}</b><em>${stage}</em></div>
@@ -1848,7 +1869,7 @@ function drawTrack(){
   const tl = bad ? '' : `<div class="card"><div class="tl">${STEPS.map((s, i) => `<div class="${i <= stI ? 'on' : ''} ${i === stI ? 'now' : ''}"><i>${i < stI || o.st === 'done' ? '✓' : i + 1}</i>${s[1]}</div>`).join('')}</div></div>`;
   const items = (o.items && o.items.length ? o.items : active.items) || [];
   p.innerHTML = `<div class="ph2"><button class="ic" data-close="trSheet" aria-label="Close">${icX}</button><h4>Order #${esc(active.id)}<small>${DL ? 'Home delivery' : R ? 'Your rider picks up' : 'Takeaway'} · ${rs(o.total || active.total)} ${active.pay === 'cash' ? 'to pay at counter' : active.pay === 'upi' ? 'paid by UPI' : o.st === 'unpaid' ? 'confirming payment' : 'paid online'}</small></h4></div>
-    <div class="pb">${active.when && !bad && o.st !== 'done' ? `<div class="schb">⏰ Scheduled for <b>${esc(whenTxt(active.when))}</b>${SCH ? ' · we start cooking ~' + ampm(istHM(active.when - ((active.prep || 20) + (DL ? 15 : 0)) * 60000)) : ''}</div>` : ''}${eta}${!bad && (active.code || o.code) && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code || o.code)}</b></div><p>${DL ? '🛵 Tell the rider at delivery' : R ? '🛵 Share with your rider' : '🛍 Say it at the counter'} · 🔒 Private</p></div>` : ''}${cookCancel}${DL && o.st === 'out' ? riderLive(o) : ''}<div class="trk">${eta ? '' : hero}</div>
+    <div class="pb">${riderIssue(o)}${netWarn()}${active.when && !bad && o.st !== 'done' ? `<div class="schb">⏰ Scheduled for <b>${esc(whenTxt(active.when))}</b>${SCH ? ' · we start cooking ~' + ampm(istHM(active.when - ((active.prep || 20) + (DL ? 15 : 0)) * 60000)) : ''}</div>` : ''}${eta}${!bad && (active.code || o.code) && ['accepted', 'ready', 'out'].includes(o.st) ? `<div class="card codec"><div><span>${DL ? 'Delivery code' : 'Pickup code'}</span><b>${esc(active.code || o.code)}</b></div><p>${DL ? '🛵 Tell the rider only when the food is in your hands' : R ? '🛵 Share with your rider' : '🛍 Say it at the counter'} · 🔒 Private</p></div>` : ''}${cookCancel}${DL && o.st === 'out' ? riderLive(o) : ''}<div class="trk">${eta ? '' : hero}</div>
     ${eta ? '' : tl}${rider}
     ${!bad && o.st !== 'done' && !DL && R ? `<div class="card"><h5>📍 Pickup address</h5>
       <div class="kv"><span><b>Secret Ovens</b><small>${esc(cfg.address || REST.address)}</small></span><button class="cp" data-copy="${esc('Secret Ovens, ' + (cfg.address || REST.address))}">Copy</button></div>

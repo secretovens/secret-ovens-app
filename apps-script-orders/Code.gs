@@ -46,7 +46,7 @@ function setupSheet_() {
   if (!sh.getRange(10, 1).getValue()) sh.getRange(10, 1, 2, 1).setValues([["OTP Customer ID (Message Central)"], ["OTP Auth Token or password (Message Central)"]]);
   return sh;
 }
-const ROW = { key: 1, hb: 2, menu: 3, cfg: 4, mv: 5, rzpId: 6, rzpSecret: 7, cfId: 8, cfSecret: 9, otpId: 10, otpKey: 11 };
+const ROW = { key: 1, hb: 2, menu: 3, cfg: 4, mv: 5, rzpId: 6, rzpSecret: 7, cfId: 8, cfSecret: 9, otpId: 10, otpKey: 11, alertTopic: 12 };
 // which online payment gateway is set up: Cashfree first, else Razorpay, else none
 function gw_() { if (getVal_(ROW.cfId) && getVal_(ROW.cfSecret)) return "cf"; if (getVal_(ROW.rzpId) && getVal_(ROW.rzpSecret)) return "rzp"; return ""; }
 const CHUNK = 45000;
@@ -72,6 +72,7 @@ function menu_() { try { return JSON.parse(getVal_(ROW.menu) || "null"); } catch
 function cfg_() { try { return JSON.parse(getVal_(ROW.cfg) || "{}"); } catch (e) { return {}; } }
 function hb_() { return Number(getVal_(ROW.hb)) || 0; }
 
+function fmt12_(hm) { const p = String(hm || "").split(":"), h = Number(p[0]) || 0; return ((h % 12) || 12) + ":" + (p[1] || "00") + (h < 12 ? " AM" : " PM"); }
 function istNow_() { return Utilities.formatDate(new Date(), "Asia/Kolkata", "HH:mm"); }
 // weekly off (every / alternate week) and holiday dates, set in the billing app (owner 28 Dec 2026)
 function offDay_(off, ymd){ off = off || {}; if ((off.dates || []).indexOf(ymd) >= 0) return true; const wd = Number(off.wd); if (!(wd >= 0 && wd <= 6)) return false;
@@ -122,6 +123,7 @@ function handleGet_(e) {
   try {
     if (p.a === "menu") {
       const cfg = cfg_(), hb = hb_(), live = Date.now() - hb < LIVE_MS;
+      if (!live) { const ck = CacheService.getScriptCache(); if (!ck.get("offchk")) { ck.put("offchk", "1", 60); ownerChecks_([]); } }   // a customer just saw "Not taking orders" → tell the owner
       return json_({ ok: true, menu: menu_(), cfg: publicCfg_(cfg), live: live, open: live && openNow_(cfg), paused: !!cfg.paused, now: Date.now(), pairs: pairs_() });
     }
     if (p.a === "st") {
@@ -132,7 +134,7 @@ function handleGet_(e) {
       if (String(row[C.tok]) !== String(p.t || "")) return json_({ ok: false, error: "notfound" });
       if (String(row[C.st]) === "unpaid" && row[C.rzp]) { const lock = LockService.getScriptLock(); if (lock.tryLock(10000)) { try { rzpCheck_(sh, r); row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0]; } finally { lock.releaseLock(); } } }
       const o = rowObj_(row, true); o.live = Date.now() - hb_() < LIVE_MS; o.now = Date.now(); if (o.st === "done") o.rated = Number(PropertiesService.getScriptProperties().getProperty("rate_" + o.id) || 0) || 0;
-      if (o.st === "out" && row[C.rider]) { const rd = riderById_(String(row[C.rider])); if (rd) { const ps = riderPos_(rd.id); o.rider = { name: rd.name, phone: String(rd.phone || ""), picked: Number(PropertiesService.getScriptProperties().getProperty("rpk_" + o.id) || 0) }; if (ps && Date.now() - ps.at < 10 * 60000) { o.rider.lat = ps.lat; o.rider.lng = ps.lng; o.rider.at = ps.at; } } }
+      if (o.st === "out" && row[C.rider]) { const rd = riderById_(String(row[C.rider])); if (rd) { const ps = riderPos_(rd.id); o.rider = { name: rd.name, phone: String(rd.phone || ""), picked: Number(PropertiesService.getScriptProperties().getProperty("rpk_" + o.id) || 0) }; try { const is = JSON.parse(PropertiesService.getScriptProperties().getProperty("riss_" + o.id) || "null"); if (is) o.rider.issue = is; } catch (e) { } if (ps && Date.now() - ps.at < 10 * 60000) { o.rider.lat = ps.lat; o.rider.lng = ps.lng; o.rider.at = ps.at; } } }
       return json_({ ok: true, order: o });
     }
     return json_({ ok: true, app: "secret-ovens-orders", v: 1, now: Date.now() });
@@ -147,7 +149,7 @@ function doPost(e) { return handlePost_(e); }
 function handlePost_(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: "bad" }); }
-  if (b.a === "rpick") { try { const rd = riderAuth_(b); if (!rd) return json_({ ok: false, error: "auth" }); PropertiesService.getScriptProperties().setProperty("rpk_" + String(b.id || "").slice(0, 20), String(Date.now())); return json_({ ok: true }); } catch (err) { return json_({ ok: false, error: String(err) }); } }
+  if (b.a === "rpick") { try { const rd = riderAuth_(b); if (!rd) return json_({ ok: false, error: "auth" }); { const sh = ordSheet_(), rr = findRow_(sh, String(b.id || "")); if (!rr || String(sh.getRange(rr, C.rider + 1).getValue()) !== String(rd.id)) return json_({ ok: false, error: "notyours" }); } PropertiesService.getScriptProperties().setProperty("rpk_" + String(b.id || "").slice(0, 20), String(Date.now())); return json_({ ok: true }); } catch (err) { return json_({ ok: false, error: String(err) }); } }
   if (b.a === "rsync") { try { return json_(riderSync_(b)); } catch (err) { return json_({ ok: false, error: String(err) }); } }
   // login / account reads don't wait behind the billing app's sync (OTP was taking ~20 s)
   try {
@@ -175,6 +177,7 @@ function handlePost_(e) {
     if (b.a === "me_delete") return json_(meDelete_(b));
     if (b.a === "rlogin") return json_(riderLogin_(b));
     if (b.a === "rdone") return json_(riderDone_(b));
+    if (b.a === "rissue") return json_(riderIssue_(b));
     return json_({ ok: false, error: "unknown" });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -185,20 +188,27 @@ function handlePost_(e) {
 
 // ---- Rewards (owner 28 Dec 2026): ₹50 off every 10th order of a logged-in customer ----
 // Counted per mobile: orders that were paid and not cancelled / rejected / expired. Worked out here, never trusted from the phone.
-const REW_EVERY = 10, REW_AMT = 50, REW_OK = { "new": 1, accepted: 1, ready: 1, out: 1, done: 1 };
+const REW_EVERY = 10, REW_AMT = 50, REW_MIN = 150, REW_OK = { done: 1 };   // (31 Dec) only COMPLETED orders of ₹150+ items count — stops 9 tiny or cancelled orders earning ₹50
 function rewardInfo_(phone) {
-  const sh = ordSheet_(), n = sh.getLastRow(); let cnt = 0, held = false;
+  const sh = ordSheet_(), n = sh.getLastRow(); let cnt = 0, used = 0, held = false;
   if (n >= 2) { const from = Math.max(2, n - 5000), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues();
-    rows.forEach(function (r) { if (String(r[C.phone]).replace(/^'/, "") !== phone) return; const st = String(r[C.st]);
-      if (REW_OK[st]) cnt++;
-      else if (st === "unpaid" && Number(r[C.rew]) > 0 && Date.now() - (Number(r[C.stAt]) || 0) < 15 * 60000) held = true; }); }
-  const next = cnt + 1, now = next % REW_EVERY === 0 && !held;
-  return { count: cnt, left: now ? 0 : REW_EVERY - (next % REW_EVERY), now: now, amt: REW_AMT, every: REW_EVERY };
+    rows.forEach(function (r) { if (String(r[C.phone]).replace(/^'/, "") !== phone) return; const st = String(r[C.st]), rew = Number(r[C.rew]) || 0;
+      if (REW_OK[st] && (Number(r[C.total]) || 0) + rew >= REW_MIN) cnt++;
+      if (rew > 0 && ["new", "accepted", "ready", "out", "done"].indexOf(st) >= 0) used++;
+      else if (st === "unpaid" && rew > 0 && Date.now() - (Number(r[C.stAt]) || 0) < 15 * 60000) held = true; }); }
+  const credits = Math.floor((cnt + 1) / REW_EVERY) - used, now = credits > 0 && !held;
+  return { count: cnt, left: now ? 0 : Math.max(1, REW_EVERY - ((cnt + 1) % REW_EVERY || REW_EVERY)), now: now, amt: REW_AMT, every: REW_EVERY, min: REW_MIN };
 }
 function placeOrder_(b) {
   const cfg = cfg_(), menu = menu_(), live = Date.now() - hb_() < LIVE_MS;
   if (!menu || !menu.items) return { ok: false, error: "closed", msg: "Online ordering is not open yet." };
   if (!live || !openNow_(cfg)) return { ok: false, error: "closed", msg: cfg.paused ? "We are not taking app orders right now." : "We are closed right now." };
+  { // (31 Dec) last orders: 15 min before the kitchen closes (an "order for later" is checked against its own time)
+    const tm = function (s) { const p = String(s || "").split(":"); return Number(p[0]) * 60 + Number(p[1] || 0); };
+    const o = tm(cfg.open || "13:00"), cl = tm(cfg.close || "22:45"), n = tm(istNow_()), last = Number(cfg.lastOrderMin) >= 0 ? Number(cfg.lastOrderMin) : 15;
+    const left = o <= cl ? cl - n : (n >= o ? 1440 - n + cl : cl - n);
+    if (!b.when && left >= 0 && left < last) return { ok: false, error: "closing", msg: "Sorry, the kitchen closes at " + fmt12_(cfg.close || "22:45") + ". Last app orders are " + last + " minutes before that." };
+  }
   const acct = b.tok ? sessUser_(b.tok) : null;
   if (b.tok && !acct) return { ok: false, error: "login", msg: "Please log in again to place your order." };
   if (acct) b.phone = acct.phone;
@@ -239,7 +249,7 @@ function placeOrder_(b) {
   }
   // owner (19 Dec): flat packaging on every app order — takeaway, rider and home delivery
   const pack = Math.max(0, Math.round(Number((cfg.delivery || {}).pack) || 0));
-  const rw = acct ? rewardInfo_(phone) : null, rew = rw && rw.now ? Math.min(REW_AMT, itemTotal) : 0;
+  const rw = acct ? rewardInfo_(phone) : null, rew = rw && rw.now && itemTotal >= REW_MIN ? Math.min(REW_AMT, itemTotal) : 0;
   const total = itemTotal + pack + (dl ? dl.fee : 0) - rew, maxOrder = Number(cfg.maxOrder) || 3000;
   if (total > maxOrder) return { ok: false, error: "max", msg: "For orders above ₹" + maxOrder + " please call us on " + (cfg.phone || "7678490341") + "." };
   const pay = b.pay === "cash" ? "cash" : b.pay === "rzp" ? "rzp" : "upi", self = b.mode === "self";
@@ -278,6 +288,14 @@ function placeOrder_(b) {
     let dup = false;
     rows.forEach(function (r) { if (String(r[C.st]) === "new") { all++; if (String(r[C.phone]).replace(/^'/, "") === phone) mine++; } if (pay === "upi" && utr.length === 12 && String(r[C.utr]).replace(/\D/g, "") === utr) dup = true; });
     if (dup) return { ok: false, error: "utr", msg: "This UPI reference number was already used for another order." };
+    // (31 Dec) double payment guard: the phone closed the app during payment and the customer orders again.
+    // If an earlier unpaid order of this number (last 30 min) has in fact been paid, open that one instead.
+    for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i];
+      if (String(r[C.phone]).replace(/^'/, "") !== phone || String(r[C.st]) !== "unpaid" || !r[C.rzp] || Date.now() - (Number(r[C.stAt]) || 0) > 30 * 60000) continue;
+      try { rzpCheck_(sh, from + i); } catch (e) { }
+      const st2 = String(sh.getRange(from + i, C.st + 1).getValue());
+      if (st2 !== "unpaid" && st2 !== "expired") return { ok: false, error: "paidbefore", id: String(r[C.id]), t: String(r[C.tok]), msg: "Your earlier order " + r[C.id] + " is already paid — we are opening it. No need to pay again." };
+    }
     if (mine >= 2 || all >= 25) return { ok: false, error: "busy", msg: "You already have orders waiting. Please call us." };
   }
   let id = String(b.id || "").replace(/[^A-Z0-9]/g, "").slice(0, 14);
@@ -333,7 +351,7 @@ function pos_(b) {
       if (cur === "done" && (u.st === "out" || u.st === "done" || String(rows[i][C.reason]) === AUTO_CL)) { done.push(String(u.id)); return; }   // the rider already delivered it from his app
       if (u.rider !== undefined && String(u.rider) !== String(rows[i][C.rider] || "")) { sh.getRange(r, C.rider + 1).setValue(String(u.rider || "")); rows[i][C.rider] = String(u.rider || ""); }
       let reason = String(u.reason || "").slice(0, 120);
-      if (u.st === "rejected" && rzpRefund_(sh, r)) reason = (reason ? reason + " · " : "") + "refunded online ✓";   // restaurant declined a paid order → money back automatically
+      if (u.st === "rejected" && /^Paid online/.test(String(rows[i][C.pay] || ""))) reason = (reason ? reason + " · " : "") + (rzpRefund_(sh, r) ? "refunded online ✓" : "refund due");   // a failed refund is marked and retried by the safety sweep   // restaurant declined a paid order → money back automatically
       sh.getRange(r, C.st + 1, 1, 5).setValues([[u.st, Date.now(), u.ready ? new Date(Number(u.ready)) : rows[i][C.ready] || "", reason, u.kot !== undefined && u.kot !== "" ? String(u.kot) : String(rows[i][C.kot] || "")]]);   // an update without ready time / token keeps the old ones
       rows[i][C.st] = u.st; done.push(String(u.id));
     });
@@ -350,12 +368,35 @@ function pos_(b) {
     const rdone = rows.filter(function (r) { return String(r[C.st]) === "done" && String(r[C.reason]).indexOf("Delivered by ") === 0 && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return { id: String(r[C.id]), by: String(r[C.reason]).slice(13), at: Number(r[C.stAt]) || Date.now() }; });
     privacySweep_(sh);
     const autoRef = rows.filter(function (r) { return String(r[C.st]) === "cancelled" && isAutoCancel_(r[C.reason]) && Date.now() - (Number(r[C.stAt]) || 0) < 24 * 3600000; }).map(function (r) { return String(r[C.id]); });
-    todayMaybe_();
+    ownerChecks_(rows); todayMaybe_();
     return { ok: true, riders: ridersLive_(), rdone: rdone, rzp: !!gw_(), gw: gw_(), orders: out, cancels: cancels, expired: expired, autoRef: autoRef, conflicts: conflicts, done: done, menuV: getVal_(ROW.mv), now: Date.now() };
   }
   return { ok: true, riders: ridersLive_(), rdone: [], rzp: !!gw_(), gw: gw_(), orders: [], cancels: [], expired: [], conflicts: [], done: done, menuV: getVal_(ROW.mv), now: Date.now() };
 }
 
+
+
+// ---------------- owner phone alerts (31 Dec 2026) ----------------
+// Free "ntfy" app on the owner's phone (Play Store / App Store) → subscribe to the topic in Setup B12.
+// Sent with the web access the script already has (no new Google permission). Same alert at most once per 20 min.
+// Alerts never carry a customer's name, number or address.
+function alertTopic_() {
+  let t = String(getVal_(ROW.alertTopic) || "").trim();
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(t)) {
+    t = "secret-ovens-" + Utilities.getUuid().replace(/-/g, "").slice(0, 12);
+    try { const sh = setupSheet_(); if (!sh.getRange(12, 1).getValue()) sh.getRange(12, 1).setValue("Phone alerts — ntfy app topic (subscribe to this)"); } catch (e) { }
+    setVal_(ROW.alertTopic, t);
+  }
+  return t;
+}
+function alert_(key, msg) {
+  try {
+    const c = CacheService.getScriptCache(); if (c.get("al_" + key)) return false; c.put("al_" + key, "1", 1200);
+    UrlFetchApp.fetch("https://ntfy.sh/" + alertTopic_(), { method: "post", payload: String(msg).slice(0, 300), headers: { Title: "Secret Ovens", Priority: "high", Tags: "rotating_light" }, muteHttpExceptions: true });
+    try { setupSheet_().getRange(12, 3).setValue(Utilities.formatDate(new Date(), "Asia/Kolkata", "dd MMM HH:mm") + " · last alert: " + String(msg).slice(0, 120)); } catch (e) { }
+    return true;
+  } catch (e) { return false; }
+}
 
 // ---------------- "Today" tab (owner, 30 Dec 2026: "I can't see the orders in the sheet") ----------------
 // Orders tab keeps every order at the BOTTOM. This tab is the easy view: today's orders, newest on top,
@@ -369,7 +410,7 @@ function todayMaybe_(force) {
     const sh = ordSheet_(), n = sh.getLastRow(), today = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
     const rows = n >= 2 ? sh.getRange(Math.max(2, n - 400), 1, n - Math.max(2, n - 400) + 1, ORD_HEADERS.length).getValues() : [];
     const list = rows.filter(function (r) { const at = r[C.at] instanceof Date ? r[C.at] : new Date(Number(r[C.at]) || 0); return r[C.id] && Utilities.formatDate(at, "Asia/Kolkata", "yyyy-MM-dd") === today; }).reverse();
-    let money = 0, live = 0;
+    let money = 0, live = 0, due = 0; list.forEach(function (r) { if (/refund due/.test(String(r[C.reason] || ""))) due++; });
     const out = list.map(function (r) {
       const s = String(r[C.st]), rd = r[C.rider] ? riderById_(String(r[C.rider])) : null, paid = s !== "unpaid" && s !== "expired";
       if (s === "done") money += Number(r[C.total]) || 0;
@@ -382,10 +423,14 @@ function todayMaybe_(force) {
     let t = ss_().getSheetByName(TODAY_SHEET);
     if (!t) { t = ss_().insertSheet(TODAY_SHEET, 0); }
     t.clear();
-    t.getRange(1, 1).setValue("TODAY · " + Utilities.formatDate(new Date(), "Asia/Kolkata", "d MMM yyyy") + " · " + list.length + " orders · " + live + " running · ₹" + money + " completed · updated " + Utilities.formatDate(new Date(), "Asia/Kolkata", "h:mm a") + "  (full record: Orders tab, newest at the bottom)").setFontWeight("bold").setFontColor("#0E3B2C");
+    t.getRange(1, 1).setValue("TODAY · " + Utilities.formatDate(new Date(), "Asia/Kolkata", "d MMM yyyy") + " · " + list.length + " orders · " + live + " running · ₹" + money + " completed · updated " + Utilities.formatDate(new Date(), "Asia/Kolkata", "h:mm a") + (due ? "  ⚠ " + due + " REFUND PENDING (retrying by itself)" : "") + "  (full record: Orders tab, newest at the bottom)").setFontWeight("bold").setFontColor("#0E3B2C");
     t.getRange(2, 1, 1, TODAY_HEADERS.length).setValues([TODAY_HEADERS]).setFontWeight("bold").setBackground("#0E3B2C").setFontColor("#F0D48A");
     if (out.length) t.getRange(3, 1, out.length, TODAY_HEADERS.length).setValues(out);
     t.setFrozenRows(2);
+    // (31 Dec) Orders tab: show a warning before anyone edits/sorts it by hand (the apps still write to it)
+    const P = PropertiesService.getScriptProperties();
+    try { alertTopic_(); } catch (e3) { }   // makes Setup B12 (phone alerts topic) the first time
+    if (!P.getProperty("ordProt")) { try { const os = ordSheet_(); if (!os.getProtections(SpreadsheetApp.ProtectionType.SHEET).length) os.protect().setDescription("Written by the apps — please don't edit, sort or delete rows. Use the Today tab.").setWarningOnly(true); P.setProperty("ordProt", "1"); } catch (e2) { } }
   } catch (e) {}
 }
 
@@ -502,7 +547,7 @@ function cfRefund_(row, amt) {
   if (String(row[C.pay] || "").indexOf("Paid online") !== 0 || /refunded online/i.test(String(row[C.reason] || ""))) return false;
   const oid = String(row[C.rzp]).slice(3);
   const res = cfApi_("post", "/orders/" + encodeURIComponent(oid) + "/refunds", { refund_amount: Math.round(Number(amt) * 100) / 100, refund_id: ("R" + oid).replace(/[^A-Za-z0-9]/g, "").slice(0, 40), refund_note: "Order " + oid + " refund", refund_speed: "STANDARD" }) || {};
-  return !!(res.cf_refund_id || res.refund_id);
+  return !!(res && (res.cf_refund_id || res.refund_id || /already exist/i.test(String(res.message || ""))));   // a retry of a refund that already went through counts as done
 }
 
 // ---------------- customer cancels (only before the restaurant accepts) ----------------
@@ -523,17 +568,36 @@ function sweepRows_(sh, from, rows) {
         const why = AUTO_RF + " of ₹" + Math.round(Number(r[C.total]) || 0) + (ok ? " · refunded online ✓" : " · refund due");
         sh.getRange(from + i, C.st + 1, 1, 4).setValues([["cancelled", now, "", why]]); rows[i][C.st] = "cancelled"; rows[i][C.stAt] = now; rows[i][C.reason] = why; n++;
       }
+    } else if ((st === "cancelled" || st === "rejected") && /refund due/.test(String(r[C.reason] || "")) && now - at < 3 * 864e5) {
+      // (31 Dec) a refund that failed (e.g. not enough balance at Cashfree) is tried again every 10 min for 3 days; the owner is alerted
+      const ck = CacheService.getScriptCache(), k = "rfx_" + r[C.id];
+      if (!ck.get(k)) { ck.put(k, "1", 600);
+        const m = String(r[C.reason]).match(/refund ₹(\d+(?:\.\d+)?) of/), amt = m ? Number(m[1]) : undefined;
+        if (rzpRefund_(sh, from + i, amt)) { const why = String(r[C.reason]).replace(/refund due/, "refunded online ✓"); sh.getRange(from + i, C.reason + 1).setValue(why); rows[i][C.reason] = why; }
+        else alert_("refund", "⚠ Refund for order " + r[C.id] + " (₹" + (amt || Number(r[C.total]) || 0) + ") is failing. Check Cashfree balance. It will retry by itself."); }
     } else if ((st === "accepted" || st === "ready" || st === "out") && now - at > AUTO_CLOSE_H * 3600000 && !(sched && sched > now - 3600000)) {
       sh.getRange(from + i, C.st + 1, 1, 4).setValues([["done", now, "", AUTO_CL]]); rows[i][C.st] = "done"; rows[i][C.stAt] = now; rows[i][C.reason] = AUTO_CL; n++;
     }
   });
   return n;
 }
+
+// owner alerts that need nobody to be watching (31 Dec): billing app off in opening hours; paid order waiting 3+ min
+function ownerChecks_(rows) {
+  try {
+    const cfg = cfg_() || {}, now = Date.now(), hb = hb_();
+    if (openNow_(cfg) && hb && now - hb > 5 * 60000) alert_("posoff", "⚠ Billing app is not connected since " + Utilities.formatDate(new Date(hb), "Asia/Kolkata", "h:mm a") + ". Customers see 'Not taking orders'. Open the billing app / check internet.");
+    (rows || []).forEach(function (r) {
+      if (String(r[C.st]) === "new" && /^Paid online/.test(String(r[C.pay] || "")) && !Number(r[C.sched]) && now - (Number(r[C.stAt]) || 0) > 3 * 60000 && now - (Number(r[C.stAt]) || 0) < 15 * 60000)
+        alert_("wait_" + r[C.id], "🔔 Order " + r[C.id] + " (₹" + (Number(r[C.total]) || 0) + ") waiting " + Math.round((now - Number(r[C.stAt])) / 60000) + " min. Accept in the billing app — it is refunded by itself at 10 min.");
+    });
+  } catch (e) { }
+}
 // run from customer/rider reads too (not only when the billing app is online) — at most once a minute
 function sweepMaybe_() {
   const c = CacheService.getScriptCache(); if (c.get("sweep")) return; c.put("sweep", "1", 60);
   const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
-  try { const sh = ordSheet_(), n = sh.getLastRow(); if (n < 2) return; const from = Math.max(2, n - 600), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues(); sweepRows_(sh, from, rows); todayMaybe_(); }
+  try { const sh = ordSheet_(), n = sh.getLastRow(); if (n < 2) return; const from = Math.max(2, n - 600), rows = sh.getRange(from, 1, n - from + 1, ORD_HEADERS.length).getValues(); sweepRows_(sh, from, rows); ownerChecks_(rows); todayMaybe_(); }
   catch (e) { } finally { lock.releaseLock(); }
 }
 function cancel_(b) {
@@ -695,7 +759,7 @@ function riderJobs_(rd) {
     jobs.push({ id: String(r[C.id]), kot: String(r[C.kot] || ""), name: String(r[C.name]), phone: String(r[C.phone]).replace(/^'/, ""),
       to: m ? { name: m[1], phone: m[2] } : null, addr: addr.replace(/ · Deliver to: .+?\(\d{10}\)/, "").replace(/ · 📍 pin confirmed by customer/, ""),
       loc: String(r[C.loc] || ""), km: Number(r[C.km]) || 0, items: items, note: String(r[C.note] || ""), total: Number(r[C.total]) || 0,
-      cash: /cash/i.test(pay) ? Number(r[C.total]) || 0 : 0, since: at });
+      cash: /cash/i.test(pay) ? Number(r[C.total]) || 0 : 0, since: at, issue: (function () { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("riss_" + r[C.id]) || "null"); } catch (e) { return null; } })() });
   });
   return { jobs: jobs, today: today };
 }
@@ -722,15 +786,37 @@ function riderDone_(b) {
   if (tries >= 5) return { ok: false, error: "locked", msg: "Too many wrong codes. Call the restaurant." };
   const want = String(row[C.code] || "").replace(/^'/, "");
   if (!/^\d{4}$/.test(want)) return { ok: false, error: "nocode", msg: "This order has no delivery code. Call the restaurant." };
+  if (String(b.code || "") !== want) { P.setProperty(ck, String(tries + 1)); return { ok: false, error: "code", msg: "Wrong code. Ask the customer again.", left: 4 - tries }; }
   // the rider must be at the customer's place (checked with his phone's location, when we have it)
   const home = String(row[C.loc] || "").match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/), la = Number(b.lat), lo = Number(b.lng);
   let far = null;
   if (home && isFinite(la) && isFinite(lo) && (la || lo)) far = roadKm_(la, lo, Number(home[1]), Number(home[2])) / 1.3;
-  if (far !== null && far > 0.5) return { ok: false, error: "far", msg: "You are " + far.toFixed(1) + " km away from the customer. Mark Delivered only at the customer's door." };
-  if (String(b.code || "") !== want) { P.setProperty(ck, String(tries + 1)); return { ok: false, error: "code", msg: "Wrong code. Ask the customer again.", left: 4 - tries }; }
-  P.deleteProperty(ck);
-  sh.getRange(r, C.st + 1, 1, 4).setValues([["done", Date.now(), row[C.ready] || "", "Delivered by " + String(rd.name).slice(0, 40)]]);
-  try { logDelivery_(row, "Rider app (code checked" + (far === null ? ", no location" : ", " + Math.round(far * 1000) + " m from door") + ")"); logCustomer_(row); } catch (e) {}
+  // (31 Dec) the code is right but he is away from the customer's map pin: the pin is often wrong — let him confirm, record it, tell the owner
+  if (far !== null && far > 3) return { ok: false, error: "far", msg: "Code is correct, but you are " + far.toFixed(1) + " km from the customer's map pin. That is too far — call the restaurant." };
+  if (far !== null && far > 0.5 && !b.force) return { ok: false, error: "far", codeOk: true, km: Math.round(far * 10) / 10, msg: "Code is correct, but you are " + far.toFixed(1) + " km from the customer's map pin. If the customer is with you, tap 'Deliver anyway'." };
+  P.deleteProperty(ck); P.deleteProperty("riss_" + row[C.id]);
+  const pinOff = far !== null && far > 0.5;
+  sh.getRange(r, C.st + 1, 1, 4).setValues([["done", Date.now(), row[C.ready] || "", "Delivered by " + String(rd.name).slice(0, 40) + (pinOff ? " · " + far.toFixed(1) + " km from map pin (rider confirmed)" : "")]]);
+  if (pinOff) alert_("pin_" + row[C.id], "ℹ Order " + row[C.id] + " delivered by " + rd.name + " " + far.toFixed(1) + " km away from the customer's map pin (code was correct).");
+  try { logDelivery_(row, "Rider app (code checked" + (far === null ? ", no location" : ", " + Math.round(far * 1000) + " m from " + (pinOff ? "map pin — rider confirmed" : "door")) + ")"); logCustomer_(row); } catch (e) {}
+  return { ok: true };
+}
+
+
+// (31 Dec) rider can't hand over: customer not answering / wrong address / refused. Order stays "out";
+// the customer's app asks them to call, the owner gets an alert and decides in the billing app. why "" clears it.
+const ISSUE_WHY = { noanswer: "Customer is not answering the phone", address: "Can't find the address", refused: "Customer refused the order" };
+function riderIssue_(b) {
+  const rd = riderAuth_(b); if (!rd) return { ok: false, error: "auth" };
+  const sh = ordSheet_(), r = findRow_(sh, String(b.id || "")); if (!r) return { ok: false, error: "notfound" };
+  const row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0];
+  if (String(row[C.rider]) !== String(rd.id)) return { ok: false, error: "notyours", msg: "This order is not given to you" };
+  if (String(row[C.st]) !== "out") return { ok: false, error: "state", msg: "This order is not out for delivery any more." };
+  const P = PropertiesService.getScriptProperties(), k = "riss_" + row[C.id];
+  if (!b.why) { P.deleteProperty(k); return { ok: true, cleared: true }; }
+  const why = ISSUE_WHY[b.why]; if (!why) return { ok: false, error: "why" };
+  P.setProperty(k, JSON.stringify({ why: b.why, text: why, at: Date.now(), rider: rd.name }));
+  alert_("iss_" + row[C.id] + b.why, "🛵 " + rd.name + " at order " + row[C.id] + ": " + why + ". Call the customer, then close or cancel the order in the billing app.");
   return { ok: true };
 }
 
@@ -812,6 +898,7 @@ function mcToken_(K) {
 function authStart_(b) {
   const phone = String(b.phone || "").replace(/\D/g, "").slice(-10);
   if (!/^[6-9]\d{9}$/.test(phone)) return { ok: false, error: "phone", msg: "Enter a valid 10-digit mobile number." };
+  if (!otpKeys_()) { alert_("otpoff", "⚠ Customer login is OFF: OTP keys (Setup B10/B11) are empty. Fill them now."); return { ok: false, error: "otpoff", msg: "Login is not available right now. Please call " + ((cfg_() || {}).phone || "7678490341") + " to order." }; }
   return otpSend_(phone);
 }
 function otpSend_(phone) {
@@ -819,12 +906,15 @@ function otpSend_(phone) {
   const c = CacheService.getScriptCache(), rk = "otp_rl_" + phone, n = Number(c.get(rk) || 0);
   if (n >= 3) return { ok: false, error: "wait", msg: "Too many OTP requests. Please try again in 10 minutes." };
   const g = Number(c.get("otp_rl_all") || 0); if (g >= 40) return { ok: false, error: "wait", msg: "Please try again in a minute." };
-  c.put(rk, String(n + 1), 600); c.put("otp_rl_all", String(g + 1), 60);
+  const dk = "otp_d_" + phone, dn = Number(c.get(dk) || 0), da = Number(c.get("otp_d_all") || 0);
+  if (dn >= 8) return { ok: false, error: "wait", msg: "Too many OTP requests for this number today. Please call us." };
+  if (da >= 400) { alert_("otpcap", "⚠ 400 OTPs sent in 6 hours — someone may be misusing login. OTP paused for 6 h."); return { ok: false, error: "wait", msg: "Login is busy right now. Please try again later or call us." }; }
+  c.put(rk, String(n + 1), 600); c.put("otp_rl_all", String(g + 1), 60); c.put(dk, String(dn + 1), 21600); c.put("otp_d_all", String(da + 1), 21600);
   const tok = mcToken_(K); if (!tok) return { ok: false, error: "otp", msg: "Could not send OTP right now. Please try again." };
   const res = UrlFetchApp.fetch("https://cpaas.messagecentral.com/verification/v3/send?countryCode=91&flowType=SMS&otpLength=4&mobileNumber=" + phone, { method: "post", headers: { authToken: tok }, muteHttpExceptions: true });
   let j = {}; try { j = JSON.parse(res.getContentText()); } catch (e) { }
   const d = j.data || j, vid = d.verificationId || d.verficationId;
-  if (!vid) { otpNote_("Send failed · HTTP " + res.getResponseCode() + " · " + (j.message || "") + " · code " + (j.responseCode || "")); if (res.getResponseCode() === 401) c.remove("mc_tok"); return { ok: false, error: "otp", msg: "Could not send OTP right now. Please try again." }; }
+  if (!vid) { alert_("otpfail", "⚠ OTP SMS not going (HTTP " + res.getResponseCode() + "). Customers cannot log in. Check Message Central balance / token."); otpNote_("Send failed · HTTP " + res.getResponseCode() + " · " + (j.message || "") + " · code " + (j.responseCode || "")); if (res.getResponseCode() === 401) c.remove("mc_tok"); return { ok: false, error: "otp", msg: "Could not send OTP right now. Please try again." }; }
   c.put("otp_" + phone, JSON.stringify({ vid: String(vid), tries: 0 }), 600); otpNote_("OK · last OTP sent");
   return { ok: true, otp: true, len: 4, wait: 30 };
 }
@@ -836,6 +926,7 @@ function authVerify_(b) {
 }
 function otpCheck_(phone, codeIn) {   // → {ok:true, verified} | error. verified=false only when no OTP keys are set
   const K = otpKeys_(); let verified = false;
+  if (!K) return { ok: false, error: "otpoff", msg: "Login is not available right now. Please call us to order." };   // (31 Dec) never log in without an OTP
   if (K) {
     const c = CacheService.getScriptCache(), raw = c.get("otp_" + phone); if (!raw) return { ok: false, error: "expired", msg: "OTP expired. Tap Resend." };
     const o = JSON.parse(raw); if (o.tries >= 5) { c.remove("otp_" + phone); return { ok: false, error: "expired", msg: "Too many wrong tries. Tap Resend for a new OTP." }; }

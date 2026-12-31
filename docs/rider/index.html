@@ -280,6 +280,9 @@ button.hrow:active{background:#F7F4EE}.hrow>u{text-decoration:none;color:#B9B3A8
 .dbl{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}.dbl.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:9px;font-size:17px}.dbl.tot b{font-weight:900}
 .dpay{margin-top:10px;padding:10px 12px;border-radius:12px;background:#E9F6EE;color:#0F6B3E;font-weight:800;font-size:14px}.dpay.cash{background:#FFF1DC;color:#8A4B00}
 .dstar{margin:0;font-size:26px;color:#F2A93B;letter-spacing:2px}.dstar .off{color:#E2DDD3}
+.iss{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:#FFF4E5;border:1px solid #F3C98B;color:#6B4206;font-size:14px;line-height:1.4;display:flex;flex-direction:column;gap:8px}.iss b{font-size:15px;color:#8A3B00}
+.cant{margin-top:12px}.cant summary{cursor:pointer;font-weight:800;font-size:14px;color:#8A3B00;padding:10px 2px;list-style:none}.cant summary::-webkit-details-marker{display:none}.cant summary::before{content:'⚠ '}.cant div{display:flex;flex-direction:column;gap:8px}
+.cant .big,.iss .big{background:#fff;color:#4A2A05;border:1.5px solid #E8B56A}
 </style>
 </head>
 <body>
@@ -301,7 +304,7 @@ const T = {
     today:'आज डिलीवर किए ऑर्डर', dutyOnB:'ड्यूटी चालू', dutyOffB:'ड्यूटी बंद', withMe:'मेरे पास ऑर्डर', noJobs:'अभी कोई ऑर्डर नहीं', noJobsSub:'', token:'टोकन', since:'मिनट से',
     call:'📞 ग्राहक को कॉल करें', callTo:'📞 लेने वाले को कॉल', callOrderer:'📞 ऑर्डर करने वाले को कॉल', giveTo:'इनको देना है', nav:'🧭 रास्ता दिखाओ (Google Maps)', map:'🗺 नक्शा यहीं देखें', mapHide:'नक्शा बंद करें',
     paid:'ऑनलाइन पेड', cash:'कैश लें', items:'सामान', note:'ग्राहक का नोट',
-    askCode:'डिलीवरी कोड', codeSub:'', deliverBtn:'✔ डिलीवर हो गया', wrong:'कोड गलत है — ग्राहक से दोबारा पूछें', codeNeed:'पूरा 4 अंक का कोड डालें',
+    askCode:'डिलीवरी कोड', codeSub:'', cant:'डिलीवर नहीं हो पा रहा?', issNo:'📵 ग्राहक फ़ोन नहीं उठा रहा', issAddr:'🗺 पता नहीं मिल रहा', issRef:'🚫 ग्राहक ने मना किया', issSent:'रेस्टोरेंट को बता दिया। ग्राहक को कॉल करते रहें और रेस्टोरेंट का इंतज़ार करें।', issClear:'✔ ग्राहक मिल गया — आगे बढ़ें', farAsk:'फिर भी डिलीवर करें', savedOff:'इंटरनेट नहीं — सेव हो गया। इंटरनेट आते ही अपने आप भेज देंगे।', deliverBtn:'✔ डिलीवर हो गया', wrong:'कोड गलत है — ग्राहक से दोबारा पूछें', codeNeed:'पूरा 4 अंक का कोड डालें',
     delivered:'डिलीवर हो गया!', deliveredSub:'शाबाश 👏', callShop:'रेस्टोरेंट को कॉल', logout:'लॉगआउट', offline:'⚠ इंटरनेट नहीं है — ऑर्डर नहीं आएँगे। डेटा ON करें।',
     keepOpen:'डिलीवरी के समय ऐप खुला रखें', newOrder:'नया ऑर्डर आया!', install:'📲 फ़ोन में ऐप डालें (Install)', goHere:'इस ऑर्डर का रास्ता दिखाओ', moveMap:'मैप हिलाएँ', moveDone:'हो गया', goOn:'ड्यूटी शुरू करें', goOff:'ड्यूटी बंद करें', onlineT:'आप ड्यूटी पर हैं', onlineS:'ऑर्डर का इंतज़ार', offlineT:'आप ड्यूटी पर नहीं हैं', offlineS:'', alertsOk:'अलर्ट चालू', alertsOff:'अलर्ट बंद — दबाकर चालू करें', away:'दूर', ring:'नई डिलीवरी', ringSub:'काउंटर पर तैयार', ringOk:'स्वीकार करें', pickup:'पिकअप', drop:'ड्रॉप', readyNow:'तैयार है', itemsW:'आइटम', cashW:'कैश', paidW:'ऑनलाइन पेड', stPick:'पिकअप', stGo:'रास्ते में', stDel:'डिलीवर', collect:'काउंटर से पिकअप', pickedBtn:'✔ पिकअप हो गया', dropTo:'ड्रॉप', soundOff:'🔇 ऑर्डर की घंटी चालू करने के लिए यहाँ एक बार दबाएँ', finding:'आपकी लोकेशन ढूँढ रहे हैं…', orderedBy:'ऑर्डर किया:', gmaps:'Google Maps में खोलें', noMap:'नक्शे के लिए इंटरनेट चाहिए', arrived:'आप पहुँच गए', straight:'सीधी दूरी', tArrive:'आगे पहुँचना है', tRound:'गोल चक्कर लें', tU:'यू-टर्न लें', tSL:'हल्का बाएँ', tL:'बाएँ मुड़ें', tSR:'हल्का दाएँ', tR:'दाएँ मुड़ें', tS:'सीधे चलें', km:'km', min:'मिनट', loggedOut:'आप किसी और फ़ोन पर लॉगिन हुए या मालिक ने हटा दिया। फिर से लॉगिन करें।', locked:'बहुत बार गलत। थोड़ी देर बाद कोशिश करें या रेस्टोरेंट से पूछें।', dutyFirst:'पहले ड्यूटी चालू करें', sure:'लॉगआउट करें?', closed:'⚠ रेस्टोरेंट का बिलिंग ऐप अभी बंद है' },
   en: { dDist:'Distance', dDet:'Delivery details', dOrdered:'Ordered', dOut:'Out for delivery', dDone:'Delivered', dDrop:'Dropped at', dCust:'Customer', dItems:'Items', dBill:'Bill', dOrderV:'Food & packaging', dFee:'Delivery fee', dTotal:'Order total', dPay:'Payment', dOnline:'Paid online', dCash:'Cash collected', dProof:'Proof of delivery', dCode:'Delivered with customer code', dRest:'Marked by restaurant', dFromDoor:'from door', dRate:'Customer rating', dNoRate:'Not rated yet', dNote:'Customer note', dTook:'Took', delivs:'deliveries', sendOtp:'Send OTP', otpT:'Enter OTP', otpSent:'Sent to +91 ', verify:'Verify', resendIn:'Resend OTP in ', resend:'Resend OTP', change:'Change', usePin:'Login with PIN instead', useOtp:'Login with OTP instead', badPhone:'Enter your 10-digit mobile number', otpNeed:'Enter the 4-digit OTP', sending:'Sending OTP…', acct:'My account', verified:'Verified', joined:'Rider since', sToday:'Today', sWeek:'7 days', sMonth:'30 days', sAll:'All time', avgT:'Avg. time', kmM:'Km (30 days)', hist:'Delivery history', noHist:'No deliveries yet', delivered2:'Delivered', mins:'min', itemsN:'items', back:'Back', logoutAll:'Logout from this phone', yesterday:'Yesterday', todayW:'Today', loadErr:'Could not load. Pull to retry.',
@@ -310,7 +313,7 @@ const T = {
     today:'Orders delivered today', dutyOnB:'ON DUTY', dutyOffB:'OFF DUTY', withMe:'Orders with me', noJobs:'No orders right now', noJobsSub:'', token:'Token', since:'min ago',
     call:'📞 Call customer', callTo:'📞 Call receiver', callOrderer:'📞 Call who ordered', giveTo:'Give to', nav:'🧭 Directions (Google Maps)', map:'🗺 Show map here', mapHide:'Hide map',
     paid:'Paid online', cash:'Collect cash', items:'Items', note:'Customer note',
-    askCode:'Delivery code', codeSub:'', deliverBtn:'✔ Delivered', wrong:'Wrong code — ask the customer again', codeNeed:'Enter the full 4-digit code',
+    askCode:'Delivery code', codeSub:'', deliverBtn:'✔ Delivered', wrong:'Wrong code — ask the customer again', codeNeed:'Enter the full 4-digit code', cant:'Can’t deliver?', issNo:'📵 Customer not answering', issAddr:'🗺 Can’t find the address', issRef:'🚫 Customer refused', issSent:'Restaurant is told. Keep calling the customer and wait for the restaurant.', issClear:'✔ Customer found — continue', farAsk:'Deliver anyway', savedOff:'No internet — saved. It will be sent by itself when the internet is back.',
     delivered:'Delivered!', deliveredSub:'Well done 👏', callShop:'Call restaurant', logout:'Logout', offline:'⚠ No internet — orders will not come. Turn on mobile data.',
     keepOpen:'Keep the app open while delivering', newOrder:'New order!', install:'📲 Install app on phone', goHere:'Navigate to this order', moveMap:'Move map', moveDone:'Done', goOn:'Go on duty', goOff:'Go off duty', onlineT:'You are on duty', onlineS:'Waiting for orders', offlineT:'You are off duty', offlineS:'', alertsOk:'Alerts on', alertsOff:'Alerts off — tap to allow', away:'away', ring:'New delivery', ringSub:'Ready at counter', ringOk:'Accept', pickup:'PICK UP', drop:'DROP', readyNow:'ready now', itemsW:'items', cashW:'cash', paidW:'Paid online', stPick:'Pick up', stGo:'On the way', stDel:'Deliver', collect:'Pick up at counter', pickedBtn:'✔ Picked up', dropTo:'Drop', soundOff:'🔇 Tap here once to turn on the order bell', finding:'Finding your location…', orderedBy:'Ordered by', gmaps:'Open in Google Maps instead', noMap:'Map needs internet', arrived:'You have arrived', straight:'Straight-line distance', tArrive:'Destination ahead', tRound:'Take the roundabout', tU:'Make a U-turn', tSL:'Keep left', tL:'Turn left', tSR:'Keep right', tR:'Turn right', tS:'Go straight', km:'km', min:'min', loggedOut:'You logged in on another phone or the owner removed you. Please log in again.', locked:'Too many wrong tries. Try later or ask the restaurant.', dutyFirst:'Start duty first', sure:'Logout?', closed:'⚠ The restaurant billing app is closed right now' }
 };
@@ -320,7 +323,7 @@ const t = k => (T[LANG] && T[LANG][k]) || T.en[k] || k;
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let ME = null; try { ME = JSON.parse(localStorage.getItem('rMe') || 'null'); } catch (e) {}
-const S = { picked:(() => { try { return JSON.parse(localStorage.getItem('rPicked') || '{}'); } catch (e) { return {}; } })(), focus:null, duty: localStorage.getItem('rDuty') === '1', jobs: [], today: 0, pos: null, gpsErr: false, online: true, live: true, seen: new Set(JSON.parse(localStorage.getItem('rSeen') || '[]')), maps: {}, timer: 0, watch: null, wake: null, inst: null, codes: {} };
+const S = { pend:(() => { try { return JSON.parse(localStorage.getItem('rPend') || '{}'); } catch (e) { return {}; } })(), picked:(() => { try { return JSON.parse(localStorage.getItem('rPicked') || '{}'); } catch (e) { return {}; } })(), focus:null, duty: localStorage.getItem('rDuty') === '1', jobs: [], today: 0, pos: null, gpsErr: false, online: true, live: true, seen: new Set(JSON.parse(localStorage.getItem('rSeen') || '[]')), maps: {}, timer: 0, watch: null, wake: null, inst: null, codes: {} };
 
 function toast(m, ms){ const x = $('#toast'); x.textContent = m; x.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => x.style.display = 'none', ms || 3500); }
 function applyT(){ document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t)); document.documentElement.lang = LANG; }
@@ -486,7 +489,7 @@ function setDuty(on, quiet){
   if (on) {
     unlockAudio();
     if (!navigator.geolocation) { S.gpsErr = true; }
-    else if (S.watch == null) S.watch = navigator.geolocation.watchPosition(p => { S.pos = { lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy, at:Date.now() }; S.gpsErr = false; paintGps(); moveMaps(); },
+    else if (S.watch == null) S.watch = navigator.geolocation.watchPosition(p => { S.pos = { lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy, at:Date.now() }; S.gpsErr = false; paintGps(); moveMaps(); try { autoPick(); } catch (e) {} },
       () => { if (DEMO) { S.pos = { lat:28.6740, lng:77.4460, acc:15, at:Date.now() }; S.gpsErr = false; } else S.gpsErr = true; paintGps(); moveMaps(); }, { enableHighAccuracy:true, maximumAge:10000, timeout:30000 });
     keepAwake(); pushSetup();
   } else {
@@ -561,7 +564,8 @@ async function sync(){
       if (r.vapid && r.vapid !== S.vapid) { S.vapid = r.vapid; pushSetup(); }
       const fresh = (r.jobs || []).filter(j => !S.seen.has(j.id));
       if (fresh.length) { fresh.forEach(j => S.seen.add(j.id)); localStorage.setItem('rSeen', JSON.stringify([...S.seen].slice(-60))); S.focus = fresh[0].id; bell(fresh); }
-      const ids = (r.jobs || []).map(j => j.id).join(), old = S.jobs.map(j => j.id).join();
+      const ids = (r.jobs || []).map(j => j.id + (j.issue ? j.issue.why : '')).join(), old = S.jobs.map(j => j.id + (j.issue ? j.issue.why : '')).join();
+      if (Object.keys(S.pend).length) setTimeout(retryPend, 300);
       S.jobs = r.jobs || [];
       if (ids !== old || !$('#jobs')) render(); else paintTop();
     }
@@ -603,7 +607,10 @@ function jobHTML(j){
     <div class="codebox"><b>🔐 ${t('askCode')}</b>
       <div class="code" data-code="${esc(j.id)}">${[0, 1, 2, 3].map(i => `<input inputmode="numeric" maxlength="1" autocomplete="off" aria-label="digit ${i + 1}" value="${esc((S.codes[j.id] || '')[i] || '')}">`).join('')}</div>
       <p class="err" id="cerr-${esc(j.id)}"></p>
-      <button class="big ok" data-deliver="${esc(j.id)}">${t('deliverBtn')}</button></div>
+      <button class="big ok" data-deliver="${esc(j.id)}">${t('deliverBtn')}</button>
+      ${S.pend[j.id] ? `<p class="iss">⏳ ${t('savedOff')}</p>` : ''}</div>
+    ${j.issue ? `<div class="iss"><b>⚠ ${esc(j.issue.text || '')}</b><span>${t('issSent')}</span><button class="big" data-unissue="${esc(j.id)}">${t('issClear')}</button></div>`
+      : `<details class="cant"><summary>${t('cant')}</summary><div>${[['noanswer', 'issNo'], ['address', 'issAddr'], ['refused', 'issRef']].map(([w, k]) => `<button class="big" data-why="${w}" data-for="${esc(j.id)}">${t(k)}</button>`).join('')}</div></details>`}
   </div></div>`;
 }
 function render(){
@@ -629,6 +636,9 @@ function render(){
   document.querySelectorAll('[data-focus]').forEach(b => b.onclick = () => { S.focus = b.dataset.focus; render(); window.scrollTo(0, 0); });
   document.querySelectorAll('[data-picked]').forEach(b => b.onclick = () => { if (!S.duty) setDuty(true, true); S.picked[b.dataset.picked] = 1; post({ a:'rpick', rid:ME.rid, t:ME.t, id:b.dataset.picked }).catch(() => {}); try { localStorage.setItem('rPicked', JSON.stringify(S.picked)); } catch (e) {} render(); window.scrollTo(0, 0); });
   document.querySelectorAll('[data-deliver]').forEach(b => b.onclick = () => deliver(b.dataset.deliver));
+  document.querySelectorAll('[data-why]').forEach(b => b.onclick = () => issue(b.dataset.for, b.dataset.why));
+  document.querySelectorAll('[data-unissue]').forEach(b => b.onclick = () => issue(b.dataset.unissue, ''));
+  document.querySelectorAll('[data-farok]').forEach(b => b.onclick = () => deliver(b.dataset.farok, true));
   document.querySelectorAll('.code').forEach(box => { const ins = [...box.querySelectorAll('input')], id = box.dataset.code;
     ins.forEach((inp, i) => { inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(-1); S.codes[id] = ins.map(x => x.value).join(''); if (inp.value && ins[i + 1]) ins[i + 1].focus(); };
       inp.onkeydown = e => { if (e.key === 'Backspace' && !inp.value && ins[i - 1]) ins[i - 1].focus(); if (e.key === 'Enter') deliver(id); };
@@ -636,19 +646,37 @@ function render(){
   if (busy && S.picked[focusId()]) navStart();
   paintTop();
 }
-async function deliver(id){
-  const code = (S.codes[id] || '').replace(/\D/g, ''), err = $('#cerr-' + id), btn = document.querySelector(`[data-deliver="${id}"]`);
-  if (code.length !== 4) { err.textContent = t('codeNeed'); return; }
-  btn.disabled = true; err.textContent = '';
+async function deliver(id, force, quiet){
+  const pend = S.pend[id], code = ((pend && pend.code) || S.codes[id] || '').replace(/\D/g, ''), err = $('#cerr-' + id), btn = document.querySelector(`[data-deliver="${id}"]`);
+  if (code.length !== 4) { if (err) err.textContent = t('codeNeed'); return; }
+  if (btn) btn.disabled = true; if (err && !quiet) err.textContent = '';
   try {
-    const r = await post(Object.assign({ a:'rdone', rid:ME.rid, t:ME.t, id, code }, S.pos && Date.now() - S.pos.at < 120000 && S.pos.acc < 300 ? { lat:S.pos.lat, lng:S.pos.lng } : {}));
-    if (r.ok) { delete S.codes[id]; S.jobs = S.jobs.filter(j => j.id !== id); S.today++; const d = $('#done'); d.classList.add('show'); try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} setTimeout(() => d.classList.remove('show'), 2600); render(); setTimeout(sync, 1500); return; }
+    const r = await post(Object.assign({ a:'rdone', rid:ME.rid, t:ME.t, id, code }, force || (pend && pend.force) ? { force:1 } : {}, S.pos && Date.now() - S.pos.at < 120000 && S.pos.acc < 300 ? { lat:S.pos.lat, lng:S.pos.lng } : {}));
+    if (pend) { delete S.pend[id]; savePend(); }
+    if (r.ok) { delete S.codes[id]; S.jobs = S.jobs.filter(j => j.id !== id); S.today++; const d = $('#done'); d.classList.add('show'); try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} setTimeout(() => d.classList.remove('show'), 2600); render(); return; }
     if (r.error === 'auth') { ME = null; localStorage.removeItem('rMe'); return viewLogin(t('loggedOut')); }
-    err.textContent = r.error === 'code' ? t('wrong') : (r.msg || 'Error');
+    const e2 = $('#cerr-' + id); if (!e2) return;
+    if (r.error === 'far' && r.codeOk) { e2.innerHTML = esc(r.msg) + ` <button class="big ok" data-farok="${esc(id)}" style="margin-top:8px">${t('farAsk')}</button>`; e2.querySelector('[data-farok]').onclick = () => deliver(id, true); return; }
+    e2.textContent = r.error === 'code' ? t('wrong') : (r.msg || 'Error');
     if (r.error === 'code') { S.codes[id] = ''; document.querySelectorAll(`[data-code="${id}"] input`).forEach(x => x.value = ''); const f = document.querySelector(`[data-code="${id}"] input`); if (f) f.focus(); }
-  } catch (e) { err.textContent = t('offline'); }
-  finally { if (btn) btn.disabled = false; }
+  } catch (e) { S.pend[id] = { code, force: !!force, at: Date.now() }; savePend(); if (err) err.textContent = t('savedOff'); }
+  finally { const b2 = document.querySelector(`[data-deliver="${id}"]`); if (b2) b2.disabled = false; }
 }
+/* (31 Dec) a Delivered tap made without internet is kept on the phone and sent again by itself */
+function savePend(){ try { localStorage.setItem('rPend', JSON.stringify(S.pend)); } catch (e) {} }
+function retryPend(){ if (!ME) return; Object.keys(S.pend).forEach(id => { if (S.jobs.some(j => j.id === id) || !S.jobs.length) deliver(id, false, true); }); }
+window.addEventListener('online', () => setTimeout(retryPend, 1500));
+async function issue(id, why){
+  try { const r = await post({ a:'rissue', rid:ME.rid, t:ME.t, id, why });
+    if (r.error === 'auth') { ME = null; localStorage.removeItem('rMe'); return viewLogin(t('loggedOut')); }
+    if (!r.ok) { const e = $('#cerr-' + id); if (e) e.textContent = r.msg || 'Error'; return; }
+    const j = S.jobs.find(x => x.id === id); if (j) j.issue = why ? { why, text: { noanswer: t('issNo'), address: t('issAddr'), refused: t('issRef') }[why].replace(/^\S+\s/, '') } : null; render();
+  } catch (e) { const er = $('#cerr-' + id); if (er) er.textContent = t('offline'); }
+}
+/* (31 Dec) he forgot "Picked up": once he is 300 m away from the restaurant with the order, it is marked picked up */
+function autoPick(){ const sh = ME && ME.shop, la = Number(sh && sh.lat), lo = Number(sh && sh.lng); if (!S.pos || !la || !lo || S.pos.acc > 150) return;
+  if (hv([S.pos.lat, S.pos.lng], [la, lo]) < 0.3) return;
+  S.jobs.forEach(j => { if (!S.picked[j.id]) { S.picked[j.id] = 1; post({ a:'rpick', rid:ME.rid, t:ME.t, id:j.id }).catch(() => {}); try { localStorage.setItem('rPicked', JSON.stringify(S.picked)); } catch (e) {} render(); } }); }
 
 /* ---------- in-app navigation (no need to open Google Maps; keeps the location going to the restaurant) ----------
    Route from OSRM (free OpenStreetMap routing); if it can't be reached, a straight line is shown. */
