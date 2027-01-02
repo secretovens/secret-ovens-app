@@ -846,7 +846,7 @@ const fillOf = vl => { const w = String(vl || '').split(/\s+/); return w.length 
 const vlNice = vl => String(vl || '').split(/\s+/).map(w => SHORT[w] || w).join(' · ');
 const UPI = () => String(window.SO_UPI || cfg.upi || '').trim();   /* the restaurant's own Paytm Business UPI wins */
 /* (31 Dec) last app orders 15 min before the kitchen closes — same rule as the order inbox */
-const LASTMIN = () => Number(cfg.lastOrderMin) >= 0 ? Number(cfg.lastOrderMin) : 15;
+const LASTMIN = () => Number(cfg.lastOrderMin) >= 0 ? Number(cfg.lastOrderMin) : 0;
 function closingSoon(){ if (DEMO) return false; const tm = s => { const p = String(s || '').split(':'); return (+p[0]) * 60 + (+p[1] || 0); }, o = tm(cfg.open || '13:00'), c = tm(cfg.close || '22:45'), n = tm(ist().hm), left = o <= c ? c - n : (n >= o ? 1440 - n + c : c - n); return left >= 0 && left < LASTMIN(); }
 const canOrder = () => !closingSoon() && (DEMO || (API && isOpen)) && (DEMO || !!cfg.rzp || manualOK()); /* every order is paid first (owner's rule) */
 /* owner (19 Dec): an order reaches the restaurant only after the money is confirmed — so the secure gateway is the main way.

@@ -203,9 +203,9 @@ function placeOrder_(b) {
   const cfg = cfg_(), menu = menu_(), live = Date.now() - hb_() < LIVE_MS;
   if (!menu || !menu.items) return { ok: false, error: "closed", msg: "Online ordering is not open yet." };
   if (!live || !openNow_(cfg)) return { ok: false, error: "closed", msg: cfg.paused ? "We are not taking app orders right now." : "We are closed right now." };
-  { // (31 Dec) last orders: 15 min before the kitchen closes (an "order for later" is checked against its own time)
+  { // (31 Dec) (2 Jan) "App orders until" in the billing app is the real last-order time (lastOrderMin can still add a gap) (an "order for later" is checked against its own time)
     const tm = function (s) { const p = String(s || "").split(":"); return Number(p[0]) * 60 + Number(p[1] || 0); };
-    const o = tm(cfg.open || "13:00"), cl = tm(cfg.close || "22:45"), n = tm(istNow_()), last = Number(cfg.lastOrderMin) >= 0 ? Number(cfg.lastOrderMin) : 15;
+    const o = tm(cfg.open || "13:00"), cl = tm(cfg.close || "22:45"), n = tm(istNow_()), last = Number(cfg.lastOrderMin) >= 0 ? Number(cfg.lastOrderMin) : 0;
     const left = o <= cl ? cl - n : (n >= o ? 1440 - n + cl : cl - n);
     if (!b.when && left >= 0 && left < last) return { ok: false, error: "closing", msg: "Sorry, the kitchen closes at " + fmt12_(cfg.close || "22:45") + ". Last app orders are " + last + " minutes before that." };
   }
