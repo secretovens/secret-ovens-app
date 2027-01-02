@@ -848,7 +848,8 @@ const UPI = () => String(window.SO_UPI || cfg.upi || '').trim();   /* the restau
 /* (31 Dec) last app orders 15 min before the kitchen closes — same rule as the order inbox */
 const LASTMIN = () => Number(cfg.lastOrderMin) >= 0 ? Number(cfg.lastOrderMin) : 0;
 function closingSoon(){ if (DEMO) return false; const tm = s => { const p = String(s || '').split(':'); return (+p[0]) * 60 + (+p[1] || 0); }, o = tm(cfg.open || '13:00'), c = tm(cfg.close || '22:45'), n = tm(ist().hm), left = o <= c ? c - n : (n >= o ? 1440 - n + c : c - n); return left >= 0 && left < LASTMIN(); }
-const canOrder = () => !closingSoon() && (DEMO || (API && isOpen)) && (DEMO || !!cfg.rzp || manualOK()); /* every order is paid first (owner's rule) */
+const LAUNCH = '2027-01-05', prelaunch = () => !DEMO && ymdIST(Date.now()) < LAUNCH;   /* (2 Jan, owner) app orders start 5 Jan */
+const canOrder = () => !prelaunch() && !closingSoon() && (DEMO || (API && isOpen)) && (DEMO || !!cfg.rzp || manualOK()); /* every order is paid first (owner's rule) */
 /* owner (19 Dec): an order reaches the restaurant only after the money is confirmed — so the secure gateway is the main way.
    Plain UPI/QR (customer says "I have paid") only if the owner switches it on in the billing app. */
 const manualOK = () => DEMO ? !cfg.rzp : (cfg.allowManual === true && !!UPI() && !cfg.rzp); /* owner (28 Dec): once the gateway (Cashfree) is on, only "Pay online" — no direct UPI / QR */
@@ -1031,6 +1032,7 @@ function statusUI(){ modeUI(); if ($('fFssai')) $('fFssai').innerHTML = cfg.fssa
   if (DEMO){ tx.textContent = 'Open now'; }
   else if (!API){ st.classList.add('closed'); tx.textContent = 'Opening soon'; notice = `<div class="notice info"><span>📲</span><span><b>Online ordering is opening soon.</b>Browse the menu — until then, please call <a href="tel:+91${REST.phone}">${REST.phone}</a>.</span></div>`; }
   else if (!loaded){ tx.textContent = 'Checking…'; }
+  else if (prelaunch()){ st.classList.add('closed'); tx.textContent = 'Launching 5 Jan'; notice = `<div class="notice info"><span>🚀</span><span><b>We go live on 5 January!</b>App orders start 5 Jan, 2 PM. Install now and browse the menu.</span></div>`; }
   else if (netErr){ st.classList.add('closed'); tx.textContent = 'Offline'; notice = '<div class="notice warn"><span>📶</span><span><b>No internet connection.</b>Check your connection — the menu below may be old.</span></div>'; }
   else if (paused){ st.classList.add('busy'); tx.textContent = 'Very busy'; notice = `<div class="notice warn"><span>🔥</span><span><b>Our kitchen is full right now.</b>App orders are paused for a little while — please check back soon or call <a href="tel:+91${REST.phone}">${REST.phone}</a>.</span></div>`; }
   else if (!isOpen){ st.classList.add('closed'); const inH = withinHours(); const offT = offDay(cfg.off, ymdIST(Date.now())); tx.textContent = offT ? 'Closed today · opens ' + nextOpenTxt() : inH ? 'Not taking orders' : 'Closed · opens ' + ampm(cfg.open).replace(':00', '');
@@ -1183,12 +1185,12 @@ function renderCO(){ try{ if (NAV.stack.includes('coSheet')) navSave(); }catch(e
       ${mealRail()}
       <div class="card"><h5>Bill summary</h5>${billRows()}
       ${mode === 'rider' ? '<div class="tiny" style="margin-top:8px">You book and pay your own rider (Rapido / Uber / Ola / Porter parcel) — usually cheaper than delivery-app fees.</div>' : ''}</div>
-      ${!canOrder() && loaded && !netErr ? `<div class="errbox">${closingSoon() ? 'The kitchen closes at ' + ampm(cfg.close || '22:45') + '. Last app orders are ' + LASTMIN() + ' minutes before that — see you tomorrow! Your cart is saved.' : paused ? 'Our kitchen is full — app orders are paused for a little while. Your cart is saved.' : !isOpen && !withinHours() ? 'We are closed right now — app orders open ' + ampm(cfg.open) + '. Your cart is saved.' : 'We can\'t take app orders this minute. Your cart is saved — please try again shortly.'}</div>` : ''}
+      ${!canOrder() && loaded && !netErr ? `<div class="errbox">${prelaunch() ? 'We go live on 5 January. App orders start 5 Jan, 2 PM — your cart is saved.' : closingSoon() ? 'The kitchen closes at ' + ampm(cfg.close || '22:45') + '. Last app orders are ' + LASTMIN() + ' minutes before that — see you tomorrow! Your cart is saved.' : paused ? 'Our kitchen is full — app orders are paused for a little while. Your cart is saved.' : !isOpen && !withinHours() ? 'We are closed right now — app orders open ' + ampm(cfg.open) + '. Your cart is saved.' : 'We can\'t take app orders this minute. Your cart is saved — please try again shortly.'}</div>` : ''}
       ${outs.length ? '<div class="errbox">Some items are sold out today. Please remove them to continue.</div>' : ''}
       ${min && s < min ? `<div class="errbox">Minimum order is ${rs(min)}. Add ${rs(min - s)} more.</div>` : ''}
       ${grand() > (Number(cfg.maxOrder) || 3000) ? `<div class="errbox">For orders above ${rs(Number(cfg.maxOrder) || 3000)} please call us on ${cfg.phone || REST.phone} — we'll prepare it specially.</div>` : ''}
       ${dMinBad() ? `<div class="errbox">Minimum order for home delivery is ${rs(DLV().minOrder)}. Add ${rs(DLV().minOrder - s)} more, or choose Takeaway.</div>` : ''}
-      </div><div class="foot">${canOrder() ? `<button class="cta em" id="toDetails" ${outs.length || (min && s < min) || dMinBad() || grand() > (Number(cfg.maxOrder) || 3000) ? 'disabled' : ''}><span>Continue</span><span class="amt2">${rs(grand())}</span></button>` : `<button class="cta em" disabled>${!loaded ? '<span class="bspin"></span> Checking if we\'re open…' : netErr ? 'No internet — reconnect to order' : closingSoon() ? 'Last orders are over for today' : 'Not taking orders right now'}</button>`}</div>`;   /* owner (29 Dec): never offer WhatsApp ordering */
+      </div><div class="foot">${canOrder() ? `<button class="cta em" id="toDetails" ${outs.length || (min && s < min) || dMinBad() || grand() > (Number(cfg.maxOrder) || 3000) ? 'disabled' : ''}><span>Continue</span><span class="amt2">${rs(grand())}</span></button>` : `<button class="cta em" disabled>${!loaded ? '<span class="bspin"></span> Checking if we\'re open…' : netErr ? 'No internet — reconnect to order' : prelaunch() ? '🚀 Orders open 5 Jan, 2 PM' : closingSoon() ? 'Last orders are over for today' : 'Not taking orders right now'}</button>`}</div>`;   /* owner (29 Dec): never offer WhatsApp ordering */
     return;
   }
   if (step === 2){

@@ -1,15 +1,12 @@
-// ============================================================
 //  Secret Ovens – ONLINE ORDERS inbox (customer app ⇄ POS)
 //  You do NOT paste this file any more. The Google Script runs Loader.gs,
 //  which downloads THIS file from GitHub by itself (every 5 minutes at most),
 //  so every update here goes live automatically.
 //  (Pasting this file directly also still works.)
-// ============================================================
 //  Tabs (created automatically):
 //    Orders  – every app order (one row per order)
 //    Setup   – POS key, menu snapshot, settings, Razorpay keys
 //  To connect a NEW laptop / POS, clear the "POS key" cell in the Setup tab.
-// ============================================================
 
 const ORD_SHEET = "Orders";
 const ORD_HEADERS = ["Order no", "Placed at", "Name", "Mobile", "Type", "Items", "Total ₹", "UPI / payment ref", "Note", "Status", "Status time", "Ready by", "Reason", "Token", "Prep min", "Secret", "Items JSON", "Payment", "Razorpay order", "Delivery address", "Distance km", "Delivery fee ₹", "Location", "Packaging ₹", "Amount to match ₹", "WhatsApp offers", "Pickup code", "Rider", "Scheduled for", "Reward ₹"];
@@ -79,8 +76,11 @@ function offDay_(off, ymd){ off = off || {}; if ((off.dates || []).indexOf(ymd) 
   const [y, m, d] = ymd.split('-').map(Number), t = Date.UTC(y, m - 1, d); if (new Date(t).getUTCDay() !== wd) return false; if (Number(off.every) !== 2 || !/^\d{4}-\d{2}-\d{2}$/.test(off.from || '')) return true;
   const [fy, fm, fd] = off.from.split('-').map(Number), wk = Math.round((t - Date.UTC(fy, fm - 1, fd)) / 604800000); return wk % 2 === 0; }
 const ymdIST_ = t => Utilities.formatDate(new Date(t || Date.now()), "Asia/Kolkata", "yyyy-MM-dd");
+// (2 Jan, owner) app orders start on 5 Jan 2027; before that customers can install and browse only
+const LAUNCH_ = "2027-01-05";
+function prelaunch_() { return ymdIST_() < LAUNCH_; }
 function openNow_(cfg) {
-  if (cfg.paused) return false;
+  if (cfg.paused || prelaunch_()) return false;
   if (offDay_(cfg.off, ymdIST_())) return false;
   const o = cfg.open || "13:00", c = cfg.close || "22:45", n = istNow_();
   return o <= c ? (n >= o && n <= c) : (n >= o || n <= c);
@@ -187,7 +187,7 @@ function handlePost_(e) {
 // Customer places an order (after paying by UPI). Prices are taken from the POS menu, never from the phone.
 
 // ---- Rewards (owner 28 Dec 2026, changed 31 Dec): ₹50 off every 5th order of a logged-in customer ----
-// Counted per mobile: orders that were paid and not cancelled / rejected / expired. Worked out here, never trusted from the phone.
+// Paid, not cancelled/rejected/expired orders per mobile; worked out here, never trusted from the phone.
 const REW_EVERY = 5, REW_AMT = 50, REW_MIN = 0, REW_OK = { done: 1 };   // (31 Dec, owner) launch offer: every 5th order ₹50 off, no minimum; only COMPLETED orders count (cancel/refund can't farm it)   // (31 Dec) only COMPLETED orders of ₹150+ items count — stops 9 tiny or cancelled orders earning ₹50
 function rewardInfo_(phone) {
   const sh = ordSheet_(), n = sh.getLastRow(); let cnt = 0, used = 0, held = false;
@@ -202,6 +202,7 @@ function rewardInfo_(phone) {
 function placeOrder_(b) {
   const cfg = cfg_(), menu = menu_(), live = Date.now() - hb_() < LIVE_MS;
   if (!menu || !menu.items) return { ok: false, error: "closed", msg: "Online ordering is not open yet." };
+  if (prelaunch_()) return { ok: false, error: "closed", msg: "We start taking app orders on 5 January, 2 PM. See you then!" };
   if (!live || !openNow_(cfg)) return { ok: false, error: "closed", msg: cfg.paused ? "We are not taking app orders right now." : "We are closed right now." };
   { // (31 Dec) (2 Jan) "App orders until" in the billing app is the real last-order time (lastOrderMin can still add a gap) (an "order for later" is checked against its own time)
     const tm = function (s) { const p = String(s || "").split(":"); return Number(p[0]) * 60 + Number(p[1] || 0); };
@@ -256,7 +257,7 @@ function placeOrder_(b) {
   // owner's rule (6 Dec 2026): every order is paid first — no "pay at counter", so no food is wasted on no-shows
   if (pay === "cash") return { ok: false, error: "pay", msg: "Please pay online (UPI or card) to place the order." };
   if (pay === "upi" && !cfg.upi) return { ok: false, error: "pay", msg: "UPI is not available right now." };
-  // owner (19 Dec): an order may reach the restaurant only after the money is confirmed, so plain UPI/QR orders are off unless the owner switches them on
+  // owner (19 Dec): orders reach the restaurant only after payment; plain UPI/QR is off unless switched on
   // owner (28 Dec 2026): when the gateway is on, every order pays through it — no direct UPI / QR
   if (pay === "upi" && gw_()) return { ok: false, error: "pay", msg: "Please tap Pay online to pay." };
   if (pay === "upi" && cfg.allowManual !== true) return { ok: false, error: "pay", msg: "Please pay online with UPI or card in the app." };
@@ -299,7 +300,7 @@ function placeOrder_(b) {
     if (mine >= 2 || all >= 25) return { ok: false, error: "busy", msg: "You already have orders waiting. Please call us." };
   }
   let id = String(b.id || "").replace(/[^A-Z0-9]/g, "").slice(0, 14);
-  if (!/^SO\d{8}$/.test(id) || findRow_(sh, id)) id = "SO" + Utilities.formatDate(new Date(), "Asia/Kolkata", "ddMM") + String(Math.floor(1000 + Math.random() * 9000));
+  for (let k = 0; k < 20 && (!/^SO\d{8}$/.test(id) || findRow_(sh, id)); k++) id = "SO" + Utilities.formatDate(new Date(), "Asia/Kolkata", "ddMM") + String(Math.floor(1000 + Math.random() * 9000)); // (2 Jan) never reuse an id
   const tok = Utilities.getUuid().replace(/-/g, "").slice(0, 16), prep = prepFor_(cfg, lines), now = Date.now();
   const code = String(1000 + Math.floor(Math.random() * 9000)), offers = b.offers === true ? "Yes" : "No";
   const txt = lines.map(function (l) { return l.q + " × " + l.n + (l.vl ? " (" + l.vl + ")" : "") + (l.note ? " [" + l.note + "]" : ""); }).join("\n");
@@ -459,7 +460,6 @@ function privacySweep_(sh) {
 }
 
 // ---------------- Razorpay (cards + UPI, checked automatically) ----------------
-// Put your Razorpay Key ID and Key Secret in the Setup tab (Razorpay Dashboard → Account & Settings → API Keys).
 function rzpApi_(method, path, payload) {
   const id = getVal_(ROW.rzpId), sec = getVal_(ROW.rzpSecret);
   if (!id || !sec) return null;
@@ -469,7 +469,7 @@ function rzpApi_(method, path, payload) {
   try { return JSON.parse(res.getContentText()); } catch (e) { return null; }
 }
 // automatic refund through Razorpay (online-paid orders only). Money goes back to the same UPI / card.
-// owner (28 Dec 2026): refund % when the customer cancels while the food is cooking (not yet ready) — like Zomato/Swiggy, but kinder
+// owner (28 Dec): refund % when the customer cancels while the food is cooking
 function cookPct_(c) { const n = Number((c || {}).cookRefund); return isFinite(n) && String((c || {}).cookRefund) !== "" && (c || {}).cookRefund != null ? Math.min(100, Math.max(0, Math.round(n))) : 50; }
 function rzpRefund_(sh, r, amt) {
   const row = sh.getRange(r, 1, 1, ORD_HEADERS.length).getValues()[0], payId = String(row[C.utr] || "").replace(/^'/, "");
@@ -555,8 +555,8 @@ function cfRefund_(row, amt) {
 // ---------------- customer cancels (only before the restaurant accepts) ----------------
 function isCustCancel_(reason) { return String(reason || "").indexOf("Cancelled by customer") === 0; }
 // ---- Safety net (owner 29 Dec 2026) ----
-// 1) A paid order the restaurant never accepted → cancelled with a FULL refund after AUTO_REFUND_MIN (scheduled: 30 min before its time).
-// 2) An order accepted but never finished → closed after AUTO_CLOSE_H hours, so the customer's app stops showing it as live.
+// 1) Paid but never accepted → cancelled, FULL refund after AUTO_REFUND_MIN.
+// 2) Accepted but never finished → closed after AUTO_CLOSE_H hours.
 const AUTO_REFUND_MIN = 10, AUTO_CLOSE_H = 4, AUTO_RF = "Restaurant did not accept in time — full refund", AUTO_CL = "Closed automatically";
 function isAutoCancel_(reason) { return String(reason || "").indexOf(AUTO_RF) === 0; }
 function sweepRows_(sh, from, rows) {
@@ -571,7 +571,7 @@ function sweepRows_(sh, from, rows) {
         sh.getRange(from + i, C.st + 1, 1, 4).setValues([["cancelled", now, "", why]]); rows[i][C.st] = "cancelled"; rows[i][C.stAt] = now; rows[i][C.reason] = why; n++;
       }
     } else if ((st === "cancelled" || st === "rejected") && /refund due/.test(String(r[C.reason] || "")) && now - at < 3 * 864e5) {
-      // (31 Dec) a refund that failed (e.g. not enough balance at Cashfree) is tried again every 10 min for 3 days; the owner is alerted
+      // (31 Dec) a failed refund is retried every 10 min for 3 days; owner alerted
       const ck = CacheService.getScriptCache(), k = "rfx_" + r[C.id];
       if (!ck.get(k)) { ck.put(k, "1", 600);
         const m = String(r[C.reason]).match(/refund ₹(\d+(?:\.\d+)?) of/), amt = m ? Number(m[1]) : undefined;
@@ -609,7 +609,7 @@ function cancel_(b) {
   if (String(row[C.tok]) !== String(b.t || "")) return { ok: false, error: "notfound" };
   const st = String(row[C.st]);
   if (st === "cancelled") return { ok: true, already: true };
-  // owner (28 Dec 2026): before accept → full refund; while cooking (accepted, not ready) → part refund; ready / out / done → no cancel
+  // owner (28 Dec): before accept → full refund; cooking → part refund; ready/out/done → no cancel
   if (st !== "new" && st !== "unpaid" && st !== "accepted") return { ok: false, error: "late", msg: "Your food is ready, so the order can't be cancelled now. Please call us." };
   const online = String(row[C.pay] || "").indexOf("Paid online") === 0;
   if (st === "accepted") {
@@ -641,13 +641,11 @@ function deliveryFee_(D, km) {
   return Math.round(km <= baseKm ? baseFee : baseFee + Math.ceil(km - baseKm) * perKm);
 }
 
-// ============================================================
 //  RIDER APP (docs/rider): our own delivery boys
 //  Riders are added in the billing app (Settings → Delivery riders) with a 4-digit PIN.
 //  Only a hash of the PIN reaches this sheet. A rider sees ONLY the orders the counter gave him,
 //  and only while they are out for delivery. His location is kept only as "last seen"
 //  (one point, overwritten), and only while his duty is ON.
-// ============================================================
 function ridersAll_() { return ((cfg_() || {}).riders || []).filter(function (r) { return r && r.id; }); }
 function ridersCfg_() { return ((cfg_() || {}).riders || []).filter(function (r) { return r && r.id && r.on !== false; }); }
 function riderById_(id) { return ridersCfg_().filter(function (r) { return String(r.id) === String(id); })[0] || null; }
@@ -674,7 +672,7 @@ function riderLogin_(b) {
   P.deleteProperty(fk);
   return riderSession_(rd, false);
 }
-// "Use my current location" → area, city, state, PIN (Google Maps geocoder built into Apps Script; no key, no cost)
+// "Use my current location" → area, city, state, PIN (Apps Script geocoder, no key)
 function geo_(b) {
   const lat = Number(b.lat), lng = Number(b.lng);
   if (!isFinite(lat) || !isFinite(lng) || lat < 6 || lat > 38 || lng < 68 || lng > 98) return { ok: false, error: "where", msg: "Location must be in India." };
@@ -729,7 +727,7 @@ function riderMe_(b) {
   mine.forEach(function (d) { const age = now - d.at; if (ymd(d.at) === today) st.today++; if (age < 7 * 864e5) st.week++;
     if (age < 30 * 864e5) { st.month++; st.kmMonth += d.km; if (d.mins > 0 && d.mins < 240) { ms += d.mins; mc++; } } });
   st.kmMonth = Math.round(st.kmMonth * 10) / 10; st.minsAvg = mc ? Math.round(ms / mc) : 0;
-  // full details of each recent delivery: items, amounts, payment, area, times, rating. Customer mobile is never sent; name only as "Rahul S."
+  // recent deliveries in full; customer mobile never sent, name only as "Rahul S."
   const hist = mine.slice(0, 80), ids = {}; hist.forEach(function (d) { ids[d.id] = 1; });
   const os = ordSheet_(), on = os.getLastRow(), info = {};
   if (on >= 2 && hist.length) { const of = Math.max(2, on - 4000), ov = os.getRange(of, 1, on - of + 1, ORD_HEADERS.length).getValues();
@@ -803,7 +801,7 @@ function riderDone_(b) {
   const home = String(row[C.loc] || "").match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/), la = Number(b.lat), lo = Number(b.lng);
   let far = null;
   if (home && isFinite(la) && isFinite(lo) && (la || lo)) far = roadKm_(la, lo, Number(home[1]), Number(home[2])) / 1.3;
-  // (31 Dec) the code is right but he is away from the customer's map pin: the pin is often wrong — let him confirm, record it, tell the owner
+  // (31 Dec) right code but away from the map pin: rider confirms, it is recorded, owner is told
   if (far !== null && far > 3) return { ok: false, error: "far", msg: "Code is correct, but you are " + far.toFixed(1) + " km from the customer's map pin. That is too far — call the restaurant." };
   if (far !== null && far > 0.5 && !b.force) return { ok: false, error: "far", codeOk: true, km: Math.round(far * 10) / 10, msg: "Code is correct, but you are " + far.toFixed(1) + " km from the customer's map pin. If the customer is with you, tap 'Deliver anyway'." };
   P.deleteProperty(ck); P.deleteProperty("riss_" + row[C.id]);
@@ -832,13 +830,11 @@ function riderIssue_(b) {
   return { ok: true };
 }
 
-// ============================================================
 //  RECORDS (owner, 20 Dec 2026: "keep all the records")
 //  Deliveries tab: one row for every home delivery — rider, times, minutes, km, amount.
 //  Customers tab: one row per customer mobile — name, first/last order, number of orders, total spent.
 //  Orders tab (above) keeps every order. Privacy rules (DPDP Act) still apply: customer name/mobile
 //  are cleared after 365 days without an order unless they said yes to WhatsApp offers.
-// ============================================================
 const DLV_SHEET = "Deliveries", CUST_SHEET = "Customers";
 const DLV_HEADERS = ["Date", "Order no", "Token", "Rider", "Rider mobile", "Out at", "Delivered at", "Minutes taken", "Distance km", "Order ₹", "Delivery fee ₹", "Marked by"];
 const CUST_HEADERS = ["Mobile", "Name", "First order", "Last order", "Orders", "Total spent ₹", "Last way", "WhatsApp offers"];
